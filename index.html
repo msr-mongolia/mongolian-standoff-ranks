@@ -3517,7 +3517,8 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
       if (!x || x.as === x.bs) return;
       var a = codeOf(x.g, x.a), b = codeOf(x.g, x.b); if (!a || !b) return;
       var o = {}; Object.keys(x).forEach(function (q) { o[q] = x[q]; });
-      o.a = a; o.b = b; o.ea = x.ea || eloLabel(a) || x.a; o.eb = x.eb || eloLabel(b) || x.b; o.sps = true; o.spsLabel = 'Group ' + x.g; o.round = 20; o.date = x.date || 0;
+      o.a = a; o.b = b; var ownLabel = function (code) { var ok = function (l) { return l && window.msrTagToCode && window.msrTagToCode(l) === code; }, l = eloLabel(code), n = (TT[code] || {}).n; if (!window.msrTagToCode) return l || n || code; return ok(l) ? l : ok(n) ? n : code; }; // label must resolve back to this exact team (ranking/team page); else use the team code itself
+      o.ea = x.ea || ownLabel(a); o.eb = x.eb || ownLabel(b); o.sps = true; o.spsLabel = 'Group ' + x.g; o.round = 20; o.date = x.date || 0;
       out.push(o);
     });
     return out;
@@ -9580,6 +9581,9 @@ MSR_ROSTER_UPDATES.ds_34794a02bac83461450702bc = {"roster": ["Ringsy", "Quantum"
       if(!code&&tag==='EKS'&&T.ELKNG)code='ELKNG';
       if(!code&&(tag==='-aN0T'||tag==='PCDx'||tag==='aNOT')&&T.ANLVL)code='ANLVL';
       if(!code&&tag==='6LC'&&T.SIXL)code='SIXL';
+      if(!code&&tag&&T[tag])code=tag; // a team code used directly as ELO label (SPS)
+      if(!code&&tag&&!exactTeamNames[tag]){var ut=String(tag).trim().toUpperCase(),byTag=Object.keys(T).filter(function(c){return String(T[c].tag||'').trim().toUpperCase()===ut;});if(byTag.length===1)code=byTag[0];} // unique clan tag (SPS ELO label)
+      if(!code&&tag){var lt=String(tag).trim().toLowerCase(),byName=Object.keys(T).filter(function(c){return String(T[c].n||'').trim().toLowerCase()===lt;});if(byName.length===1)code=byName[0];} // unique full team name (SPS ELO label)
       if(!code&&tag){ // SPS draw labels (MSR_SPS_GROUPS) -> team code, so SPS result cards get logos/links
         var G=window.MSR_SPS_GROUPS||{},nk=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');},want=nk(tag);
         Object.keys(G).some(function(g){return (G[g]||[]).some(function(x){if(nk(x[0])!==want)return false;var c=(x[1]||[]).find(function(k){return T[k];})||(x[1]||[]).map(function(k){return String(k).toLowerCase();}).find(function(k){return T[k];});if(c)code=c;return !!c;});});
@@ -9711,6 +9715,7 @@ MSR_ROSTER_UPDATES.ds_34794a02bac83461450702bc = {"roster": ["Ringsy", "Quantum"
       if(!match&&item.tag==='EKS'&&T.ELKNG)match='ELKNG';
       if(!match&&item.tag==='-aN0T'&&T.ANLVL)match='ANLVL';
       if(!match&&item.tag==='6LC'&&T.SIXL)match='SIXL';
+      if(!match&&window.msrTagToCode)match=window.msrTagToCode(item.tag); // SPS rows: draw label or team code (when no unique tag exists) -> exact team
       if(!match)return;
       var row=RANK.find(function(x){return x[0]===match;});
       if(!row){row=[match,50,0,0,0,''];RANK.push(row);}
@@ -10536,7 +10541,8 @@ function verifiedTeamProfiles(){
  // VOID-only teams have no MSL ledger tag: fall back to the team code in the URL so their VOID maps still fill the lineup.
  const code=code0||(hashCode&&window.msrVoidAll().some(r=>[r.a,r.b].some(c=>String(c).toUpperCase()===decodeURIComponent(hashCode).toUpperCase()))?decodeURIComponent(hashCode):'');
  if(!code)return;
- const teamMatches=results.filter(r=>r.a===code||r.b===code);
+ const hcU=hashCode?decodeURIComponent(hashCode).toUpperCase():'',same=x=>x===code||(!!hcU&&!!window.msrTagToCode&&String(window.msrTagToCode(x)||'').toUpperCase()===hcU); // SPS/VOID rows carry ELO labels: match them to this team by code
+ const teamMatches=results.filter(r=>same(r.a)||same(r.b));
  // Screenshot series already carries verified map results. Use it when the
  // legacy Results array has not been hydrated; never count maps as matches.
  const screenshotSeries=screenshotMatches.filter(m=>m.a===code||m.b===code).map(m=>{
@@ -10545,7 +10551,7 @@ function verifiedTeamProfiles(){
  });
  const completeMatches=teamMatches.length?teamMatches:screenshotSeries.filter(m=>m.winner);
 
- const wins=completeMatches.filter(r=>r.winner===code).length;
+ const wins=completeMatches.filter(r=>same(r.winner)).length;
  const won=wins>0,all={};
  verifiedPlayerRows(code).forEach(row=>{
   const key=norm(row.nick),x=all[key]||(all[key]={nick:row.nick,k:0,d:0,a:0,maps:0,rounds:0});
@@ -10683,7 +10689,7 @@ function verifiedTeamProfiles(){
   if(note.textContent!==noteText)note.textContent=noteText;
  }
  const form=document.querySelector('.form.left');
- if(form&&(completeMatches.length||screenshotSeries.length)){const seq=(screenshotSeries.length?screenshotSeries:(teamMatches.length?teamMatches:completeMatches)).filter(m=>m.winner).slice(-5).map(m=>m.winner===code?'W':'L');const status=seq.join('');if(status&&form.dataset.msrVerifiedForm!==status){form.dataset.msrVerifiedForm=status;form.replaceChildren();seq.forEach(c=>{const el=document.createElement('i');el.className=c==='W'?'w':'l';el.textContent=c;form.appendChild(el);});}}
+ if(form&&(completeMatches.length||screenshotSeries.length)){const seq=(screenshotSeries.length?screenshotSeries:(teamMatches.length?teamMatches:completeMatches)).filter(m=>m.winner).slice(-5).map(m=>same(m.winner)?'W':'L');const status=seq.join('');if(status&&form.dataset.msrVerifiedForm!==status){form.dataset.msrVerifiedForm=status;form.replaceChildren();seq.forEach(c=>{const el=document.createElement('i');el.className=c==='W'?'w':'l';el.textContent=c;form.appendChild(el);});}}
  if(stats){
   let info=stats.querySelector('.msr-verified-match-summary');
   if(!info){info=document.createElement('div');info.className='msr-verified-match-summary';stats.appendChild(info);}
