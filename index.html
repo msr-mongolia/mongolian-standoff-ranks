@@ -3619,6 +3619,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
     { nick: 'Hollow', from: 'DL340', to: 'DS_5E67C1B8721D736CA5B5A960', toNick: 'Hollow', date: 1117 }, // DIFFIRENT LEVEL -> Dxvil13 (same Game ID 141140916)
     { nick: 'Ashura', from: 'WOART', to: 'DS_318C2EBC826F7A5AC3CFAF9D', toNick: 'Ashura', date: 1127 }, // wonderArt -> Rain tzy (Nov 20) -> X5IVEL (same Game ID 189937105, confirmed roster Nov 27, newest post wins)
     { nick: 'fOrest', from: '2990 Purple', to: 'DS_4561C74A8EF7ED8EBA1EEC28', toNick: 'fOrest', date: 1120 }, // 2990 Purple -> Rain tzy (same Game ID 257376526, Nov 20 post)
+    { nick: 'fOrest', from: 'DS_4561C74A8EF7ED8EBA1EEC28', to: 'P2990', toNick: 'fOrest', date: 1128 }, // Rain tzy -> back to 2990 Purple (same Game ID 257376526; 2990 Purple confirmed roster Nov 28 16:02 UTC is the newest post)
     { nick: 'Merciless', from: '6LC', to: 'DS_61B25460306DC8DA991CE05E', toNick: 'Merciless', date: 1126 }, // Six Lence (removed from MSR) -> Welcome To 9k227 (Nov 22) -> MNKTeam-(black) (same Game ID 276179806, confirmed roster Nov 26, newest post wins)
     { nick: 'Finixxn', from: 'UxrN', to: 'DS_3C306378316BE910C904FFD9', toNick: 'Finixx', date: 1127 }, // Unioquiste Esports (free agent) -> Welcome To 9k227 (same Game ID 261904749, confirmed roster Nov 27 13:27 UTC, newest post wins)
   ];
@@ -8365,6 +8366,18 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         { map: 'Rust', aScore: 19, bScore: 17,
           a: [['Druger',34,26,3],['cashsex',27,24,5],['Luxxus',26,30,8],['blast',29,30,2],['。。。。。',20,30,14]],
           b: [['Melo',26,23,6],['Str1ker愛v4',34,28,6],['xaise',26,30,5],['Fakerr',26,29,6],['November',24,26,2]] }
+      ] },
+    { g: 'A', a: 'Rvurz white', b: 'aNOT', as: 2, bs: 1, date: 1128, // #sps-results Nov 28 "rvurz white vs PCDX 2:1" (scoreboards; PCDx = Peaceda, ex aNOT)
+      maps: [
+        { map: 'Rust', aScore: 6, bScore: 13,
+          a: [['IL',22,16,5],['Temka.',9,15,3],['tt:N1X.SHITT',10,17,2],['_S_',5,15,2],['!Misutaaa.',8,17,2]],
+          b: [['FuriousVirus74',16,10,2],['Lucian',15,12,8],['Keinn',19,14,3],['Quantum',16,11,0],['IntenseKiller43',14,9,1]] },
+        { map: 'Breeze', aScore: 19, bScore: 16,
+          a: [['IL',40,25,3],['Sweetheart.',32,25,4],['!Misutaaa.',26,25,3],['_S_',17,29,11],['tt:N1X.SHITT',18,29,6]],
+          b: [['Keinn',36,28,7],['HolyVictory46',30,26,4],['Quantum',27,27,7],['Lucian',22,27,7],['-_-Ake~.~',17,25,6]] },
+        { map: 'Prison', aScore: 13, bScore: 9,
+          a: [['IL',24,13,7],['_S_',19,16,4],['Temka.',13,16,2],['Sweetheart.',15,19,5],['tt:N1X.SHITT',14,14,1]],
+          b: [['Lucian',21,14,5],['Keinn',22,17,0],['Quantum',19,18,3],['-_-Ake~.~',8,19,3],['123',7,19,3]] }
       ] }
   ];
   // Who rests in Round 1 (Nov 28) per group when it is not the default. Admin Nov 27: Okz and Eknz rest tomorrow, the teams that would have rested play.
@@ -9218,7 +9231,7 @@ MSR_ROSTER_UPDATES.ds_91b37d8dce0b4bf95542d594 = {"roster": ["kl6pse", "Jesse", 
 MSR_ROSTER_UPDATES.ds_91b37d8dce0b4bf95542d594 = {"roster": ["kl6pse", "Jesse", "Lazythird", "Dead", "Zet良", "Ashura", "Zen禅."], "ids": {"Dead": "191512162", "Jesse": "190764766", "kl6pse": "169060836", "Lazythird": "234022963", "Zet良": "174981510", "Ashura": "189937105", "Zen禅.": "195892423"}};
 // Rain tzy (Nov 20 confirmed post, admin: apply by the rules): fOrest (ex-2990 Purple), kl6pse (Game ID 294325505), Ashura (ex-wonderArt), XIQQ, pororo in;
 // kazui, n9ppxs, Vexoヤ, Hse# out (free agents). More than 3 new Game IDs -> ELO reset to 0 (dateRosterResets).
-MSR_ROSTER_UPDATES.ds_4561c74a8ef7ed8eba1eec28 = {"roster": ["young_", "fOrest", "M4D-120Hz", "kl6pse", "Ashura", "XIQQ", "pororo"], "ids": {"young_": "241790616", "fOrest": "257376526", "M4D-120Hz": "265238169", "kl6pse": "294325505", "Ashura": "189937105", "XIQQ": "200318131", "pororo": "169107712"}};
+MSR_ROSTER_UPDATES.ds_4561c74a8ef7ed8eba1eec28 = {"roster": ["young_", "M4D-120Hz", "kl6pse", "Ashura", "XIQQ", "pororo"], "ids": {"young_": "241790616", "M4D-120Hz": "265238169", "kl6pse": "294325505", "Ashura": "189937105", "XIQQ": "200318131", "pororo": "169107712"}};
 // Omnis Over keeps Zev, Urchoice and Zen禅 (admin, Nov 20).
 MSR_ROSTER_UPDATES.ds_91b37d8dce0b4bf95542d594 = {"roster": ["kl6pse", "Jesse", "Lazythird", "Dead", "Zet良"], "ids": {"Dead": "191512162", "Jesse": "190764766", "kl6pse": "169060836", "Lazythird": "234022963", "Zet良": "174981510"}};
 // Admin (Nov 20): Tengri (Game ID 265932023, ex-DRDRX "Wing") is back on KingZz; removed from free agents. Stats kept.
@@ -9311,6 +9324,7 @@ MSR_ROSTER_UPDATES.ds_7b0c2d46f865045635cbfc29 = {"roster": ["tuvshuupixelll", "
 MSR_ROSTER_UPDATES.ds_9c51ef940061fe6ea58d69fc = {"roster": ["Keni", "Woojin", "SKIZOGOD", "excell.", "Acse", "OxiMx", "Justice"], "ids": {"Keni": "73661447", "Woojin": "143150323", "SKIZOGOD": "244383589", "excell.": "89549903", "Acse": "207003927", "OxiMx": "112556182", "Justice": "98668590"}};
 // Roster from admin (chat) 2026-11-28 ~16:00 UTC: 76RS [76rs]: Luxxus (255119624) back in from free agents. 1 change, 8/8.
 MSR_ROSTER_UPDATES.ds_0e5b1c07e5cf9fafe336e9cb2 = {"roster": ["Luxxus", "MooN", "Druger", "cashsex", "Na..", "blast", "EXOTERIC", "qqq666"], "ids": {"Luxxus": "255119624", "MooN": "263737477", "Druger": "285490994", "cashsex": "90992806", "Na..": "161766396", "blast": "252244689", "EXOTERIC": "224366715", "qqq666": "155189382"}};
+// Discord confirmed roster 2026-11-28 16:02 UTC: 2990 Purple [2990] = same 8 as the admin roster below (kago in, Rizix out); fOrest (257376526) also on Rain tzy -> newest post wins, removed from Rain tzy (transfer, stats kept). 8/8.
 // Roster from admin (chat) 2026-11-28 ~15:50 UTC: 2990 Purple [2990]: kago (153721694) in from VAMP EMPIRE (Game ID, stats kept; replaces the Nov 25 pin to VAMP EMPIRE); Rizix (132503015) out -> free agent. 2 changes, 8/8.
 MSR_ROSTER_UPDATES.ds_1bfb44f322ee2ee387b01da7 = {"roster": ["kenbe.scb", "Jennie666", "B.T", "ANNIHILATION", "Ban", "rain.", "kago", "fOrest"], "ids": {"kenbe.scb": "181549805", "Jennie666": "251650130", "B.T": "95589897", "ANNIHILATION": "104790547", "Ban": "152408769", "rain.": "175369723", "kago": "153721694", "fOrest": "257376526"}};
 // Roster from admin (chat) 2026-11-28 ~15:40 UTC: 2990 RED [2990]: souuxyz (250358072) back in from free agents. 1 change, 8/8.
@@ -9340,6 +9354,7 @@ MSR_ROSTER_UPDATES.ds_34794a02bac83461450702bc = {"roster": ["Ringsy", "Quantum"
     // Admin rule (Nov 20): a game ID registered in two teams belongs to the team whose Discord roster post is the newest.
     Object.keys(MSR_ROSTER_UPDATES).forEach(function (rid) { var reg = registrations.find(function (r) { return r.id === rid; }); if (reg) Object.keys(MSR_ROSTER_UPDATES[rid].ids).forEach(function (n) { var pid = String(MSR_ROSTER_UPDATES[rid].ids[n]); if (regTs(reg) >= (latestClanTs.get(pid) || 0)) { latestClanById.set(pid, rid); latestClanTs.set(pid, regTs(reg)); } }); });
     // Admin pin (Nov 25): kago (153721694) stays on VAMP EMPIRE (6vmp6); the EknZ move and the later free-agent state are reverted.
+    latestClanById.set('257376526', 'ds_1bfb44f322ee2ee387b01da7'); // Nov 28 16:02 UTC: 2990 Purple confirmed roster (newest post) has fOrest -> out of Rain tzy
     latestClanById.set('153721694', 'ds_1bfb44f322ee2ee387b01da7'); // admin Nov 28: kago now plays for 2990 Purple (roster sent by admin)
     window.MSR_ID_TEAM = {}; latestClanById.forEach(function (rid, pid) { window.MSR_ID_TEAM[pid] = { team: String(rid).toUpperCase() }; });
     var byName = {};
