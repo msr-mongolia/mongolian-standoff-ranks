@@ -33,7 +33,7 @@ else:
         wb = sum(1 for m in e.get('maps', []) if m['bScore'] > m['aScore'])
         ties = [m['map'] for m in e.get('maps', []) if m['aScore'] == m['bScore']]
         if ties: fail.append('entry %d (%s-%s) tied map %s' % (i, e['a'], e['b'], ties))
-        if e.get('maps') and not e.get('auto') and max(wa, wb) != 2: fail.append('entry %d (%s-%s) series not decided 2-x (%d-%d)' % (i, e['a'], e['b'], wa, wb))
+        if e.get('maps') and not e.get('auto') and max(wa, wb) != (3 if e.get('round') == 'final' else 2): fail.append('entry %d (%s-%s) series not decided 2-x/3-x (%d-%d)' % (i, e['a'], e['b'], wa, wb))
 
 # 3. the empty `results` array must stay empty (a past append into it broke the site)
 if s.count('const results=[];') != 1 or s.count('const results=[,') != 0:
