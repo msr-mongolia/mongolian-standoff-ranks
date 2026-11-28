@@ -10102,6 +10102,20 @@ MSR_ROSTER_UPDATES.ds_34794a02bac83461450702bc = {"roster": ["Ringsy", "Quantum"
       dock.querySelectorAll('a').forEach(function(a) { var on = a.dataset.r === page; a.classList.toggle('on', on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
     }
     updateDock(); window.addEventListener('hashchange', updateDock);
+    /* iOS Safari (26+): after the toolbar collapses/expands or the page height changes while scrolling, the fixed dock can stay painted
+       in the middle of the screen. Check its position after scrolling settles / viewport changes and force a re-layout when it is off. */
+    (function () {
+      if (!dock) return; var t = 0, vv = window.visualViewport;
+      function fixDock() {
+        if (window.innerWidth > 760) return;
+        var r = dock.getBoundingClientRect(), vh = vv ? vv.height + vv.offsetTop : window.innerHeight;
+        if (Math.abs(vh - r.bottom) > 120 || r.top < vh * 0.6) { dock.style.display = 'none'; void dock.offsetHeight; dock.style.display = ''; }
+        dock.style.transform = 'translateZ(0)'; requestAnimationFrame(function () { dock.style.transform = ''; });
+      }
+      function later() { clearTimeout(t); t = setTimeout(fixDock, 150); }
+      window.addEventListener('scroll', later, { passive: true }); window.addEventListener('resize', later); window.addEventListener('hashchange', later);
+      if (vv) { vv.addEventListener('resize', later); vv.addEventListener('scroll', later); }
+    })();
     window.addEventListener('popstate', updateDock);
     document.addEventListener('click',function(e){
       var link=e.target.closest('a[href^="#"]');if(!link)return;
@@ -11898,7 +11912,7 @@ html body #app .ap-bk{width:34px!important;height:34px!important;min-height:34px
 html body #app h1,html body #app .msr-nw-h h2{font-size:26px!important;line-height:1.15!important}
 html body #app h1+p,html body #app h2+p{color:#8b8b94!important;font-size:13.5px!important;line-height:1.45!important}
 html body #app :is(.ap-card,.plc,.msr-match-expand,.msr-nw a.c,.msr-nw .lst a.r){border-radius:14px!important}
-html body .mobile-dock{left:10px!important;right:10px!important;bottom:max(10px,env(safe-area-inset-bottom))!important}
+html body .mobile-dock{left:10px!important;right:10px!important;top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 html body .mobile-dock .dock-tabs{border-radius:22px!important}
 html body .mobile-dock .dock-tabs a{border-radius:16px!important}
 html body .mobile-dock .dock-tabs a span{font-size:10.5px!important;font-weight:500!important}
