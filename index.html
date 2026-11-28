@@ -8244,6 +8244,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     H: [['DXIII', ['DS_5E67C1B8721D736CA5B5A960']], ['76Rs', ['DS_0E5B1C07E5CF9FAFE336E9CB2']], ['Eknz', ['DS_286B21B874899423C6F7C160']], ['kgtss', ['KGTSS', 'DS_EA356C7E1F9C8EED3AEF8C8B']], ['R9', ['DS_D6455B09E6560710B5A3666C']]]
   };
   // Import rule (admin Nov 28): in-game clan tags on scoreboards are often the players' OLD team tags (e.g. [XvrN] was 2990 White) - pick the team by the post text + players' nicks vs current Discord rosters, not by the in-game tag.
+  // Nicks (admin Nov 28): write each player as on his team's site/Discord roster so player pages count the maps. A close / shortened / extended nick is the same player (silvaPeek3 = silva, ChaseGod = chase666, Rhi. = Rhittaaninini66); no similarity -> keep the scoreboard nick.
   // Group results (Bo3). Use the draw labels above: { g: 'A', a: 'X5L', b: '7ADD', as: 2, bs: 1 } (add auto: true for a forfeit).
   window.MSR_SPS_RESULTS = window.MSR_SPS_RESULTS || [
     { g: 'C', a: 'Mnkt black', b: 'Z4RTH', as: 2, bs: 0, date: 1128, // #sps-results Nov 28 (scoreboards)
