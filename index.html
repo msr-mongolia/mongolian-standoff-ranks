@@ -3528,6 +3528,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   // Player transfers (old ledger team label -> new team code). The old team's matches stay in its history; the player's stats follow him.
   window.MSR_PLAYER_TRANSFERS = window.MSR_PLAYER_TRANSFERS || [
     { nick: 'Amarshi', from: '2990', to: 'DS_DF21A75C3BF321AE7FC0010D', toNick: 'Amarshi', date: 1127 }, // 2990 RED -> Omega ForceZ (same Game ID 136499554, confirmed roster Nov 27, newest post wins)
+    { nick: 'Benaruu', from: 'EVKZ', to: 'DS_000F15408DA71077754E5B8A', toNick: 'Benaruu', date: 1127 }, // EVERLASTED -> Team Renewal (same Game ID 179419444, confirmed roster Nov 27, newest post wins)
     { nick: 'Vyse', from: 'EVKZ', to: 'DS_12FA441844EEC25CFF987BF4', toNick: 'Vyse', date: 1127 }, // EVERLASTED -> TEAM ZUURAA (same Game ID 91615764, confirmed roster Nov 27, newest post wins)
     { nick: 'Ash', from: 'OMEN', to: 'DS_12FA441844EEC25CFF987BF4', toNick: 'Ash', date: 1127 }, // Omen Esports -> TEAM ZUURAA (same Game ID 103402717, confirmed roster Nov 27, newest post wins)
     { nick: 'Wish', from: '6vmp6', to: 'DS_318C2EBC826F7A5AC3CFAF9D', toNick: 'Wish', date: 1127 }, // VAMP EMPIRE -> X5IVEL (same Game ID 120043530, confirmed roster Nov 27, newest post wins)
@@ -9392,6 +9393,9 @@ MSR_ROSTER_UPDATES.ds_9c51ef940061fe6ea58d69fc = {"roster": ["Keni", "souuxyz", 
 MSR_ROSTER_UPDATES.ds_34794a02bac83461450702bc = {"roster": ["Ringsy", "Quantum", "123", "Lucian", "Ake", "Kizu", "Kina"], "ids": {"Ringsy": "147504063", "Quantum": "153528032", "123": "169029693", "Lucian": "189134501", "Ake": "202921802", "Kizu": "100877492", "Kina": "127727058"}};
 // Discord free-agent post 2026-11-29 04:28 UTC: Vyse (91615764) left TEAM ZUURAA [100RA] -> free agent. 6/8.
 MSR_ROSTER_UPDATES.ds_12fa441844eec25cff987bf4 = {"roster": ["FURI", "Mercedes", "Mizuri", "Карма", "Shuuderhen", "HexarioN"], "ids": {"FURI": "18186849", "Mercedes": "142822721", "Mizuri": "217019170", "Карма": "7134789", "Shuuderhen": "152314476", "HexarioN": "237613237"}};
+// Discord confirmed roster 2026-11-27 14:22 UTC (missed earlier; bot could not parse the "Ign/Dev/Role/Id" layout, row added by hand Nov 29): NEW team Team Renewal [tmREN]: yenoxxo, Ranpo, slatty, joy, Haru, Todun new; Benaruu from EVERLASTED (same Game ID 179419444, newest post wins). 7/8.
+MSR_ROSTER_UPDATES.ds_000f15408da71077754e5b8a = {"roster": ["yenoxxo", "Ranpo", "slatty", "Benaruu", "joy", "Haru", "Todun"], "ids": {"yenoxxo": "195147955", "Ranpo": "86099160", "slatty": "181255829", "Benaruu": "179419444", "joy": "81417797", "Haru": "240451618", "Todun": "145313432"}};
+MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "Chronic", "17", "Salvatore", "kkeniz"], "ids": {"127": "125108422", "Liminar": "99591439", "Chronic": "40158219", "17": "169187984", "Salvatore": "193527537", "kkeniz": "106022057"}};
     registrations.forEach(function (row) {
       var u=MSR_ROSTER_UPDATES[row.id];if(!u)return;
       // Keep departures from the imported previous roster even on a fresh page load.
@@ -9456,9 +9460,9 @@ MSR_ROSTER_UPDATES.ds_12fa441844eec25cff987bf4 = {"roster": ["FURI", "Mercedes",
       (function () { var ch = { '73059174': '21087922', '144444441': '283522196', '137764948': '85117319' }, ids = row.player_ids || {}, hit = Object.keys(ids).filter(function (n) { return ch[String(ids[n])]; }); if (hit.length) { var ni = Object.assign({}, ids); hit.forEach(function (n) { ni[n] = ch[String(ids[n])]; }); row = Object.assign({}, row, { player_ids: ni }); } })();
       if (row.id === 'ds_6ea138d79f80a38599428fb4') {
         var evIds = Object.assign({}, row.player_ids || {});
-        delete evIds.tsetsEe; delete evIds.Vyse; evIds.Benaruu = '179419444'; evIds.Chronic = '40158219'; // Chronic's game ID updated by the team (was 224804199)
-        latestClanById.set('179419444', row.id); latestClanById.set('40158219', row.id);
-        row = Object.assign({}, row, { roster: ['127', 'Liminar', 'Chronic', '17', 'Salvatore', 'Benaruu', 'kkeniz'], player_ids: evIds }); // Vyse -> TEAM ZUURAA [100RA] (Nov 27)
+        delete evIds.tsetsEe; delete evIds.Vyse; delete evIds.Benaruu; evIds.Chronic = '40158219'; // Chronic's game ID updated by the team (was 224804199)
+        latestClanById.set('40158219', row.id); // Benaruu (179419444) -> Team Renewal [tmREN] (Nov 27 confirmed roster, newest post wins)
+        row = Object.assign({}, row, { roster: ['127', 'Liminar', 'Chronic', '17', 'Salvatore', 'kkeniz'], player_ids: evIds }); // Vyse -> TEAM ZUURAA [100RA], Benaruu -> Team Renewal [tmREN] (Nov 27)
         row = Object.assign({}, row, { });
       }
       // NAME CHANGE: 2990 Purple's softKENBE now plays as kenbe.scb.
