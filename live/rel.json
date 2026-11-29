@@ -1,4 +1,5 @@
-[{"team_a":"CKNGZ","team_b":"FOCUS","time_label":"21:00","picks":[{"map": "Breeze", "team": ""}, {"map": "Province", "team": ""}],"decider":"Rust","bans":[],"source_timestamp":"2026-11-28T16:40:31.836+00:00"}, 
+[{"team_a":"73X","team_b":"Z4RTX","time_label":"20:00","picks":[{"map": "Dune", "team": "Z4RTX"}, {"map": "Hanami", "team": "73X"}],"decider":"Sandstone","bans":[],"source_timestamp":"2026-11-29T04:56:04.148+00:00"}, 
+ {"team_a":"CKNGZ","team_b":"FOCUS","time_label":"21:00","picks":[{"map": "Breeze", "team": ""}, {"map": "Province", "team": ""}],"decider":"Rust","bans":[],"source_timestamp":"2026-11-28T16:40:31.836+00:00"}, 
  {"team_a":"MNKT black","team_b":"CL10","time_label":"20:00","picks":[{"map": "Breeze", "team": "MNKT black"}, {"map": "Prison", "team": "CL10"}],"decider":"Sandstone","bans":[],"source_timestamp":"2026-11-28T14:28:26.337+00:00"}, 
  {"team_a":"Z4TPH","team_b":"7ADD","time_label":"21:00","picks":[{"map": "Rust", "team": "Z4TPH"}, {"map": "Dune", "team": "7ADD"}],"decider":"Hanami","bans":[],"source_timestamp":"2026-11-28T11:40:35.211+00:00"}, 
  {"team_a":"9 30 aas 76rs","team_b":"d13","time_label":null,"picks":[{"map": "Rust", "team": "76RS"}, {"map": "Dune", "team": "D13"}],"decider":"Prison","bans":[],"source_timestamp":"2026-11-28T09:35:37.828+00:00"}, 
@@ -96,5 +97,4 @@
  {"team_a":"2990 RED","team_b":"B2Di 22:00 CAST","time_label":null,"picks":[{"map": "Dune", "team": "B2Di"}, {"map": "Province", "team": "2990 RED"}],"decider":"Hanami","bans":[],"source_timestamp":"2026-11-04T16:33:35.924+00:00"}, 
  {"team_a":"OMV","team_b":"IMTLL","time_label":"20:00","picks":[{"map": "Rust", "team": "OMV"}, {"map": "Breeze", "team": "IMTLL"}],"decider":"Sandstone","bans":[],"source_timestamp":"2026-11-04T16:31:16.448+00:00"}, 
  {"team_a":"NNRDS","team_b":"EvkZ","time_label":"21:30","picks":[{"map": "Dune", "team": "NNRDS"}, {"map": "Breeze", "team": "EvkZ"}],"decider":"Hanami","bans":[],"source_timestamp":"2026-11-04T16:25:21.911+00:00"}, 
- {"team_a":"METAS","team_b":"DRDRX","time_label":null,"picks":[{"map": "Rust", "team": "DRDRX"}, {"map": "Dune", "team": "METAS"}],"decider":"Breeze","bans":[],"source_timestamp":"2026-11-04T15:51:47.079+00:00"}, 
- {"team_a":"8MNA","team_b":"6LC purple","time_label":"20:00","picks":[{"map": "Dune", "team": "6LC"}, {"map": "Rust", "team": "8MNA"}],"decider":"Province","bans":[],"source_timestamp":"2026-11-04T15:30:46.545+00:00"}]
+ {"team_a":"METAS","team_b":"DRDRX","time_label":null,"picks":[{"map": "Rust", "team": "DRDRX"}, {"map": "Dune", "team": "METAS"}],"decider":"Breeze","bans":[],"source_timestamp":"2026-11-04T15:51:47.079+00:00"}]
