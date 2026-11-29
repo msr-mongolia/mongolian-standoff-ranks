@@ -10559,7 +10559,7 @@ function resolveMsrTeam(value){
  return known.find(t=>norm(t)===norm(target))||known.find(t=>norm(t)===key)||target;
 }
 // Same player written differently on some scoreboards: count them under the roster nick (player stats only, ledger text is untouched).
-const MSR_NICK_FIX={'2990 purple':{'softKENBE':'kenbe.scb'},'warkz':{'УЙЛАНХАЙТvT':'УЙЛАНХАЙ'},'1nfyx':{'sueño':'sueno','UrTp In Da House':'UrTp_p'},'cior':{'Listt':'List'},'6lc':{'heavy7':'Heavyqqq','Merciless':'Merciless'},'sixp':{'makimalfu':'Makima'},'dxiii':{'nuubmiuu':'miuu','XAIS2':'xaise','aise':'xaise','.....Revi':'Revi'},'rvurz':{'マスターマインド':'Mastermind'},'eknz':{'AzN.':'Aizen'}};
+const MSR_NICK_FIX={'2990':{'excll.':'excell.'},'2990 purple':{'softKENBE':'kenbe.scb'},'warkz':{'УЙЛАНХАЙТvT':'УЙЛАНХАЙ'},'1nfyx':{'sueño':'sueno','UrTp In Da House':'UrTp_p'},'cior':{'Listt':'List'},'6lc':{'heavy7':'Heavyqqq','Merciless':'Merciless'},'sixp':{'makimalfu':'Makima'},'dxiii':{'nuubmiuu':'miuu','XAIS2':'xaise','aise':'xaise','.....Revi':'Revi'},'rvurz':{'マスターマインド':'Mastermind'},'eknz':{'AzN.':'Aizen'}};
 const msrFixNick=(team,nick)=>((MSR_NICK_FIX[String(team).toLowerCase()]||{})[nick])||nick;
 window.msrFixLedgerNick=msrFixNick;
 function verifiedPlayerRows(team){var base=verifiedPlayerRowsMSL(team),t=resolveMsrTeam(team);
