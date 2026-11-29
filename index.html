@@ -3079,6 +3079,8 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   EVENTS[1].tier = 'B'; // VOID Tournament
   // VOID final is played Nov 23; from Nov 24 00:00 Ulaanbaatar time (UTC+8) the event is finished and shown LOCKED on Events (admin, Nov 23).
   if (Date.now() >= Date.UTC(2026, 10, 23, 16, 0, 0)) { EVENTS[1].st = 'past'; EVENTS[1].locked = true; }
+  // MSL Major S2 finished Nov 28 (final 0kz 3-1 EknZ): shown LOCKED on Events like VOID (admin, Nov 29).
+  EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
   // VOID Tournament participants (team codes). Add more codes here to show the VOID chip in the ranking.
   window.MSR_VOID_TEAMS = window.MSR_VOID_TEAMS || ["DS_A4CCD6C33286B304E839A0BC","DS_5CDAAF806D7D39AC2C809ED3","DS_A24136D1A99B5E5DFAE15E9F","DS_4561C74A8EF7ED8EBA1EEC28","SIXL","DS_A0B0110FC187C08BE7637475","DS_7C03F1F6DA5F993B4CC9BB28","DS_BED22EFE5176D46A905806CD","DS_D1764CAF48B74A2D0B7B3E59","DS_4559C7E779F302E917B1A414","DS_779FBD131741477AF32F9268","DS_A92955A6312CC42137C3C7EA","DS_9FEDE81820B36BB7889B86BA","DS_BD02236437B5FF2BB5839658","DS_5E67C1B8721D736CA5B5A960","KGTSS"]; // imp4ct, Zx_WB Black, Zx_WB White, Six Lence, MNKT red, Celestex, United elites, Rvurz, Chingis Warriors
   // VOID Round 1 draw (confirmed by the organiser, Nov 13): imp4ct–Zx_WB Black, Zx_WB White–Rain tzy, Six Lence–MNKT red, Celestex–United elites,
@@ -6935,6 +6937,24 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     };
     if (P.__voidDone) return; Object.defineProperty(P, '__voidDone', { value: true, enumerable: false });
     Object.keys(place).forEach(function (c) { P[c] = (P[c] || 0) + window.msrTpAward('VOID Tournament', place[c]); });
+  })();
+  /* MSL Major S2 (S tier, finished Nov 28): placement points. Final 0kz 3-1 EknZ, 3rd-place match EKS 2-0 2990 RED.
+     5-8 = playoff quarterfinal losers, 9-16 = Stage 3 Swiss eliminated, every other team that played Stage 1 / Stage 2 = participated.
+     No points: 6LC / SIXL (banned), AIM4R (withdrew, ACCA took its slot). */
+  (function () {
+    var P = window.MSR_TOURNAMENT_POINTS, place = {
+      'OMGZ': 1, 'DS_286B21B874899423C6F7C160': 2, 'ELKNG': 3, 'DS_9C51EF940061FE6EA58D69FC': 4,
+      'W2990': 5, 'P2990': 5, 'DS_B8BA2EC7E90713C104377816': 5, 'DS_6EA138D79F80A38599428FB4': 5,
+      'OMEN': 9, 'SNT': 9, 'KNGZZ': 9, 'COR': 9, 'UCLT': 9, 'DS_7B0C2D46F865045635CBFC29': 9, 'DS_02454733FB68AAB2875350A0': 9, 'DS_5E67C1B8721D736CA5B5A960': 9
+    };
+    ['DS_F763CA7AA9AE2FF29C8F0869', 'DS_CC59ECCDC299850D94095877', 'DS_31EC2A56BABE5861DC79F583', 'DS_0926C1D588589E2E6F997859', 'DS_4559C7E779F302E917B1A414',
+     'DS_CD3641F18D306E725A580C82', 'HUMN7', 'DS_A4CCD6C33286B304E839A0BC', 'DS_47546CB9C5D6818BE10F3E88', 'ETXEN', 'DS_36B9DF18B4E3DE27668C108D',
+     'DS_D1764CAF48B74A2D0B7B3E59', 'DS_61DAAA17E019D824782900DE', 'DS_458BACB8C3562EA7529EA5BB', 'TLNRS', 'DS_0319609F634CFE5E89E3A01A', 'R4GE7',
+     'DS_5427F70C30F002650DD5E880', 'DS_38A897C7315F8A83C63E1BA7', 'MANAI', 'INFYX', 'SIXP', 'DS_752D2420BEA0465EC064967F', 'KGTSS',
+     'DS_4367D7BD6E14EF588790F3CC', 'DS_91B37D8DCE0B4BF95542D594', 'DS_1777105F96769EFEA0121A7E'
+    ].forEach(function (c) { if (place[c] == null) place[c] = 'participated'; });
+    if (P.__mslS2Done) return; Object.defineProperty(P, '__mslS2Done', { value: true, enumerable: false });
+    Object.keys(place).forEach(function (c) { P[c] = (P[c] || 0) + window.msrTpAward('MSL Major S2', place[c]); });
   })();
   window.msrTP = function (code) {
     var raw = Number((window.MSR_TOURNAMENT_POINTS || {})[code] || 0), vip = !!(T[code] && Date.parse(T[code].vipExpiresAt) > Date.now());
