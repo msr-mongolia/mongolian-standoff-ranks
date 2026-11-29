@@ -9785,6 +9785,8 @@ MSR_ROSTER_UPDATES.ds_12fa441844eec25cff987bf4 = {"roster": ["FURI", "Mercedes",
       var db=fullAuto?(bw>aw?10:-13):Math.round((32*((bw>aw?1:0)-(1-ex))-1.1*diff/count)*mult)+(hasAuto?(bw>aw?10:-13):0);
       // Admin rule (Nov 27): a loss costs half as much as before, so teams that keep playing each other all climb to 300 over time (VIP needed above 300).
       da=da<0?Math.round(da/2):da; db=db<0?Math.round(db/2):db;
+      // Admin rule (Nov 29): MSL playoff weight - QF x1.25, SF x1.5, 3rd-place x1.5, Grand Final x2 (wins and losses).
+      var pw=m.stage4?({qf:1.25,sf:1.5,'3rd':1.5,final:2}[m.round]||1):1; if(pw!==1){da=Math.round(da*pw);db=Math.round(db*pw);}
       [[m.a,da,aw>bw,ra,pa],[m.b,db,bw>aw,rb,pb]].filter(function(x){return !(m.oneSided&&x[0]===m.b);}).forEach(function(x){
         var tag=x[0],before=x[3],after=Math.max(0,Math.min(vipTagActive(tag)?Infinity:Math.max(300,before),before+x[1])),prev=x[4]||{w:0,l:0};
         adjustments.push({tag:tag,points:after,change:after-before,w:prev.w+(x[2]?1:0),l:prev.l+(x[2]?0:1),d:msrAdjDay(m.date),opp:(tag===m.a?m.b:m.a),sc:(tag===m.a?aw+'-'+bw:bw+'-'+aw),won:!!x[2],md:m.date});
@@ -10532,8 +10534,10 @@ const eloMatches=results.map(match=>{
  const fullAuto=!match.maps.length;
  // Any match with an auto win: winner +10, the team that gave the auto and lost -13, once per match, on top of the formula.
  const hasAuto=((au.a||0)+(au.b||0))>0;
- const aChange=fullAuto?(aWins>bWins?10:-13):aDelta+(hasAuto?(aWins>bWins?10:-13):0);
- const bChange=fullAuto?(bWins>aWins?10:-13):bDelta+(hasAuto?(bWins>aWins?10:-13):0);
+ let aChange=fullAuto?(aWins>bWins?10:-13):aDelta+(hasAuto?(aWins>bWins?10:-13):0);
+ let bChange=fullAuto?(bWins>aWins?10:-13):bDelta+(hasAuto?(bWins>aWins?10:-13):0);
+ // MSL playoff weight (admin, Nov 29): QF x1.25, SF x1.5, 3rd x1.5, Grand Final x2.
+ {const pw=match.stage4?({qf:1.25,sf:1.5,'3rd':1.5,final:2}[match.round]||1):1;if(pw!==1){aChange=Math.round(aChange*pw);bChange=Math.round(bChange*pw);}}
  // The free tier stops at 300. VIP entitlement must be checked server-side
  // before awarding points above 300; never infer VIP from screenshots.
  const vc=t=>window.msrVipTagActive&&window.msrVipTagActive(t)?Infinity:null;
@@ -11079,7 +11083,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
   mh.append(mkTeam(match.a,aWon,elo0.aChange,elo0.aAfter),mc,mkTeam(match.b,!aWon,elo0.bChange,elo0.bAfter));
   content.appendChild(mh);
   const mi2=document.createElement('div');mi2.className='mi2';
-  [['b','MSL Major S2'],['span',match.stage4?'Playoff · '+({qf:'Quarterfinal',sf:'Semifinal',final:'Final'}[match.round]||'Playoff')+(match.round==='final'?' · Bo5':' · Bo3'):match.stage3?'Stage 3 · Swiss · Round '+(match.round||1)+' · Bo3':match.stage2?'Stage 2 · Zone '+match.zone+' · Bo3':sched?'Group '+sched.group+' · Bo3':'Bo3'],['span','Best of 3']].forEach(([tg,tx])=>{const e=document.createElement(tg);e.textContent=tx;mi2.appendChild(e);});
+  [['b','MSL Major S2'],['span',match.stage4?'Playoff · '+({qf:'Quarterfinal',sf:'Semifinal',final:'Final'}[match.round]||'Playoff')+(match.round==='final'?' · Bo5':' · Bo3'):match.stage3?'Stage 3 · Swiss · Round '+(match.round||1)+' · Bo3':match.stage2?'Stage 2 · Zone '+match.zone+' · Bo3':sched?'Group '+sched.group+' · Bo3':'Bo3'],['span',match.stage4&&match.round==='final'?'Best of 5':'Best of 3']].forEach(([tg,tx])=>{const e=document.createElement(tg);e.textContent=tx;mi2.appendChild(e);});
   content.appendChild(mi2);
   const gh=text=>{const g=document.createElement('div');g.className='grp-h';g.textContent=text;return g;};
   content.appendChild(gh('Maps'));
