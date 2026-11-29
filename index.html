@@ -9410,7 +9410,8 @@ MSR_ROSTER_UPDATES.ds_8efc62b43b84507d0e559c7d = {"roster": ["Xyron", "Kairo", "
 // Discord free-agent post 2026-11-29 04:28 UTC: Vyse (91615764) left TEAM ZUURAA [100RA] -> free agent. 6/8.
 MSR_ROSTER_UPDATES.ds_12fa441844eec25cff987bf4 = {"roster": ["FURI", "Mercedes", "Mizuri", "Карма", "Shuuderhen", "HexarioN"], "ids": {"FURI": "18186849", "Mercedes": "142822721", "Mizuri": "217019170", "Карма": "7134789", "Shuuderhen": "152314476", "HexarioN": "237613237"}};
 // Discord confirmed roster 2026-11-27 14:22 UTC (missed earlier; bot could not parse the "Ign/Dev/Role/Id" layout, row added by hand Nov 29): NEW team Team Renewal [tmREN]: yenoxxo, Ranpo, slatty, joy, Haru, Todun new; Benaruu from EVERLASTED (same Game ID 179419444, newest post wins). 7/8.
-MSR_ROSTER_UPDATES.ds_000f15408da71077754e5b8a = {"roster": ["yenoxxo", "Ranpo", "slatty", "Benaruu", "joy", "Haru", "Todun"], "ids": {"yenoxxo": "195147955", "Ranpo": "86099160", "slatty": "181255829", "Benaruu": "179419444", "joy": "81417797", "Haru": "240451618", "Todun": "145313432"}};
+MSR_ROSTER_UPDATES.ds_000f15408da71077754e5b8a = {"roster": ["yenoxxo", "Ranpo", "slatty", "Benaruu", "zino", "joy", "Haru", "Todun"], "ids": {"yenoxxo": "195147955", "Ranpo": "86099160", "slatty": "181255829", "Benaruu": "179419444", "zino": "81535691", "joy": "81417797", "Haru": "240451618", "Todun": "145313432"}};
+// Discord roster 2026-11-29 (re-post): Team Renewal [tmREN] adds zino (81535691, awper) -> 8/8.
 MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "Chronic", "17", "Salvatore", "kkeniz"], "ids": {"127": "125108422", "Liminar": "99591439", "Chronic": "40158219", "17": "169187984", "Salvatore": "193527537", "kkeniz": "106022057"}};
     registrations.forEach(function (row) {
       var u=MSR_ROSTER_UPDATES[row.id];if(!u)return;
@@ -9473,7 +9474,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       }
       // ROSTER CHANGE (EVERLASTED / EVKZ, 11-11): tsetsEe left (now a free agent); Vyse and Benaruu join as subs.
       // Game ID changed by the player (same device serial, newest Discord post wins): old ID -> new ID. Koldplay 73059174 -> 21087922 (Nov 25/27), hatsugami 144444441 -> 283522196 (Nov 27), Kronos 137764948 -> 85117319 (Nov 27).
-      (function () { var ch = { '73059174': '21087922', '144444441': '283522196', '137764948': '85117319' }, ids = row.player_ids || {}, hit = Object.keys(ids).filter(function (n) { return ch[String(ids[n])]; }); if (hit.length) { var ni = Object.assign({}, ids); hit.forEach(function (n) { ni[n] = ch[String(ids[n])]; }); row = Object.assign({}, row, { player_ids: ni }); } })();
+      (function () { var ch = { '73059174': '21087922', '144444441': '283522196', '137764948': '85117319' }, ids = row.player_ids || {}, hit = Object.keys(ids).filter(function (n) { return ch[String(ids[n])]; }); if (hit.length) { var ni = Object.assign({}, ids); hit.forEach(function (n) { var oldId = String(ids[n]), newId = ch[oldId], own = latestClanById.get(oldId); ni[n] = newId; if (own) { latestClanById.set(newId, own); if (window.MSR_ID_TEAM) window.MSR_ID_TEAM[newId] = { team: String(own).toUpperCase() }; } }); row = Object.assign({}, row, { player_ids: ni }); } })();
       if (row.id === 'ds_6ea138d79f80a38599428fb4') {
         var evIds = Object.assign({}, row.player_ids || {});
         delete evIds.tsetsEe; delete evIds.Vyse; delete evIds.Benaruu; evIds.Chronic = '40158219'; // Chronic's game ID updated by the team (was 224804199)
