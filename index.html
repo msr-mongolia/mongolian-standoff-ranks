@@ -2783,13 +2783,20 @@ html body #app .prof .msr-team-gold-sticker:not(:has(img[src*="p2990"]))::before
 html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::after{content:none!important;display:none!important;background:none!important}
 </style>
 <style id="msr-peaceda-vip">
-#app .prof.msr-peaceda-vip {
+#app.msr-clan-profile .prof.msr-peaceda-vip {
   position: relative;
   padding-right: clamp(76px, 16vw, 138px);
   border-color: #38735b;
-  background: linear-gradient(90deg, rgba(8,15,13,.91) 0%, rgba(8,15,13,.65) 48%, rgba(8,15,13,.38) 100%),
-    url('assets/pcdx_back1.webp?v=1') center / cover no-repeat;
+  background: linear-gradient(90deg, rgba(8,15,13,.82) 0%, rgba(8,15,13,.48) 48%, rgba(8,15,13,.20) 100%),
+    url('assets/pcdx_back1.webp?v=1') center / cover no-repeat!important;
 }
+#app.msr-clan-profile .prof.msr-peaceda-vip::before,
+#app.msr-clan-profile .prof.msr-peaceda-vip::after{content:none!important;animation:none!important}
+#app.msr-clan-profile .prof.msr-peaceda-vip > .msr-clan-background-logo{display:none!important}
+#app.msr-clan-profile:has(.prof.msr-peaceda-vip) .msr-team-stats{
+  background:linear-gradient(90deg,rgba(8,15,13,.78),rgba(8,15,13,.45)),url('assets/pcdx_back1.webp?v=1') center / cover no-repeat!important;
+}
+#app.msr-clan-profile:has(.prof.msr-peaceda-vip) .msr-team-stat{background:rgba(12,14,17,.58)!important}
 #app .prof.msr-peaceda-vip > .msr-team-gold-sticker {
   position: absolute;
   inset: 50% 12px auto auto;
@@ -9080,7 +9087,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var prof=node.querySelector('.prof');
     var stats=node.querySelector('.msr-team-stats');
     var video=(stats&&stats.querySelector(':scope > video'))||(prof&&prof.querySelector(':scope > video'));
-    var src=customBack1[code]||(/^2990\s*purple$/i.test(String(clan.n||'').trim())?'assets/2990_purple_back1.webp':'');
+    var src=(prof&&prof.classList.contains('msr-peaceda-vip'))?'assets/pcdx_back1.webp?v=1':customBack1[code]||(/^2990\s*purple$/i.test(String(clan.n||'').trim())?'assets/2990_purple_back1.webp':'');
     var bg=src?'linear-gradient(90deg,rgba(9,12,22,.55),rgba(9,12,22,.30)),url("'+src+'")':'';
     if(!bg){
       var source=stats||prof;
