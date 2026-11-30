@@ -8552,10 +8552,10 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     { g: 'D', a: '2990 Red', b: 'Tsoi7', as: 2, bs: 0, date: 1129, // #sps-results Nov 29 "2990 RED 2 : 0 Tsoi7" (scoreboards)
       maps: [
         { map: 'Hanami', aScore: 13, bScore: 8,
-          a: [['FreshFace22',24,13,6],['Lalarmm',20,12,5],['Keni',17,12,4],['CNK',14,14,6],['Acse.',16,15,3]],
+          a: [['ash.',24,13,6],['Lalarmm',20,12,5],['Keni',17,12,4],['CNK',14,14,6],['Acse.',16,15,3]],
           b: [['tsetsEe',21,18,5],['Keu',20,16,2],['Harvey',11,18,6],['vsozz',8,19,1],['xioqq',6,20,2]] },
         { map: 'Dune', aScore: 13, bScore: 3,
-          a: [['CNK',16,10,3],['FreshFace22',20,12,2],['Lalarmm',16,10,2],['Acse.',12,10,3],['Keni',6,7,3]],
+          a: [['CNK',16,10,3],['ash.',20,12,2],['Lalarmm',16,10,2],['Acse.',12,10,3],['Keni',6,7,3]],
           b: [['Keu',12,13,2],['vsozz',10,14,1],['tsetsEe',11,14,2],['Harvey',8,15,5],['xioqq',7,15,4]] }
       ] },
     { g: 'C', a: 'Mnkt black', b: 'Cl10', as: 2, bs: 0, date: 1129, // #sps-results Nov 29 "MNKT BLACK VS CL10 2:0" (scoreboards; Coldshi666 = Coldshi)
@@ -9703,6 +9703,15 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           delete renameIds[nick];renameIds.Revi='99959144';return 'Revi';
         });
         row.player_ids=renameIds;
+      }
+      // Report ticket-0013: 2990 RED Justice (98668590) -> ash.; Game ID and verified maps stay unchanged.
+      if (row.id === 'ds_9c51ef940061fe6ea58d69fc') {
+        var ticketIds=Object.assign({},row.player_ids||{});
+        row.roster=row.roster.map(function(nick){
+          if(String(ticketIds[nick]||'')!=='98668590')return nick;
+          delete ticketIds[nick];ticketIds['ash.']='98668590';return 'ash.';
+        });
+        row.player_ids=ticketIds;
       }
       if (row.id === 'ds_45ce87e719bf421295a5516b') row = Object.assign({}, row, { name: 'PCDx (Team Legend)', tag: 'PCDx' });
       var code = row.id==='ds_void_eknz_20261113' ? 'DS_VOID_EKNZ_20261113' : byName[key(row.name)];

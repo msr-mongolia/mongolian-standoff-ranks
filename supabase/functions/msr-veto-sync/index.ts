@@ -1,3 +1,4 @@
+import { syncReportTickets } from './tickets.ts';
 const base=Deno.env.get('SUPABASE_URL')!;
 const service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const headers={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'};
@@ -10,21 +11,36 @@ const GUILD='1568348065595785316';
 // Admins write match times as bare 8 / 9 / 10 (or 8:30): matches are always in the evening, so hours 1-11 mean 13-23 (8 -> 20:00). A "(8:30)" note after a full time is ignored.
 function toEvening(t:string|null){if(!t)return t;const m=String(t).match(/^(\d{1,2})(?::(\d{2}))?$/);if(!m)return t;let h=Number(m[1]);if(h>=1&&h<=11)h+=12;return String(h)+':'+(m[2]||'00');}
 const noParen=(s:string)=>s.replace(/\s*\([^)]*\)\s*/g,' ').trim();
+// Time written anywhere in a header line (SPS style): "**20:00PM", "20:00 SGT", "11sariin 28 19:00pm", "8PM", "**21:30**".
+function looseTime(line:string):string|null{
+ const g=line.replace(/\*/g,' ');
+ const a=g.match(/(?:^|[^\d:])(\d{1,2}):(\d{2})\s*(am|pm)?(?![a-z\d])/i);
+ const b=a?null:g.match(/(?:^|[^\d:.\/])(\d{1,2})\s*(am|pm)(?![a-z])/i);
+ const m=a||b;if(!m)return null;
+ let h=Number(m[1]);const min=a?a[2]:'00';const ap=(a?a[3]:b![2])||'';
+ if(/pm/i.test(ap)&&h<12)h+=12;if(/am/i.test(ap)&&h===12)h=0;
+ if(h>23||Number(min)>59)return null;
+ return String(h)+':'+min;
+}
+const ALIASES:Record<string,string>={dune:'Dune',rust:'Rust',breeze:'Breeze',breez:'Breeze',hanami:'Hanami',prison:'Prison',sakura:'Sakura',prov:'Province',provice:'Province',province:'Province',sandstone:'Sandstone',sand:'Sandstone'};
+const hasMap=(line:string)=>line.toLowerCase().split(/[^a-z]+/).some(t=>!!ALIASES[t]);
 
 function parseRel(content:string){
  const lines=content.replace(/\u{1F19A}️?/gu,' vs ').split(/\r?\n/).map(s=>s.replace(/(\d)\s*:\s*(\d)/g,'$1:$2').replace(/\s+/g,' ').trim()).filter(Boolean);
  const vsLines=lines.filter(s=>/\bvs\b/i.test(s));
  if(vsLines.length!==1)return null;
- const versus=vsLines[0].match(/^(.+?)\s+vs\s+(.+?)(?:\s+(\d{1,2}:\d{2}))?$/i);
+ const versus=vsLines[0].replace(/\*/g,'').trim().match(/^(.+?)\s+vs\s+(.+?)(?:\s+(\d{1,2}:\d{2}))?$/i);
  if(!versus)return null;
- const aliases:Record<string,string>={dune:'Dune',rust:'Rust',breeze:'Breeze',breez:'Breeze',hanami:'Hanami',prison:'Prison',sakura:'Sakura',prov:'Province',provice:'Province',province:'Province',sandstone:'Sandstone',sand:'Sandstone'};
+ const aliases=ALIASES;
  const map=(s:string)=>aliases[s.toLowerCase().replace(/[^a-z]/g,'')]||null;
  const findMap=(line:string)=>{for(const t of line.toLowerCase().split(/[^a-z]+/)){if(aliases[t])return {token:t,name:aliases[t]};}return null;};
- const clean=(s:string)=>s.replace(/^\d+[.]\s*/,'').replace(/[-:\s]*pick[-:\s]*/ig,'').replace(/[()]/g,' ').replace(/\s+(?:1st|2nd|3rd|first|second|third)\b/ig,' ').replace(/\s+/g,' ').replace(/^[-:\s]+|[-:\s]+$/g,'');
+ const clean=(s:string)=>s.replace(/\*/g,'').replace(/^\d+[.]\s*/,'').replace(/[-:\s]*pick[-:\s]*/ig,'').replace(/[()]/g,' ').replace(/\s+(?:1st|2nd|3rd|first|second|third)\b/ig,' ').replace(/\s+/g,' ').replace(/^[-:\s]+|[-:\s]+$/g,'').replace(/\s+(?:ct|t|p)$/i,'');
  const picks:any[]=[],legacy:any[]=[],bans:any[]=[];let decider:string|null=null,bare:string|null=null,time=versus[3]||null;
  const vi=lines.indexOf(vsLines[0]);
+ // SPS posts put the time above the "A vs B" line.
+ for(const line of lines.slice(0,vi)){if(!time&&!hasMap(line)){const lt=looseTime(line);if(lt)time=lt;}}
  for(const line of lines.slice(vi+1)){
-  if(/^[-=_~\s]+$/.test(line))continue;
+  if(/^[-=_~\s*]+$/.test(line))continue;
   const tl=noParen(line);
   const tm=tl.match(/^(?:(?:time|tsag)\s*:?\s*)?(\d{1,2}:\d{2}|\d{1,2})$/i)||tl.match(/^(?:time|tsag)\s*:?\s*(\d{1,2})(?::(\d{2}))?:?\s*$/i);
   if(tm){const raw=tm[2]?tm[1]+':'+tm[2]:tm[1];time=raw.includes(':')?raw:raw+':00';continue;}
@@ -33,6 +49,7 @@ function parseRel(content:string){
   const ap=tl.match(/^(?:(?:time|tsag)\s*:?\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
   if(ap){let hr=Number(ap[1])%12;if(ap[3].toLowerCase()==='pm')hr+=12;time=String(hr)+':'+(ap[2]||'00');continue;}
   const evening=line.match(/^oroini\s+(\d{1,2})\s*tsgaas$/i);if(evening){const hour=Number(evening[1]);if(hour>=1&&hour<=11)time=String(hour+12)+':00';continue;}
+  if(!hasMap(line)){const lt=looseTime(line);if(lt){time=lt;continue;}}
   if(/\bbans?\b/i.test(line)){
    const bm=line.match(/^(.*?)\s*\bbans?\b\s*[:\-]?\s*(.*)$/i);
    if(bm){
@@ -50,9 +67,9 @@ function parseRel(content:string){
    const team=clean(line.replace(new RegExp('\\b'+found.token+'\\w*','i'),' ').replace(/pick/ig,' ').replace(/\s+/g,' '));
    if(team){picks.push({team,map:found.name});continue;}
   }
-  const pm=line.match(/^(.+?)\s*(?:[-:]\s*|\s+)([a-z]+)$/i);
+  const pm=line.replace(/\*/g,'').trim().match(/^(.+?)\s*(?:[-:]\s*|\s+)([a-z]+)$/i);
   if(pm&&map(pm[2])){legacy.push({team:clean(pm[1]),map:map(pm[2])});continue;}
-  const reverse=line.match(/^([a-z]+)\s*[-: ]\s*(.+)$/i);
+  const reverse=line.replace(/\*/g,'').trim().match(/^([a-z]+)\s*[-: ]\s*(.+)$/i);
   if(reverse&&map(reverse[1])){legacy.push({team:clean(reverse[2]),map:map(reverse[1])});continue;}
   if(map(line)&&!decider){bare=map(line);continue;}
  }
@@ -69,7 +86,7 @@ function parseRel(content:string){
 // Fallback for veto posts without a single "A vs B" line (side-chooser formats).
 function parseRelSides(content:string){
  const lines=content.split(/\r?\n/).map((s:string)=>s.replace(/(\d)\s*:\s*(\d)/g,'$1:$2').replace(/\s+/g,' ').trim()).filter(Boolean);
- const aliases:Record<string,string>={dune:'Dune',rust:'Rust',breeze:'Breeze',breez:'Breeze',hanami:'Hanami',prison:'Prison',sakura:'Sakura',prov:'Province',provice:'Province',province:'Province',sandstone:'Sandstone',sand:'Sandstone'};
+ const aliases=ALIASES;
  const findMap=(line:string)=>{for(const t of line.toLowerCase().split(/[^a-z]+/)){if(aliases[t])return aliases[t];}return null;};
  const hdr=lines.slice(0,3).find((l:string)=>!findMap(l)&&!/\d/.test(l)&&/^[^:()]{1,40}?\s*(?:\bvs\b|:|-|–|\bx\b)\s*[^:()]{1,40}$/i.test(l));
  if(!hdr)return null;
@@ -101,14 +118,17 @@ function parseRelSides(content:string){
 // Last fallback: a post with just "A vs B" and the three final maps in order (no bans / no pick owners).
 // Map 1 and Map 2 are stored with an empty team (the site then labels them "Map 1" / "Map 2"); the last one is the decider.
 function parseMapsOnly(content:string){
- const aliases:Record<string,string>={dune:'Dune',rust:'Rust',breeze:'Breeze',breez:'Breeze',hanami:'Hanami',prison:'Prison',sakura:'Sakura',prov:'Province',provice:'Province',province:'Province',sandstone:'Sandstone',sand:'Sandstone'};
+ const aliases=ALIASES;
  const lines=content.replace(/\u{1F19A}️?/gu,' vs ').split(/\r?\n/).map(s=>s.replace(/(\d)\s*:\s*(\d)/g,'$1:$2').replace(/\s+/g,' ').trim()).filter(Boolean);
  const vs=lines.filter(s=>/\bvs\b/i.test(s));
  if(vs.length!==1)return null;
- const v=vs[0].match(/^(.+?)\s+vs\s+(.+?)(?:\s+(\d{1,2}:\d{2}))?$/i);if(!v)return null;
+ const v=vs[0].replace(/\*/g,'').trim().match(/^(.+?)\s+vs\s+(.+?)(?:\s+(\d{1,2}:\d{2}))?$/i);if(!v)return null;
  let time=v[3]||null;const maps:string[]=[];
- for(const line of lines.slice(lines.indexOf(vs[0])+1)){
+ const vi=lines.indexOf(vs[0]);
+ for(const line of lines.slice(0,vi)){if(!time&&!hasMap(line)){const lt=looseTime(line);if(lt)time=lt;}}
+ for(const line of lines.slice(vi+1)){
   const tm=noParen(line).match(/^(?:(?:time|tsag)\s*:?\s*)?(\d{1,2}(?::\d{2})?)$/i);if(tm){time=tm[1];continue;}
+  if(!hasMap(line)){const lt=looseTime(line);if(lt){time=lt;continue;}}
   if(/\b(?:ban|pick|dec(?:ider)?)\b/i.test(line))return null;
   const toks=line.toLowerCase().split(/[^a-z]+/).filter(Boolean);
   const hits=toks.map(t=>aliases[t]).filter(Boolean);
@@ -146,6 +166,7 @@ Deno.serve(async(req)=>{
  const CHANNELS=[...FIXED];const names:Record<string,string>={};
  try{const gr=await fetch(D+'/guilds/'+GUILD+'/channels',{headers:auth});if(gr.ok){const all:any[]=await gr.json();for(const c of all){if(![0,5,15].includes(c.type))continue;const n=String(c.name||'').normalize('NFKC').toLowerCase();names[c.id]=c.name;if(/veto|vote/.test(n)&&!CHANNELS.includes(c.id))CHANNELS.push(c.id);}}}catch(_e){}
  if(opts?.list)return Response.json({ok:true,channels:CHANNELS.map(id=>({id,name:names[id]||null}))});
+ try{await syncReportTickets(GUILD,auth,db);}catch(_e){console.warn('report_ticket_sync_failed');}
  let activeThreads:any[]|null=null;
  for(const channel of CHANNELS){
   let status='ok',scanned=0,parsed=0,threads=0;
