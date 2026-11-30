@@ -139,9 +139,10 @@ function parseMapsOnly(content:string){
 }
 
 const D='https://discord.com/api/v10';
-async function ingest(messages:any[],channel:string,threadName:string|null){
+async function ingest(messages:any[],channel:string,threadName:string|null,resultsOnly=false){
  const rows=messages.map((m:any)=>{const src=m.message_snapshots?.[0]?.message||m;const text=String(src.content||'').slice(0,12000);return {raw:text,row:{message_id:m.id,channel_id:channel,content:(threadName?'[thread: '+threadName+']\n':'')+text,attachments:(src.attachments||[]).map((a:any)=>({url:a.url,filename:a.filename||'',content_type:a.content_type||'',size:a.size||0})),source_timestamp:m.edited_timestamp||m.timestamp,updated_at:new Date().toISOString()}};});
  if(rows.length)await db('msr_discord_rel_inbox?on_conflict=message_id',{method:'POST',body:JSON.stringify(rows.map(x=>x.row)),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+ if(resultsOnly)return 0;
  const matches=rows.flatMap(x=>{const p=parseRel(x.raw)||parseRelSides(x.raw)||parseMapsOnly(x.raw);return p?[{message_id:x.row.message_id,source_timestamp:x.row.source_timestamp,...p}]:[];});
  if(matches.length)await db('msr_discord_rel_matches?on_conflict=message_id',{method:'POST',body:JSON.stringify(matches),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
  return matches.length;
@@ -163,8 +164,8 @@ Deno.serve(async(req)=>{
   await db('msr_discord_rel_state?on_conflict=channel_id',{method:'POST',body:JSON.stringify({channel_id:'bot_identity',last_checked:new Date().toISOString(),last_status:j?('bot='+j.username+' id='+j.id):'users_me_'+me.status,scanned:0}),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
  }catch(_e){}
  let opts:any={};try{opts=await req.json();}catch(_e){}
- const CHANNELS=[...FIXED];const names:Record<string,string>={};
- try{const gr=await fetch(D+'/guilds/'+GUILD+'/channels',{headers:auth});if(gr.ok){const all:any[]=await gr.json();for(const c of all){if(![0,5,15].includes(c.type))continue;const n=String(c.name||'').normalize('NFKC').toLowerCase();names[c.id]=c.name;if(/veto|vote/.test(n)&&!CHANNELS.includes(c.id))CHANNELS.push(c.id);}}}catch(_e){}
+ const CHANNELS=[...FIXED];const names:Record<string,string>={};const spsResults=new Set<string>();const SPS_CATEGORY='1571085668149497897';
+ try{const gr=await fetch(D+'/guilds/'+GUILD+'/channels',{headers:auth});if(gr.ok){const all:any[]=await gr.json();for(const c of all){if(![0,5,15].includes(c.type))continue;const n=String(c.name||'').normalize('NFKC').toLowerCase();names[c.id]=c.name;if(c.parent_id===SPS_CATEGORY&&/result|scoreboard|score|үр дүн/.test(n)){spsResults.add(c.id);if(!CHANNELS.includes(c.id))CHANNELS.push(c.id);}else if(/veto|vote/.test(n)&&!CHANNELS.includes(c.id))CHANNELS.push(c.id);}}}catch(_e){}
  if(opts?.list)return Response.json({ok:true,channels:CHANNELS.map(id=>({id,name:names[id]||null}))});
  try{await syncReportTickets(GUILD,auth,db);}catch(_e){console.warn('report_ticket_sync_failed');}
  let activeThreads:any[]|null=null;
@@ -177,7 +178,7 @@ Deno.serve(async(req)=>{
     const messages=await r.json();
     if(!Array.isArray(messages))throw Error('invalid_response');
     scanned=messages.length;
-    parsed+=await ingest(messages,channel,null);
+    parsed+=await ingest(messages,channel,null,spsResults.has(channel));
     const list:any[]=[];
     try{
      if(activeThreads===null){
@@ -194,7 +195,7 @@ Deno.serve(async(req)=>{
       const tr=await fetch(D+'/channels/'+t.id+'/messages?limit=50',{headers:auth});
       if(!tr.ok)continue;
       const tm=await tr.json();
-      if(Array.isArray(tm)&&tm.length){scanned+=tm.length;threads++;parsed+=await ingest(tm,channel,String(t.name||''));}
+      if(Array.isArray(tm)&&tm.length){scanned+=tm.length;threads++;parsed+=await ingest(tm,channel,String(t.name||''),spsResults.has(channel));}
      }catch(_e){}
     }
    }
