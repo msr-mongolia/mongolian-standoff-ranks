@@ -6224,16 +6224,28 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       var A = sl.find(function (x) { return U(x.code) === U(ka); }), B = sl.find(function (x) { return U(x.code) === U(kb); }); if (A && B && !out) out = { g: g, a: A, b: B }; });
     return out;
   };
+  // The group draw is a round-robin calendar, not the date the veto was posted.
+  window.msrSpsRounds = function (g) {
+    var slots=(window.MSR_SPS_GROUPS||{})[g]||[],ids=slots.map(function(_,i){return i;}),out=[];
+    if(ids.length%2)ids.push(-1);
+    for(var r=0;r<ids.length-1;r++){
+      var pairs=[],bye=null;
+      for(var i=0;i<ids.length/2;i++){var a=ids[i],b=ids[ids.length-1-i];if(a<0||b<0)bye=a<0?b:a;else pairs.push([a,b]);}
+      out.push({pairs:pairs,bye:bye});ids.splice(1,0,ids.pop());
+    }
+    var first=(window.MSR_SPS_FIRST_REST||{})[g];
+    if(first){var bi=out.findIndex(function(rd){return rd.bye!==null&&String(slots[rd.bye][0]).toLowerCase()===String(first).toLowerCase();});if(bi>0)out.unshift(out.splice(bi,1)[0]);}
+    return out.map(function(rd,i){var date=new Date(Date.UTC(2026,10,28+i));rd.day=(date.getUTCMonth()+1)*100+date.getUTCDate();return rd;});
+  };
   window.msrSpsSched = function (ka, kb) {
     var gp = window.msrSpsGroupOf(ka, kb); if (!gp) return null;
     var k = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
     var sc = (window.MSR_SPS_SCHEDULE || []).find(function (x) { return (k(x.a) === k(gp.a.label) && k(x.b) === k(gp.b.label)) || (k(x.a) === k(gp.b.label) && k(x.b) === k(gp.a.label)); }) || null;
     var vt = null; try { vt = msrVetoFor(ka, kb); if (vt && String(vt.source_timestamp) < '2026-11-27') vt = null; } catch (e) { vt = null; }
-    var day = sc && sc.date ? sc.date : 0;
-    if (!day && vt) { var d = new Date(new Date(vt.source_timestamp).getTime() + 8 * 3600e3); day = (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
-    var maps = vt ? (vt.picks || []).map(function (p) { return p.map; }).concat(vt.decider ? [vt.decider] : []) : [];
-    if (day && day < 1128) day = 1128; // all SPS matches start Nov 28 (admin)
-    return { g: gp.g, date: day || 0, time: (sc && sc.time) || (vt && /^\d{1,2}:\d{2}$/.test(vt.time_label || '') ? vt.time_label : ''), maps: maps, bo: 'Bo3' };
+    var slots=(window.MSR_SPS_GROUPS||{})[gp.g]||[],ai=slots.findIndex(function(x){return k(x[0])===k(gp.a.label);}),bi=slots.findIndex(function(x){return k(x[0])===k(gp.b.label);});
+    var rr=window.msrSpsRounds(gp.g),ri=rr.findIndex(function(rd){return rd.pairs.some(function(p){return (p[0]===ai&&p[1]===bi)||(p[0]===bi&&p[1]===ai);});});
+    var maps = (sc&&sc.maps)||(vt ? (vt.picks || []).map(function (p) { return p.map; }).concat(vt.decider ? [vt.decider] : []) : []);
+    return { g: gp.g, date: ri<0?0:rr[ri].day, round:ri+1, time: (sc && sc.time) || (vt && /^\d{1,2}:\d{2}$/.test(vt.time_label || '') ? vt.time_label : ''), maps: maps, bo: 'Bo3' };
   };
   V.spsmatch = function (arg) {
     var pp = String(arg || '').split('/'), ka = pp[0], kb = pp[1];
@@ -8037,8 +8049,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         box.appendChild(panel);
         vpShown = true;
       })();
-      /* SPS group stage on the Matches page. Day/time: window.MSR_SPS_SCHEDULE (admin, e.g. { a: 'R9', b: '76Rs', date: 1128, time: '21:30' } with draw labels),
-         else the SPS veto post (time; day of the post in Ulaanbaatar time). Pairs with neither are not listed. */
+      /* SPS group stage: all pair dates follow the draw's round calendar. Veto posts provide map picks and time only. */
       (function () {
         var G = window.MSR_SPS_GROUPS; if (YEAR !== 2026 || !G || APM.sel < 1127) return;
         var k = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -8048,14 +8059,10 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           for (var i = 0; i < sl.length; i++) for (var j = i + 1; j < sl.length; j++) {
             var A = sl[i], B = sl[j]; if (!A.code || !B.code) continue;
             if (APM.fav && !isFav(A.code) && !isFav(B.code)) continue;
-            var sc = (window.MSR_SPS_SCHEDULE || []).find(function (x) { return (k(x.a) === k(A.label) && k(x.b) === k(B.label)) || (k(x.a) === k(B.label) && k(x.b) === k(A.label)); }) || null;
-            var vt = null; try { vt = msrVetoFor(A.code, B.code); if (vt && String(vt.source_timestamp) < '2026-11-27') vt = null; } catch (e) { vt = null; }
-            var day = sc && sc.date ? sc.date : 0;
-            if (!day && vt) { var d = new Date(new Date(vt.source_timestamp).getTime() + 8 * 3600e3); day = (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
-            if (day && day < 1128) day = 1128; // admin Nov 28: all SPS matches start Nov 28 (veto posts made Nov 27 are for Nov 28)
+            var sc = window.msrSpsSched(A.code,B.code),day=sc&&sc.date;
             if (!day || day !== APM.sel) continue;
             var r = (window.MSR_SPS_RESULTS || []).find(function (x) { return x.g === g && ((k(x.a) === k(A.label) && k(x.b) === k(B.label)) || (k(x.a) === k(B.label) && k(x.b) === k(A.label))) && x.as !== x.bs; }) || null;
-            var flip = r && k(r.a) !== k(A.label), tm = (sc && sc.time) || (vt && /^\d{1,2}:\d{2}$/.test(vt.time_label || '') ? vt.time_label : '');
+            var flip = r && k(r.a) !== k(A.label), tm = (sc && sc.time) || '';
             rows.push({ team_a: T[A.code].n, team_b: T[B.code].n, _keys: [A.code, B.code], _bo: 'Bo3', time_label: tm, _g: g,
               _res: r ? { a: flip ? r.bs : r.as, b: flip ? r.as : r.bs, auto: !!r.auto } : null, _href: '#spsmatch/' + A.code + '/' + B.code });
           }
@@ -8649,8 +8656,12 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     { a: 'Tsoi7', b: 'FocuS', date: 1130, time: '21:00' }, // Discord veto 1576619438864597003
     { a: 'Valhallaz', b: '9k227', date: 1130, time: '21:00' }, // Discord veto 1576625156091281530, 21:00 SGT (UTC+8)
     { a: 'Zx_Wb', b: '2990 Red', date: 1130, time: '20:00' }, // Discord SPS veto 1576597507654418633 states Nov 30.
-    { a: 'R9', b: '76Rs', date: 1128, time: '21:30' }, // #sps-veto post Nov 27: "21:30 11sar28"
-    { a: 'Eknz', b: '76Rs', date: 1130, time: '22:00' } // Discord SPS veto, Nov 30
+    { a: 'R9', b: '76Rs', date: 1129, time: '21:30' }, // Group H round 2
+    { a: 'Eknz', b: '76Rs', date: 1130, time: '22:00' },
+    { a: 'Eknz', b: 'R9', date: 1201, time: '22:00', maps:['Rust','Dune','Province'] },
+    { a: 'Valhallaz', b: '2990 Purple', date: 1201, time: '20:30', maps:['Breeze','Rust','Province'] },
+    { a: 'FocuS', b: '2990 Red', date: 1201, time: '20:30', maps:['Province','Dune','Sandstone'] },
+    { a: 'Okz', b: 'CV0', date: 1201, time: '21:00', maps:['Rust','Dune','Breeze'] }
   ];
   // Playoff results by bracket slot, e.g. { r16: [[2, 0], null, ...], qf: [], sf: [], final: [2, 1] }. Teams come from the group standings.
   window.MSR_SPS_PO = window.MSR_SPS_PO || { r16: [], qf: [], sf: [], final: null };
@@ -8687,13 +8698,13 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Map veto from the SPS veto channel (msr_discord_rel_matches): only posts made since SPS started (Nov 27), so an older MSL veto of the same pair never shows.
     function spsVeto(a, b) {
       if (!a.code || !b.code || typeof window.msrVetoFor !== 'function') return null;
-      var v = window.msrVetoFor(a.code, b.code);
-      if (!v || String(v.source_timestamp || '') < '2026-11-27') return null;
+      var sc=window.msrSpsSched(a.code,b.code),v = window.msrVetoFor(a.code, b.code);
+      if (!v || String(v.source_timestamp || '') < '2026-11-27') v=null;
       var nm = function (t) { var c = t && window.msrRelTeamKeyPublic ? window.msrRelTeamKeyPublic(t) : null; return c && T[c] ? T[c].n : t; };
       var bits = [];
-      if (v.time_label) bits.push(h('b', null, v.time_label));
-      (v.picks || []).forEach(function (pk) { bits.push(h('span', null, pk.map + (pk.team ? ' · ' + nm(pk.team) : ''))); });
-      if (v.decider) bits.push(h('span', null, v.decider + ' · decider'));
+      if (sc&&sc.time) bits.push(h('b', null, sc.time));
+      if(v){(v.picks || []).forEach(function (pk) { bits.push(h('span', null, pk.map + (pk.team ? ' · ' + nm(pk.team) : ''))); });if (v.decider) bits.push(h('span', null, v.decider + ' · decider'));}
+      else if(sc&&sc.maps)sc.maps.forEach(function(map,i){bits.push(h('span',null,map+(i===2?' · decider':'')));});
       return bits.length ? h('div', { class: 'sps-vt' }, bits) : null;
     }
     function pts(diff) { return window.msrGroupPts ? window.msrGroupPts(diff) : diff > 0 ? 3 : 0; }
@@ -8730,10 +8741,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           return h('tr', { class: st.played ? (k < 2 ? 'q' : 'o') : '' }, h('td', null, String(k + 1)), h('td', null, team(r.sl)), h('td', null, String(r.mp)), h('td', null, String(r.w)), h('td', null, String(r.l)), h('td', null, r.mw + ':' + r.ml), h('td', null, h('b', null, String(r.pts))));
         })));
       // Admin (Nov 27): a named team rests in Round 1 (Nov 28) instead; that round is moved to the front and the others keep their order.
-      var rr = rounds(s.length), firstBye = (window.MSR_SPS_FIRST_REST || {})[g];
-      if (firstBye) { var bi = -1; rr.forEach(function (rd, k) { if (rd.bye !== null && key(s[rd.bye].label) === key(firstBye)) bi = k; }); if (bi > 0) rr.unshift(rr.splice(bi, 1)[0]); }
+      var rr = window.msrSpsRounds(g);
       var list = rr.map(function (rd, n) {
-        return [h('div', { class: 'sps-rd' }, 'ROUND ' + (n + 1)),
+        return [h('div', { class: 'sps-rd' }, 'ROUND ' + (n + 1) + ' · ' + Math.floor(rd.day/100) + '/' + (rd.day%100)),
           rd.pairs.map(function (p) {
             var a = s[p[0]], b = s[p[1]], r = result(g, a.label, b.label), done = r && r.a !== r.b;
             var ta = team(a), tb = team(b);
