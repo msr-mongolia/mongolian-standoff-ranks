@@ -5931,7 +5931,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   function doneList() { return ALLM.filter(function (m) { return m.state === 'done' && T[m.a] && T[m.b]; /* skip rows whose team is not loaded (opening Results from a match page crashed) */ }).sort(function (a, b) { return b.date - a.date || b.id - a.id; }); }
   var EVNAMES = (function () { var o = [], seen = {}; ALLM.forEach(function (m) { if (!seen[m.ev]) { seen[m.ev] = 1; o.push(m.ev); } }); return o; })();
   var DATEOPT = [['all', 'All time'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['60', 'Last 60 days'], ['90', 'Last 90 days']];
-  var EVOPT = [['all', 'All events']].concat(EVNAMES.map(function (n) { return [n, n]; }));
+  var EVOPT = [['all', 'All events']].concat(Array.from(new Set(EVNAMES.concat(['MSL Major S2', 'VOID Tournament', 'SPS']))).map(function (n) { return [n, n]; }));
   var MAPOPT = [['all', 'All maps']].concat(MAPS.map(function (n) { return [n, n]; }));
   var TEAMOPT = [['all', 'All teams']].concat(RANK.map(function (r) { return [r[0], T[r[0]].n]; }));
 
@@ -6705,7 +6705,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if (key === LEDGER_KEY || !window.msrTagToCode) return;
     LEDGER_KEY = key; PORPH.length = 0;
     for (var i = PMROWS.length - 1; i >= 0; i--) if (PMROWS[i].ledger) PMROWS.splice(i, 1);
-    var ev = (EVOPT.filter(function (o) { return o[0] !== 'all'; })[0] || ['all'])[0];
+    var ev = 'MSL Major S2';
     led.forEach(function (m, li) {
       var ca = msrScoreboardTeamCode(m, 'a'), cb = msrScoreboardTeamCode(m, 'b'), ldate = 0;
       if (m.stage2 || m.stage3 || m.stage4) { var dm = /NOV (\d+)/.exec(m.date || ''); ldate = dm ? 1100 + +dm[1] : 1112; }
@@ -6725,7 +6725,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var R = (x.aScore || 0) + (x.bScore || 0), mo = { id: 200000 + vi, ledger: true, void: true, a: ca, b: cb };
         [[ca, x.a, x.aScore > x.bScore, cb], [cb, x.b, x.bScore > x.aScore, ca]].forEach(function (t) {
           if (!t[0]) return;
-          (t[1] || []).forEach(function (p) { var mc1 = window.msrCalc ? window.msrCalc(p[1], p[2], p[3], R) : null; PMROWS.push({ ledger: true, m: mo, mi: mi, map: x.map, nick: (statsPlayer(p[0], t[0]) || { nick: p[0] }).nick, team: t[0], opp: t[3], win: t[2], ev: 'VOID Tournament', date: vdate, ago: vdate ? ago(vdate) : 0, R: R, k: p[1], d: p[2], a: p[3], adr: mc1 ? Math.round(mc1.adr) : 0, kast: mc1 ? Math.round(mc1.kast) : 0, rating: mc1 ? mc1.rating : 0 }); });
+          (t[1] || []).forEach(function (p) { var mc1 = window.msrCalc ? window.msrCalc(p[1], p[2], p[3], R) : null; PMROWS.push({ ledger: true, m: mo, mi: mi, map: x.map, nick: (statsPlayer(p[0], t[0]) || { nick: p[0] }).nick, team: t[0], opp: t[3], win: t[2], ev: r.sps ? 'SPS' : 'VOID Tournament', date: vdate, ago: vdate ? ago(vdate) : 0, R: R, k: p[1], d: p[2], a: p[3], adr: mc1 ? Math.round(mc1.adr) : 0, kast: mc1 ? Math.round(mc1.kast) : 0, rating: mc1 ? mc1.rating : 0 }); });
         });
       });
     });
@@ -6755,7 +6755,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       });
       window.msrVoidAll().forEach(function (r, vi) {
         var cof = function (c) { c = String(c || ''); return T[c] ? c : (Object.keys(T).find(function (k) { return k.toUpperCase() === c.toUpperCase(); }) || null); }, ca = cof(r.a), cb = cof(r.b); if (ca && cb) return;
-        orph(r, 400000, vi, ca, cb, disp(r.ea || r.a), disp(r.eb || r.b), r.date || 0, 'VOID Tournament');
+        orph(r, 400000, vi, ca, cb, disp(r.ea || r.a), disp(r.eb || r.b), r.date || 0, r.sps ? 'SPS' : 'VOID Tournament');
       });
     })();
   }
@@ -6788,14 +6788,24 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Keep each confirmed former nickname scoped to its original team.
     var keysByTeam = new Map();
     if (team) keysByTeam.set(team, new Set(nkeys));
-    (window.MSR_PLAYER_TRANSFERS || []).forEach(function (t) {
-      if (!team || String(t.to).toUpperCase() !== String(team).toUpperCase() || pk(t.toNick || t.nick) !== nkey) return;
-      var from = window.msrTagToCode ? window.msrTagToCode(t.from) : null;
-      if (!from) return;
-      var oldKey = pk(t.nick), keys = keysByTeam.get(from) || new Set();
-      [oldKey].concat(NA[oldKey] || []).forEach(function (key) { keys.add(key); });
-      keysByTeam.set(from, keys);
-    });
+    // Follow confirmed transfer chains, not just the immediately previous team.
+    // Each team/name pair is visited once (including transfers back to a former team).
+    var queue = team ? [{team:team, nick:nkey}] : [], visited = new Set();
+    while (queue.length) {
+      var current = queue.shift(), visitKey = JSON.stringify([current.team,current.nick]);
+      if (visited.has(visitKey)) continue;
+      visited.add(visitKey);
+      (window.MSR_PLAYER_TRANSFERS || []).forEach(function (t) {
+        var to = window.msrTagToCode ? window.msrTagToCode(t.to) : null;
+        if (String(to || t.to).toUpperCase() !== String(current.team).toUpperCase() || pk(t.toNick || t.nick) !== current.nick) return;
+        var from = window.msrTagToCode ? window.msrTagToCode(t.from) : null;
+        if (!from) return;
+        var oldKey = pk(t.nick), keys = keysByTeam.get(from) || new Set();
+        [oldKey].concat(NA[oldKey] || []).forEach(function (key) { keys.add(key); });
+        keysByTeam.set(from, keys);
+        queue.push({team:from,nick:oldKey});
+      });
+    }
     var LIX = ledgerIndex(), lrows = [], lseen = new Set();
     var candidates = new Set(nkeys);
     keysByTeam.forEach(function (keys) { keys.forEach(function (key) { candidates.add(key); }); });
