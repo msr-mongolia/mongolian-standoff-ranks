@@ -6638,6 +6638,20 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   var LEDGER_KEY = '';
   var BAN_SIG = '';
   function ensureLedgerRows() { try { ensureLedgerRows0(); } finally { if (window.msrApplyBan) { var bs = LEDGER_KEY + '|' + PMROWS.length + '|' + PLAYERS.length + '|' + RANK.length + '|' + (window.MSR_FREE_AGENTS || []).length + '|' + (window.MSR_FREE_AGENT_RECORDS || []).length + '|' + Object.keys(PROWS).length; if (bs !== BAN_SIG) { window.msrApplyBan(); BAN_SIG = LEDGER_KEY + '|' + PMROWS.length + '|' + PLAYERS.length + '|' + RANK.length + '|' + (window.MSR_FREE_AGENTS || []).length + '|' + (window.MSR_FREE_AGENT_RECORDS || []).length + '|' + Object.keys(PROWS).length; } } } }
+  function msrScoreboardTeamCode(match, side) {
+    var label = match[side];
+    if (__msrNk(label || '') !== 'pcdx') return window.msrTagToCode(label);
+    var names = new Set();
+    (match.maps || []).forEach(function (map) {
+      (map[side] || []).forEach(function (player) { names.add(__msrNk(player[0] || '')); });
+    });
+    var scored = ['ANLVL', 'DS_45CE87E719BF421295A5516B'].map(function (code) {
+      var keys = new Set((ROSTER[code] || []).map(__msrNk));
+      return { code: code, count: Array.from(names).filter(function (name) { return name && keys.has(name); }).length };
+    });
+    return scored[0].count >= 2 && !scored[1].count ? scored[0].code :
+      scored[1].count >= 2 && !scored[0].count ? scored[1].code : null;
+  }
   function ensureLedgerRows0() {
     var led = window.MSR_SCREENSHOT_MATCHES || [], key = led.length + ':' + Object.keys(T).length + ':' + window.msrVoidAll().length;
     if (key === LEDGER_KEY || !window.msrTagToCode) return;
@@ -6645,7 +6659,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     for (var i = PMROWS.length - 1; i >= 0; i--) if (PMROWS[i].ledger) PMROWS.splice(i, 1);
     var ev = (EVOPT.filter(function (o) { return o[0] !== 'all'; })[0] || ['all'])[0];
     led.forEach(function (m, li) {
-      var ca = window.msrTagToCode(m.a), cb = window.msrTagToCode(m.b), ldate = 0;
+      var ca = msrScoreboardTeamCode(m, 'a'), cb = msrScoreboardTeamCode(m, 'b'), ldate = 0;
       if (m.stage2 || m.stage3 || m.stage4) { var dm = /NOV (\d+)/.exec(m.date || ''); ldate = dm ? 1100 + +dm[1] : 1112; }
       else if (window.msrMatchSchedule) { var sc0 = window.msrMatchSchedule(m.a, m.b); ldate = sc0 ? 1100 + sc0.date : 0; }
       (m.maps || []).forEach(function (x, mi) {
@@ -6685,7 +6699,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         });
       };
       led.forEach(function (m, li) {
-        var ca = window.msrTagToCode(m.a), cb = window.msrTagToCode(m.b); if (ca && cb) return;
+        var ca = msrScoreboardTeamCode(m, 'a'), cb = msrScoreboardTeamCode(m, 'b'); if (ca && cb) return;
         var ldate = 0;
         if (m.stage2 || m.stage3 || m.stage4) { var dm = /NOV (\d+)/.exec(m.date || ''); ldate = dm ? 1100 + +dm[1] : 1112; }
         else if (window.msrMatchSchedule) { var sc0 = window.msrMatchSchedule(m.a, m.b); ldate = sc0 ? 1100 + sc0.date : 0; }
@@ -7010,7 +7024,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       DS_69E357FBA010A21CD6AD1364: 'DS_CC59ECCDC299850D94095877',
       DS_A090A268D75D482C82E94915: 'DS_A92955A6312CC42137C3C7EA',
       DS_A789529AAD4A6E81E56A0915: 'DS_286B21B874899423C6F7C160',
-      DS_9778ED5D6B725EBFE4430F27: 'ANLVL'
+      DS_9778ED5D6B725EBFE4430F27: 'ANLVL',
+      DS_A4289CFC970FFF77FD62A0CF: 'DS_45CE87E719BF421295A5516B'
     };
     if (Object.prototype.hasOwnProperty.call(aliases, code)) code = aliases[code];
     if (!T[code]) return V.ranking();
@@ -9305,7 +9320,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     rows=(Array.isArray(rows)?rows:[]).filter(function(r){return r.id!== 'ds_void_eknz_20261113' && ['ds_a090a268d75d482c82e94915','ds_5c43480f730342cb52277f22','ds_a789529aad4a6e81e56a0915','ds_d4ebfb85e8a8dcfea9a7d05e','ds_9778ed5d6b725ebfe4430f27','ds_a4289cfc970fff77fd62a0cf'].indexOf(r.id)<0;}); // ds_9778...: 'Peaceda' [PCDx] Nov 28 = Name Another Level renamed (admin) -> shown on the ANLVL row. // ds_d4eb...: 'Quiet Night' Nov 26/27 posts = Exclusive [EXCL] renamed to Quiet Night [qn] (same 7 Game IDs) -> shown on the Exclusive row. // ds_4e83... ZyroxEsport [Zx_WB] (Nov 25 post, was HOLD) approved by admin Nov 27 as SPS Group D 'Zx_Wb' -> applied below.
     var registrations = (Array.isArray(rows) ? rows : []).filter(function (row) {
       return row && /^[a-z0-9_]{3,40}$/i.test(row.id) && typeof row.name === 'string' && Array.isArray(row.roster) &&
-        row.roster.length >= 5 && row.roster.length <= 12 && row.roster.every(function (nick) { return typeof nick === 'string' && nick && nick.length <= 40; }) &&
+        (row.roster.length >= 5 || row.id === 'ds_34794a02bac83461450702bc') && row.roster.length <= 12 && row.roster.every(function (nick) { return typeof nick === 'string' && nick && nick.length <= 40; }) &&
         row.id !== 'ds_b248643101cd3a4e8594fabf' && row.id !== 'ds_fbf308278120e648e045eb7b' && !/^\[\s*\]\s*team\s*name\s*:\s*kingzz$/i.test(row.name.trim());
     }).map(function (row) { return Object.assign({}, row, { roster: row.roster.slice(), player_ids: Object.assign({}, row.player_ids || {}) }); }).sort(compareRegistrations);
 
@@ -9531,7 +9546,7 @@ MSR_ROSTER_UPDATES.ds_61b25460306dc8da991ce05e = {"roster": ["West", "Genius", "
 // Discord confirmed roster 2026-11-29 11:55 UTC: 2990 White [2990]: Drexer (43011819) in from Omen Esports (same Game ID, newest post wins; stats kept). 1 change, 8/8.
 MSR_ROSTER_UPDATES.ds_5ee6f3beecf59dc3c6196f49 = {"roster": ["Yuna", "S1lent", "Yakuya", "Drexer", "Jerry", "7uan", "smurfy", "exetrex"], "ids": {"Yuna": "88193145", "S1lent": "47098058", "Yakuya": "191075035", "Drexer": "43011819", "Jerry": "68766435", "7uan": "155004110", "smurfy": "63525679", "exetrex": "196609439"}};
 MSR_ROSTER_UPDATES.ds_3ddbee9edbbc6c2bdff91181 = {"roster": ["ares", "Drager", "7mist", "El", "Shion"], "ids": {"ares": "112911979", "Drager": "82401618", "7mist": "108890330", "El": "227745411", "Shion": "25318893"}};
-// HOLD 2026-11-29 11:35 UTC: 'Peaceda ( pcda )' [PCDx] post (bot row ds_a4289cfc970fff77fd62a0cf) = 7 new players vs current PCDx roster (max 3 changes; one TAG = one roster) -> hidden, not applied.
+// Admin confirmed this PCDx post identifies former Team Legend. Keep its established team ID and confirmed roster.
 // HOLD 2026-11-29 16:14 UTC: Dxvil13 [DXIII] confirmed-roster re-post = 4 out (Shiki, Revi, Oceanz?, Tgsu) + 4 in (Yxis, Fakerr, Mint, high) -> 8 changes in total, max is 3 -> not applied, current roster kept.
 MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "Chronic", "17", "Salvatore", "kkeniz"], "ids": {"127": "125108422", "Liminar": "99591439", "Chronic": "40158219", "17": "169187984", "Salvatore": "193527537", "kkeniz": "106022057"}};
     registrations.forEach(function (row) {
@@ -9635,6 +9650,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         });
         row.player_ids=renameIds;
       }
+      if (row.id === 'ds_45ce87e719bf421295a5516b') row = Object.assign({}, row, { name: 'PCDx (Team Legend)', tag: 'PCDx' });
       var code = row.id==='ds_void_eknz_20261113' ? 'DS_VOID_EKNZ_20261113' : byName[key(row.name)];
       // CioR White is a separate registered team; never merge it into CioR (COR).
       if (row.id === 'ds_1777105f96769efea0121a7e') code = 'CIORWHITE';
@@ -9830,12 +9846,15 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     }
     window.msrVipTagActive=vipTagActive;
     window.msrTagToCode=function(tag){
+      var label = __msrNk(tag || '');
+      if (label === 'pcdx') return null; // Shared TAG requires a roster or a team ID.
+      if (label === 'tl' || label === 'teamlegend' || label === 'dsa4289cfc970fff77fd62a0cf') return T.DS_45CE87E719BF421295A5516B ? 'DS_45CE87E719BF421295A5516B' : null;
       var name=exactTeamNames[tag],code=name&&Object.keys(T).find(function(c){return String(T[c].n||'').trim().toLowerCase()===name.toLowerCase();});
       if(!code&&tag==='SIXP'&&T.SIXP)code='SIXP';
       if(!code&&tag==='XvrN'&&T.XVRN)code='XVRN';
       if(!code&&tag==='2990 White'&&T.W2990)code='W2990';
       if(!code&&tag==='EKS'&&T.ELKNG)code='ELKNG';
-      if(!code&&(tag==='-aN0T'||tag==='PCDx'||tag==='aNOT')&&T.ANLVL)code='ANLVL';
+      if(!code&&(tag==='-aN0T'||tag==='aNOT')&&T.ANLVL)code='ANLVL';
       if(!code&&tag==='6LC'&&T.SIXL)code='SIXL';
       if(!code&&tag&&T[tag])code=tag; // a team code used directly as ELO label (SPS)
       if(!code&&tag&&!exactTeamNames[tag]){var ut=String(tag).trim().toUpperCase(),byTag=Object.keys(T).filter(function(c){return String(T[c].tag||'').trim().toUpperCase()===ut;});if(byTag.length===1)code=byTag[0];} // unique clan tag (SPS ELO label)
