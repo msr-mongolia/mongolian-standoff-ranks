@@ -3814,7 +3814,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     })();
     // Screenshot-only players retain verified K/D/A without being silently registered in a clan roster.
     var normTeam=function(v){return normVerified(v);};
-    var teamAliases={tlnrs:['tlnrs','teamlunaris'],dxiii:['dxiii','dxvil13'],reskk:['reskk','asteriskreskk'],okz:['0kz','omegaforcez'],woart:['woart','wonderart'],anot:['anot','nameanotherlevel','pcdx','peaceda'],fourzi:['4zi','toexistwithpurpose']};
+    var teamAliases={tlnrs:['tlnrs','teamlunaris'],dxiii:['dxiii','dxvil13'],reskk:['reskk','asteriskreskk'],okz:['0kz','omegaforcez'],woart:['woart','wonderart'],anot:['anot','nameanotherlevel','peaceda'],fourzi:['4zi','toexistwithpurpose']};
     confirmed.forEach(function(x){
       var tag=normTeam(x[0]);
       var aliases=teamAliases[tag]||[tag];
@@ -11094,6 +11094,8 @@ function msrQAMemo(sel){
 function updateFinishedClanMedia(side){
  const normKey=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const key=normKey(side.dataset.team);
+ // A bare PCDx tag cannot identify one of the two teams.
+ if(key==='pcdx')return;
  const aliasMap={
   reskk:['reskk','asterisk','asteriskreskk'],
   sixp:['sixp','sixlencepurple','6lcpurple'],
@@ -11124,7 +11126,7 @@ function updateFinishedClanMedia(side){
   dl340:['dl340','diffirentlevel'],
   rvurz:['rvurz','reveursinc'],
   mpct:['mpct','imp4ct'],
-  uxrn:['uxrn','unioquisteesports'],xvrn:['xvrn','xiverion','xiveriondivine'],omen:['omen','omenesports'],eks:['eks','eliteking','elitekings'],an0t:['an0t','anot','nameanotherlevel','pcdx','peaceda'],pcdx:['pcdx','peaceda','an0t','anot'],snt:['snt','starfirenirvanateam'],metas:['metas'],drdrx:['drdrx'],r4ge7:['r4ge7','silentr4ge'],
+  uxrn:['uxrn','unioquisteesports'],xvrn:['xvrn','xiverion','xiveriondivine'],omen:['omen','omenesports'],eks:['eks','eliteking','elitekings'],an0t:['an0t','anot','nameanotherlevel','peaceda'],anot:['an0t','anot','nameanotherlevel','peaceda'],snt:['snt','starfirenirvanateam'],metas:['metas'],drdrx:['drdrx'],r4ge7:['r4ge7','silentr4ge'],
   kngzz:['kngzz','kingzz'],
   warkz:['warkz','warriorkingzz'],
   '4zi':['4zi','toexistwithpurpose']
