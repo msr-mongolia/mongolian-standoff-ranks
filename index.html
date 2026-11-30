@@ -6723,14 +6723,33 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     ensureLedgerRows();
     var seen = {}, out = [];
     var pk = msrPkMemo, nkey = pk(nick), NA = { xaise: ['aise'], dvrs: ['dvrsss'], dvrsss: ['dvrs'], mitsk: ['merciless', 'mitsuya'], merciless: ['mitsk', 'mitsuya'], mitsuya: ['merciless', 'mitsk'], tengrion: ['tengri'], tengri: ['tengrion'], kkasuee: ['kasuee'], kasuee: ['kkasuee'], sarnarn: ['sarnar'], sarnar: ['sarnarn'] }, nkeys = [nkey].concat(NA[nkey] || []);
-    // A transferred player's profile on the new team also lists his maps for the old team.
-    var trFrom = null; (window.MSR_PLAYER_TRANSFERS || []).forEach(function (t) { if (team && String(t.to).toUpperCase() === String(team).toUpperCase() && pk(t.toNick || t.nick) === nkey) { trFrom = window.msrTagToCode ? window.msrTagToCode(t.from) : null; if (trFrom) nkeys.push(pk(t.nick)); } });
+    // Keep each confirmed former nickname scoped to its original team.
+    var keysByTeam = new Map();
+    if (team) keysByTeam.set(team, new Set(nkeys));
+    (window.MSR_PLAYER_TRANSFERS || []).forEach(function (t) {
+      if (!team || String(t.to).toUpperCase() !== String(team).toUpperCase() || pk(t.toNick || t.nick) !== nkey) return;
+      var from = window.msrTagToCode ? window.msrTagToCode(t.from) : null;
+      if (!from) return;
+      var oldKey = pk(t.nick), keys = keysByTeam.get(from) || new Set();
+      [oldKey].concat(NA[oldKey] || []).forEach(function (key) { keys.add(key); });
+      keysByTeam.set(from, keys);
+    });
     var LIX = ledgerIndex(), lrows = [], lseen = new Set();
-    [nick].concat(nkeys).forEach(function (kk) { ((kk === nick ? LIX.byNick[kk] : LIX.byKey[kk]) || []).forEach(function (r) { if (!lseen.has(r)) { lseen.add(r); lrows.push(r); } }); });
+    var candidates = new Set(nkeys);
+    keysByTeam.forEach(function (keys) { keys.forEach(function (key) { candidates.add(key); }); });
+    function belongs(r) {
+      var names = team && r.team ? keysByTeam.get(r.team) : null;
+      return (!team || !r.team || !!names) && (names ? names.has(pk(r.nick)) : nkeys.indexOf(pk(r.nick)) >= 0);
+    }
+    candidates.forEach(function (key) {
+      (LIX.byKey[key] || []).forEach(function (r) {
+        if (!r.resultsOnly && belongs(r) && !lseen.has(r)) { lseen.add(r); lrows.push(r); }
+      });
+    });
     lrows.sort(function (a, b) { return a.__li - b.__li; });
     var lsig = new Set(); lrows.forEach(function (x) { lsig.add([x.team, x.map, x.k, x.d, x.a].join('|')); });
-    (PROWS[nick] || []).concat(lrows.filter(function (r) { return !r.resultsOnly; })).forEach(function (r) {
-      if (team && r.team && r.team !== team && !(trFrom && r.team === trFrom)) return;
+    (PROWS[nick] || []).concat(lrows).forEach(function (r) {
+      if (!belongs(r)) return;
       if (!r.m && lsig.has([r.team, r.map, r.k, r.d, r.a].join('|'))) return;
       var k = r.m ? [r.team, r.m.id, r.mi].join('|') : [r.team, r.map, r.k, r.d, r.a].join('|'); if (seen[k]) return; seen[k] = 1; out.push(r);
     });
