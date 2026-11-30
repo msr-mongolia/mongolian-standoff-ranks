@@ -2787,9 +2787,8 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
   position: relative;
   padding-right: clamp(76px, 16vw, 138px);
   border-color: #38735b;
-  background: radial-gradient(ellipse at 87% 30%, #367754 0%, transparent 58%),
-    repeating-linear-gradient(132deg, #b1e7ca12 0 1px, transparent 1px 12px),
-    linear-gradient(105deg, #0b1715, #143a2c);
+  background: linear-gradient(90deg, rgba(8,15,13,.91) 0%, rgba(8,15,13,.65) 48%, rgba(8,15,13,.38) 100%),
+    url('assets/pcdx_back1.webp?v=1') center / cover no-repeat;
 }
 #app .prof.msr-peaceda-vip > .msr-team-gold-sticker {
   position: absolute;
@@ -2798,18 +2797,18 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
   width: clamp(54px, 12vw, 94px);
   aspect-ratio: 1;
   padding: 3px;
-  border: 1px solid #d8ae52;
-  border-radius: 24%;
-  background: linear-gradient(135deg, #ffebac, #8f6521);
-  box-shadow: 0 6px 20px #0009;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   cursor: zoom-in;
 }
 #app .prof.msr-peaceda-vip > .msr-team-gold-sticker img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 22%;
+  object-fit: contain;
+  border-radius: 0;
 }
 </style>
 </head>
@@ -6952,7 +6951,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   function isSixlBlue(code){return code==='DS_3B58BC4EF94967967F5DEE31'||/^six\s+lence$/i.test(String((T[code]||{}).n||'').trim());}
   function isSixpPurple(code){return code==='DS_1EBA48558E161139234422F7'||/^six\s+lence\s+purple$/i.test((T[code]||{}).n||'');}
   function hasPeacedaVipStyle(code){return code==='ANLVL' && Date.parse(T[code].vipExpiresAt)>Date.now();}
-  function teamGoldStickerSrc(code){return hasPeacedaVipStyle(code)?T[code].img:code==='DS_5E67C1B8721D736CA5B5A960'?'assets/dxiii_gold_sticker.webp?v=1':isOkz(code)?'assets/okz_gold_sticker.webp?v=2':isP2990(code)?'assets/p2990_blue_sticker.webp?v=1':isVampTeamCode(code)?'assets/vamp_gold_sticker.webp?v=2':isKgtss(code)?'assets/kgtss_gold_sticker.webp?v=1':isW2990White(code)?'assets/w2990_gold_sticker.webp?v=1':isSixlBlue(code)?'assets/sixl_gold_sticker.webp?v=1':isSixpPurple(code)?'assets/sixp_gold_sticker.webp?v=1':isXvrnDivine(code)?'assets/xvrn_gold_sticker.webp?v=20261106-3':isOmvTeam(code)?'assets/omv_gold_sticker.webp?v=transparent-1':code==='ETXEN'?'assets/etxen_gold_sticker.webp':code==='DS_D1764CAF48B74A2D0B7B3E59'?'assets/rvurz_gold_sticker.webp?v=3':'assets/lunaris_gold_sticker.webp';}
+  function teamGoldStickerSrc(code){return hasPeacedaVipStyle(code)?'assets/pcdx_gold_sticker.webp?v=1':code==='DS_5E67C1B8721D736CA5B5A960'?'assets/dxiii_gold_sticker.webp?v=1':isOkz(code)?'assets/okz_gold_sticker.webp?v=2':isP2990(code)?'assets/p2990_blue_sticker.webp?v=1':isVampTeamCode(code)?'assets/vamp_gold_sticker.webp?v=2':isKgtss(code)?'assets/kgtss_gold_sticker.webp?v=1':isW2990White(code)?'assets/w2990_gold_sticker.webp?v=1':isSixlBlue(code)?'assets/sixl_gold_sticker.webp?v=1':isSixpPurple(code)?'assets/sixp_gold_sticker.webp?v=1':isXvrnDivine(code)?'assets/xvrn_gold_sticker.webp?v=20261106-3':isOmvTeam(code)?'assets/omv_gold_sticker.webp?v=transparent-1':code==='ETXEN'?'assets/etxen_gold_sticker.webp':code==='DS_D1764CAF48B74A2D0B7B3E59'?'assets/rvurz_gold_sticker.webp?v=3':'assets/lunaris_gold_sticker.webp';}
   function isOmvTeam(code){return code==='DS_02454733FB68AAB2875350A0'||/^omnis\s+over$/i.test((T[code]||{}).n||'');}
   // Golden stickers must contain only the gold cutout with transparent alpha; never add a background.
   function openTeamGoldSticker(code){
