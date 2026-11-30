@@ -7062,6 +7062,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       DS_A090A268D75D482C82E94915: 'DS_A92955A6312CC42137C3C7EA',
       DS_A789529AAD4A6E81E56A0915: 'DS_286B21B874899423C6F7C160',
       DS_9778ED5D6B725EBFE4430F27: 'ANLVL',
+      DS_34794A02BAC83461450702BC: 'ANLVL',
       DS_A4289CFC970FFF77FD62A0CF: 'DS_45CE87E719BF421295A5516B'
     };
     if (Object.prototype.hasOwnProperty.call(aliases, code)) code = aliases[code];
@@ -8375,7 +8376,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
      Groups come from the organiser's draw (Nov 27). Each slot: [label from the draw, candidate team codes]; a slot links to the team only when a code is loaded.
      Labels with no code yet (X5L, 100ra; Jxy, Qn, 100ra, Nmdrs) show as plain names until the team is identified. */
   window.MSR_SPS_GROUPS = window.MSR_SPS_GROUPS || {
-    A: [['X5L', ['DS_318C2EBC826F7A5AC3CFAF9D']], ['7ADD', ['DS_47546CB9C5D6818BE10F3E88']], ['aNOT', ['DS_34794A02BAC83461450702BC', 'ANLVL']], ['Rvurz white', ['DS_645F40C8157D67C9E95312FA']], ['Z4PTH', ['DS_B9D09F2201AB5655D5810ED3']]],
+    A: [['X5L', ['DS_318C2EBC826F7A5AC3CFAF9D']], ['7ADD', ['DS_47546CB9C5D6818BE10F3E88']], ['aNOT', ['ANLVL']], ['Rvurz white', ['DS_645F40C8157D67C9E95312FA']], ['Z4PTH', ['DS_B9D09F2201AB5655D5810ED3']]],
     B: [['Mnkt Purple', ['DS_779FBD131741477AF32F9268']], ['2990 white', ['W2990', 'DS_5EE6F3BEECF59DC3C6196F49']], ['ceetaa', ['DS_96589BA3B4B1A9105B27FCE2']], ['drdrx', ['DS_752D2420BEA0465EC064967F']], ['6MVP6 legacy', ['DS_FF990EBDA1BF42F4152EB59B']]],
     C: [['Cl10', ['DS_CA8378A9370706FED23DE128']], ['Z4RTH', ['DS_D9C14CF463458E6D605CBBCD']], ['73X', ['DS_2FFDE4947EC7D3B5EA243C8E']], ['8mna', ['MANAI', 'DS_5EDC00F2FC3922BC3269121E']], ['Mnkt black', ['DS_61B25460306DC8DA991CE05E']]],
     D: [['2990 Red', ['DS_9C51EF940061FE6EA58D69FC']], ['CKNGZ', ['DS_8EFC62B43B84507D0E559C7D']], ['FocuS', ['DS_C51FAA148557A08CBF790156']], ['Zx_Wb', ['DS_4E839731B0F6161A89D9FE17']], ['Tsoi7', ['DS_500FEC15C03BAECAD3137925']]],
@@ -8513,7 +8514,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       maps: [
         { map: 'Rust', aScore: 6, bScore: 13,
           a: [['IL',22,16,5],['Temka.',9,15,3],['tt:N1X.SHITT',10,17,2],['_S_',5,15,2],['!Misutaaa.',8,17,2]],
-          b: [['FuriousVirus74',16,10,2],['Lucian',15,12,8],['Keinn',19,14,3],['Quantum',16,11,0],['IntenseKiller43',14,9,1]] },
+          b: [['123',16,10,2],['Lucian',15,12,8],['Keinn',19,14,3],['Quantum',16,11,0],['Ake',14,9,1]] },
         { map: 'Breeze', aScore: 19, bScore: 16,
           a: [['IL',40,25,3],['Sweetheart.',32,25,4],['!Misutaaa.',26,25,3],['_S_',17,29,11],['tt:N1X.SHITT',18,29,6]],
           b: [['Keinn',36,28,7],['HolyVictory46',30,26,4],['Quantum',27,27,7],['Lucian',22,27,7],['-_-Ake~.~',17,25,6]] },
@@ -9892,6 +9893,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     window.msrTagToCode=function(tag){
       var label = __msrNk(tag || '');
       if (label === 'pcdx') return null; // Shared TAG requires a roster or a team ID.
+      if (['anot','an0t','anlvl','peaceda','nameanotherlevel','anotherlevel','ds34794a02bac83461450702bc','ds9778ed5d6b725ebfe4430f27'].includes(label)) return T.ANLVL ? 'ANLVL' : null;
       if (label === 'tl' || label === 'teamlegend' || label === 'dsa4289cfc970fff77fd62a0cf') return T.DS_45CE87E719BF421295A5516B ? 'DS_45CE87E719BF421295A5516B' : null;
       var name=exactTeamNames[tag],code=name&&Object.keys(T).find(function(c){return String(T[c].n||'').trim().toLowerCase()===name.toLowerCase();});
       if(!code&&tag==='SIXP'&&T.SIXP)code='SIXP';
@@ -10962,11 +10964,13 @@ function verifiedTeamProfiles(){
  if(pool){
   pool.querySelectorAll('table').forEach(t=>{t.style.minWidth='0';t.style.width='100%';});
   const mapStats=new Map();
-  completeMatches.forEach(match=>match.maps.forEach(([name,a,b,raw])=>{
+  completeMatches.forEach(match=>match.maps.forEach(([name,a,b,raw],mapIndex)=>{
+   raw=raw||(match.screenshotMaps||[])[mapIndex];
+   const mineIsA=same(match.a);
    const key=norm(name),entry=mapStats.get(key)||{name,played:0,wins:0,list:[]};
    entry.played++;
-   if((match.a===code?a>b:b>a))entry.wins++;
-   entry.list.push({opp:match.a===code?match.b:match.a,mine:match.a===code?a:b,theirs:match.a===code?b:a,my:raw?(match.a===code?raw.a:raw.b):null,their:raw?(match.a===code?raw.b:raw.a):null});
+   if((mineIsA?a>b:b>a))entry.wins++;
+   entry.list.push({opp:mineIsA?match.b:match.a,mine:mineIsA?a:b,theirs:mineIsA?b:a,my:raw?(mineIsA?raw.a:raw.b):null,their:raw?(mineIsA?raw.b:raw.a):null});
    mapStats.set(key,entry);
   }));
   [...pool.querySelectorAll('tbody tr')].forEach(row=>{
