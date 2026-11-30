@@ -2996,7 +2996,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
     OMGZ: { vipStartedAt: '2026-11-16T00:00:00+08:00', vipExpiresAt: '2026-12-16T00:00:00+08:00', n: 'Omega ForceZ', i: 'OF', tag: '0kz', c: '#1A1A1A', city: 'Ulaanbaatar', img: 'assets/img/46ee8b7ff3e3.jpg' },
     KNGZZ: { n: 'KingZz', i: 'KZ', tag: 'KngZz', c: '#2B2B31', city: 'Ulaanbaatar', img: 'assets/img/fb1d23556338.jpg' },
     SIXP: { n: 'Six Lence Purple', i: '6P', tag: '6LC', c: '#5B21B6', city: 'Ulaanbaatar', img: 'assets/img/839729bc6bd4.jpg' },
-    ANLVL: { n: 'Peaceda', i: 'PC', tag: 'PCDx', c: '#22C55E', city: 'Ulaanbaatar', img: 'assets/img/peaceda-logo.jpg?v=1' }, // was Another Level [-aN0T]; admin Nov 28: renamed Peaceda [PCDx] (same team, stats/ELO kept)
+    ANLVL: { vipStartedAt: '2026-11-30T12:10:20.707+08:00', vipExpiresAt: '2026-12-30T12:10:20.707+08:00', n: 'Peaceda', i: 'PC', tag: 'PCDx', c: '#22C55E', city: 'Ulaanbaatar', img: 'assets/img/peaceda-logo.jpg?v=1' }, // was Another Level [-aN0T]; admin Nov 28: renamed Peaceda [PCDx] (same team, stats/ELO kept)
     COR: { n: 'Civilization of Ruin', i: 'CR', tag: 'CioR', c: '#9AA4B2', city: 'Ulaanbaatar', img: 'assets/cior-dragon.jpg' },
     MANAI: { n: 'Manai', i: 'MN', tag: '8MNA', c: '#000000', city: 'Ulaanbaatar', img: 'assets/img/3e1fbf30dab7.jpg' },
     ELKNG: { n: 'Elite Kings', i: 'EK', tag: 'EKS', c: '#E5E7EB', city: 'Pakistan', country: 'Pakistan', img: 'assets/img/cf0648c8b07c.jpg' },
@@ -9707,7 +9707,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       if(row.id==='ds_31ec2a56babe5861dc79f583'){T[code].n='Asterisk (RESKK)';T[code].tag='RESKK';}
       if(row.id==='ds_cc59eccdc299850d94095877'){T[code].n='ACCACIN';T[code].tag='ACCA';T[code].img='assets/acca_profile.jpg';T[code].c='#ed334d';}
       T[code].vipStartedAt = row.vip_started_at || T[code].vipStartedAt || null;
-      T[code].vipExpiresAt = row.vip_expires_at || null;
+      T[code].vipExpiresAt = row.vip_expires_at || (code === 'ANLVL' ? T[code].vipExpiresAt : null);
       var rankingRow = RANK.find(function (r) { return r[0] === code; });
       if (rankingRow && Number.isFinite(row.points) && row.points >= 0) rankingRow[1] = row.points;
       if (!(T[code].img && /^assets\//.test(String(T[code].img))) && typeof row.logo_url === 'string' && /^https:\/\/gqepygqtgosvpfirahgd\.supabase\.co\/storage\/v1\/object\/public\/team-logos\/(?:ros\/)?[a-z0-9_.-]+$/i.test(row.logo_url)) T[code].img = (window.msrLocalLogo && window.msrLocalLogo(row.id)) || (function(u){return String(u).replace('/team-logos/ds_','/team-logos/thumb/ds_');})(row.logo_url) + (row.source_timestamp ? '?v=' + encodeURIComponent(row.source_timestamp) : '');
