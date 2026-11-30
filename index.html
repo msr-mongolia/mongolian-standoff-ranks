@@ -6986,7 +6986,14 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   }
   V.team = function (code) {
     code = String(code || '').toUpperCase();
-    if(code==='DS_69E357FBA010A21CD6AD1364')code='DS_CC59ECCDC299850D94095877';
+    // Confirmed Discord duplicates resolve to the existing team profile.
+    var aliases = {
+      DS_69E357FBA010A21CD6AD1364: 'DS_CC59ECCDC299850D94095877',
+      DS_A090A268D75D482C82E94915: 'DS_A92955A6312CC42137C3C7EA',
+      DS_A789529AAD4A6E81E56A0915: 'DS_286B21B874899423C6F7C160',
+      DS_9778ED5D6B725EBFE4430F27: 'ANLVL'
+    };
+    if (Object.prototype.hasOwnProperty.call(aliases, code)) code = aliases[code];
     if (!T[code]) return V.ranking();
     var r = RANK.filter(function (x) { return x[0] === code; })[0] || [code, 0, 0, 0, 0, ''], pos = rankOf(code), wp = (r[3] + r[4]) ? Math.round(r[3] / (r[3] + r[4]) * 100) : 0;
     var msrNk = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]/g, ''); };
