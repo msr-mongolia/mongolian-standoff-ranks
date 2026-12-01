@@ -11251,6 +11251,11 @@ function updateFinishedClanMedia(side){
   msrClanMedia.find(t=>keys.includes(normKey(t.name)))||msrClanMedia.find(t=>keys.includes(normKey(t.tag))));
  const summarySide=side.classList.contains('msr-hltv-summary-team')?side:null;
  const vipActive=!!(window.msrVipTagActive?.(resolvedCode||side.dataset.team)||Date.parse(clan?.vip_expires_at)>Date.now());
+ // A later roster refresh may reveal the team's VIP status; replace a logo fallback with its real BACK1.
+ if(summarySide&&vipActive&&summarySide.dataset.logoBack1==='true'){
+  summarySide.style.backgroundImage='';summarySide.style.backgroundSize='';summarySide.style.backgroundPosition='';summarySide.style.backgroundRepeat='';
+  delete summarySide.dataset.logoBack1;delete summarySide.dataset.hasBack1;
+ }
  const setBack1=(url)=>{
   if(!vipActive||!url||!/^(https?:\/\/|assets\/)/i.test(url))return;
   const safe=url.replace(/["\\]/g,'');
@@ -11316,7 +11321,16 @@ function updateFinishedClanMedia(side){
  const source=msrQAMemo('[data-back1],[data-team-back1],[data-clan-back1]').find(el=>[el.dataset.team,el.dataset.clan,el.dataset.tag].some(v=>v&&names.includes(normKey(v))));
  const back1=source?.dataset.back1||source?.dataset.teamBack1||source?.dataset.clanBack1;
  if(back1&&!summarySide)setBack1(back1);
- // No real VIP BACK1: retain the default team-colour card.
+ // Non-VIP cards use their own team logo as the background, not the generic name watermark.
+ if(summarySide&&!vipActive&&img&&!img.hidden&&img.src){
+  const logoBg=img.src.replace(/["\\\s]/g,'');
+  summarySide.style.backgroundImage='linear-gradient(90deg,rgba(15,19,28,.80),rgba(15,19,28,.56)),url("'+logoBg+'")';
+  summarySide.style.backgroundSize='cover,auto 150%';
+  summarySide.style.backgroundPosition='center,center';
+  summarySide.style.backgroundRepeat='no-repeat';
+  summarySide.dataset.hasBack1='true';summarySide.dataset.logoBack1='true';
+  const probe=new Image();probe.onerror=()=>{if(summarySide.dataset.logoBack1==='true'&&summarySide.style.backgroundImage.includes(logoBg)){summarySide.style.backgroundImage='';delete summarySide.dataset.hasBack1;delete summarySide.dataset.logoBack1;}};probe.src=logoBg;
+ }
 }
 function verifiedResultsDetail(){
  if(!/^#results(?:\/|$)/i.test(location.hash))return;
