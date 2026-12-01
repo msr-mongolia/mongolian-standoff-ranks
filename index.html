@@ -3667,7 +3667,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
     { nick: 'Merciless', from: '6LC', to: 'DS_61B25460306DC8DA991CE05E', toNick: 'Mitsuya', date: 1126 }, // Six Lence (removed from MSR) -> Welcome To 9k227 (Nov 22) -> MNKTeam-(black) (same Game ID 276179806, confirmed roster Nov 26, newest post wins)
     { nick: 'Finixxn', from: 'UxrN', to: 'DS_3C306378316BE910C904FFD9', toNick: 'Finixx', date: 1127 }, // Unioquiste Esports (free agent) -> Welcome To 9k227 (same Game ID 261904749, confirmed roster Nov 27 13:27 UTC, newest post wins)
   ];
-  window.msrVoidEloRows = function () { return window.msrVoidAll().map(function (r, i) { return [r, i]; }).sort(function (x, y) { return ((x[0].round || 1) - (y[0].round || 1)) || ((x[0].date || 0) - (y[0].date || 0)) || (y[1] - x[1]); }).map(function (x) { return x[0]; }) /* chronological: round, then date, then entry order (older entries sit lower in the list) */.filter(function (r) { return r.ea && r.eb && r.as !== r.bs && !r.pendingMap; }).map(function (r) { return { a: r.ea, b: r.eb, auto: r.auto ? { a: r.as, b: r.bs } : (r.autoMaps || null), maps: (r.maps || []).map(function (x) { return { map: x.map, aScore: x.aScore, bScore: x.bScore }; }), resetA: r.eloReset === 'a', resetB: r.eloReset === 'b', void: true, date: r.date }; }); };
+  window.msrVoidEloRows = function () { return window.msrVoidAll().map(function (r, i) { return [r, i]; }).sort(function (x, y) { return ((x[0].round || 1) - (y[0].round || 1)) || ((x[0].date || 0) - (y[0].date || 0)) || (y[1] - x[1]); }).map(function (x) { return x[0]; }) /* chronological: round, then date, then entry order (older entries sit lower in the list) */.filter(function (r) { return r.ea && r.eb && r.as !== r.bs && !r.pendingMap; }).map(function (r) { return { a: r.ea, b: r.eb, auto: r.auto ? { a: r.as, b: r.bs } : (r.autoMaps || null), maps: (r.maps || []).map(function (x) { return { map: x.map, aScore: x.aScore, bScore: x.bScore }; }), resetA: r.eloReset === 'a', resetB: r.eloReset === 'b', void: true, sps: !!r.sps, date: r.date }; }); };
   /* Round 2 pairs: window.MSR_VOID_R2 (organiser draw) when given; otherwise R1 winners pair up in 1/0 and losers in 0/1 in result order. */
   window.msrVoidR2 = function () {
     var r1 = window.MSR_VOID_R1 || [], up = [], down = [];
@@ -7176,7 +7176,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           ev.stopPropagation();var i=+g.getAttribute('data-i'),m=meta[i],v=hs[i],ch=i?v-hs[i-1]:0,html;
           if(!i)html='<b>Start</b><br>'+v+' pt';
           else if(m&&m.pen)html='<b>Penalty</b><br>ELO reset · '+v+' pt';
-          else html='<b>'+(m&&m.opp?'vs '+oppName(m.opp):'Match '+i)+'</b>'+(m&&m.sc?' · '+m.sc:'')+'<br><span style="color:'+(ch>=0?'#7dff3a':'#ff5d5d')+';font-weight:700">'+(m&&m.won!=null?(m.won?'WIN':'LOSS')+' ':'')+(ch>=0?'+':'')+ch+' pt</span> → '+v+' pt'+(m&&m.md?'<br><span style="color:#8a94a3">'+String(m.md).replace(/[<>&]/g,'')+'</span>':'');
+          else html='<b>'+(m&&m.opp?'vs '+oppName(m.opp):'Match '+i)+'</b>'+(m&&m.sc?' · '+m.sc:'')+'<br><span style="color:'+(ch>=0?'#7dff3a':'#ff5d5d')+';font-weight:700">'+(m&&m.won!=null?(m.won?'WIN':'LOSS')+' ':'')+(ch>=0?'+':'')+ch+' pt</span> → '+v+' pt'+(m&&m.md?'<br><span style="color:#8a94a3">'+(typeof m.md==='number'?((m.md>=1200?'DEC ':'NOV ')+(m.md%100)):String(m.md)).replace(/[<>&]/g,'')+'</span>':'');
           tip.innerHTML=html;tip.style.display='block';
           var hr=holder.getBoundingClientRect(),gr=g.getBoundingClientRect(),tw=tip.offsetWidth,x=gr.left-hr.left+gr.width/2-tw/2;
           x=Math.max(0,Math.min(hr.width-tw,x));tip.style.left=x+'px';
@@ -10050,9 +10050,16 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         adjustments.push({tag:tag,points:0,change:-before,w:prev?prev.w:0,l:prev?prev.l:0,penalty:true,rosterChange:true});
       });
     }
+    // VOID remains in its original tournament order. Merge SPS and MSL playoffs by date so
+    // ranking, ELO graph and form all end with the actual latest played match.
+    function chronologicalEloTail(){
+      var vr=window.msrVoidEloRows?window.msrVoidEloRows():[];
+      var later=(window.MSR_SCREENSHOT_MATCHES||[]).filter(function(m){return m.stage4;}).concat(vr.filter(function(m){return m.sps;}));
+      return vr.filter(function(m){return !m.sps;}).concat(later.map(function(m,i){return {m:m,i:i};}).sort(function(a,b){return msrAdjDay(a.m.date)-msrAdjDay(b.m.date)||a.i-b.i;}).map(function(x){return x.m;}));
+    }
     // Calculate new screenshot-confirmed matches using the same ELO v3 formula.
     // The first 10 ledger matches are already in the baseline above; every later ledger match is chained in order.
-    (window.MSR_SCREENSHOT_MATCHES||[]).slice(10).filter(function(m){return !m.stage4;}).concat((window.MSR_S2_RESULTS||[]).map(function(r){return {a:r.a,b:r.b,auto:r.auto,maps:[],stage2:true,date:r.date};})).concat(msrS3EloRows()).concat(window.msrVoidEloRows?window.msrVoidEloRows():[]).concat((window.MSR_SCREENSHOT_MATCHES||[]).filter(function(m){return m.stage4;})).filter(function(m){
+    (window.MSR_SCREENSHOT_MATCHES||[]).slice(10).filter(function(m){return !m.stage4;}).concat((window.MSR_S2_RESULTS||[]).map(function(r){return {a:r.a,b:r.b,auto:r.auto,maps:[],stage2:true,date:r.date};})).concat(msrS3EloRows()).concat(chronologicalEloTail()).filter(function(m){
       return true;
     }).forEach(function(m){
       // New series from Nov 19 onwards earn ELO after the roster penalty.
@@ -10105,7 +10112,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
 
     // Real form: last results per team, in ledger order (w = won the series, l = lost it).
     var formByTag={};
-    (window.MSR_SCREENSHOT_MATCHES||[]).filter(function(m){return !m.stage4;}).concat((window.MSR_S2_RESULTS||[]).map(function(r){return {a:r.a,b:r.b,auto:r.auto,maps:[]};})).concat(msrS3EloRows()).concat(window.msrVoidEloRows?window.msrVoidEloRows():[]).concat((window.MSR_SCREENSHOT_MATCHES||[]).filter(function(m){return m.stage4;})).forEach(function(m){
+    (window.MSR_SCREENSHOT_MATCHES||[]).filter(function(m){return !m.stage4;}).concat((window.MSR_S2_RESULTS||[]).map(function(r){return {a:r.a,b:r.b,auto:r.auto,maps:[]};})).concat(msrS3EloRows()).concat(chronologicalEloTail()).forEach(function(m){
       var au=m.auto||{a:0,b:0},mp=m.maps||[];
       var aw=mp.filter(function(x){return x.aScore>x.bScore;}).length+(au.a||0),bw=mp.filter(function(x){return x.bScore>x.aScore;}).length+(au.b||0);
       if(aw===bw)return;
