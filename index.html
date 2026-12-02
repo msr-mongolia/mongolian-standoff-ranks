@@ -9520,7 +9520,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       // Speed: an avatar already decorated for this nick+team is skipped (the sync runs after every render).
       var doneKey=nick+'|'+(teamClass?teamClass[1]:'')+'|'+(teamClass&&T[teamClass[1]]?T[teamClass[1]].img:'');if(avatar&&avatar.__msrClan===doneKey)return;
       if(!byNT)idx();
-      var p=(teamClass && byNT[nick+'\u0001'+teamClass[1]]) || PBY[nick] || byN[nick];
+      var scoped=teamClass&&T[teamClass[1]]&&teamClass[1], normalized=__msrNk(nick);
+      var registered=scoped&&(ROSTER[scoped]||[]).find(function(n){return __msrNk(n)===normalized;});
+      var p=(scoped&&(byNT[nick+'\u0001'+scoped] || (registered&&{nick:registered,team:scoped}) || msrCanonicalPlayer(nick,scoped))) || PBY[nick] || byN[nick];
       // A player whose nick is not on the registered roster (ledger-only / old nick) still carries the team of the avatar it sits in.
       if(!p&&avatar&&teamClass&&T[teamClass[1]])p={nick:nick,team:teamClass[1]};
       if(!avatar||!p||!p.team||!T[p.team])return;
