@@ -993,6 +993,30 @@ tr.msr-podium-row-1:hover>td{background:#665024!important}tr.msr-podium-row-2:ho
 .msr-rel-match-maps .msr-rel-map-photo b{display:block;max-width:100%;font-size:clamp(13px,1.7vw,22px)!important;line-height:1.2!important;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
 .msr-rel-match-maps .msr-rel-map-photo small{display:block;max-width:100%;font-size:clamp(11px,1.2vw,15px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.msr-rel-match-maps .msr-rel-map-photo b{font-size:clamp(12px,3.3vw,17px)!important}.msr-rel-match-maps .msr-rel-map-photo small{font-size:clamp(10px,2.6vw,13px)!important}}
+  .msr-today{display:grid;gap:14px;margin:0 0 24px;color:#f8f7fb}
+  .msr-today-head,.msr-today-meta,.msr-today-actions,.msr-today-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .msr-today h2,.msr-today h3{margin:0}
+  .msr-today-head time,.msr-today small,.msr-today-meta,.msr-today-empty{color:#c2bac8}
+  .msr-today-feature{display:grid;gap:18px;padding:clamp(14px,4vw,28px);border:1px solid #593044;border-radius:18px;background:linear-gradient(120deg,#24131d,#15131d 54%,#361625)}
+  .msr-today-meta{font-size:.8rem}
+  .msr-today-meta strong{color:#fff;white-space:nowrap}
+  .msr-today-versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;text-align:center}
+  .msr-today-team{display:grid;justify-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+  .msr-today-score{font-size:clamp(1.5rem,7vw,3rem);line-height:1;color:#ff858d;white-space:nowrap}
+  .msr-today-maps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;padding:0;margin:0}
+  .msr-today-maps li{border:1px solid #654456;border-radius:6px;padding:5px 8px}
+  .msr-today-actions{justify-content:center;flex-wrap:wrap}
+  .msr-today a{color:inherit}
+  .msr-today-actions a{padding:9px 13px;border-radius:7px;font-weight:700}
+  .msr-today a.msr-today-primary{background:#ff6876;color:#251014}
+  .msr-today-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .msr-today-columns>div{display:grid;align-content:start;gap:7px;padding:12px;border:1px solid #393441;border-radius:12px;background:#17151e}
+  .msr-today-row{padding:8px 0;border-bottom:1px solid #393441;line-height:1.3}
+  .msr-today-row span{min-width:0;overflow-wrap:anywhere}
+  .msr-today-row small{display:block;margin-top:3px}
+  .msr-today-row strong{white-space:nowrap}
+  .msr-today-more{justify-self:start;font-size:.85rem;padding:6px 0}
+  @media(max-width:600px){.msr-today-columns{grid-template-columns:1fr}.msr-today-head{align-items:baseline}.msr-today-head time{font-size:.75rem;white-space:nowrap}}
 </style>
 
 <style id="polish">
@@ -4237,6 +4261,85 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     sides.forEach(function (x) { x.el.addEventListener('mouseenter', function () { paused = true; }); x.el.addEventListener('mouseleave', function () { paused = false; }); });
     if (!reduce) setInterval(function () { if (paused || document.hidden) return; sides.forEach(function (x) { x.el.setAttribute('data-i', x.el.getAttribute('data-i') === '0' ? '1' : '0'); }); }, 6000);
   })();
+  function msrTodayPanel(now) {
+    const local = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ulaanbaatar', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(now);
+    const part = type => local.find(entry => entry.type === type).value;
+    const month = part('month'), day = part('day'), year = Number(part('year'));
+    const date = Number(month + day);
+    const groups = window.MSR_SPS_GROUPS || {};
+    const rows = [];
+    const pairKey = (a, b) => [a, b].sort().join('/');
+    const results = typeof window.msrVoidAll === 'function'
+      ? window.msrVoidAll().filter(row => row.sps && row.date && Number.isFinite(row.as) && Number.isFinite(row.bs) && row.as !== row.bs)
+      : [];
+    const finished = new Map(results.map(row => [row.date + '/' + pairKey(row.a, row.b), row]));
+
+    if (year === 2026 && typeof window.msrSpsSched === 'function') {
+      for (const slots of Object.values(groups)) {
+        const teams = slots.map(slot => slot[1].find(code => T[code])).filter(Boolean);
+        for (let i = 0; i < teams.length; i++) {
+          for (const b of teams.slice(i + 1)) {
+            const a = teams[i], schedule = window.msrSpsSched(a, b);
+            if (!schedule || schedule.date !== date) continue;
+            const result = finished.get(date + '/' + pairKey(a, b));
+            const broadcast = MSR_LIVE_SCHEDULE.find(item =>
+              item.date === year + '-' + month + '-' + day &&
+              pairKey(msrLiveTeam(item.a), msrLiveTeam(item.b)) === pairKey(a, b) &&
+              /^https:\/\//i.test(item.stream || '')
+            );
+            rows.push({ a, b, schedule, result, broadcast });
+          }
+        }
+      }
+    }
+    rows.sort((a, b) => Number(Boolean(a.result)) - Number(Boolean(b.result))
+      || (a.schedule.time || '99:99').localeCompare(b.schedule.time || '99:99'));
+    const featured = rows.find(row => !row.result && row.broadcast) || rows[0];
+    const matchLink = row => '#spsmatch/' + row.a + '/' + row.b;
+    const name = code => T[code]?.n || code;
+    const team = code => h('span', { class: 'msr-today-team' }, crest(code, 'lg'), h('b', null, name(code)));
+    function matchScore(row) {
+      if (!row.result) return 'VS';
+      const result = row.result;
+      return result.a === row.a ? result.as + ' – ' + result.bs : result.bs + ' – ' + result.as;
+    }
+    const latest = year === 2026 ? results.filter(row => row.date <= date && T[row.a] && T[row.b])
+      .sort((a, b) => b.date - a.date).slice(0, 3) : [];
+    return h('section', { class: 'msr-today', 'aria-labelledby': 'msr-today-title' },
+      h('header', { class: 'msr-today-head' },
+        h('h2', { id: 'msr-today-title' }, 'Өнөөдөр MSR дээр'),
+        h('time', { datetime: year + '-' + month + '-' + day }, month + '/' + day + ' · УБ цаг')),
+      featured ? h('article', { class: 'msr-today-feature' },
+        h('div', { class: 'msr-today-meta' }, 'SPS · Group ' + featured.schedule.g + ' · BO3',
+          h('strong', null, featured.result ? 'Дууссан' : featured.schedule.time || 'Цаг зарлаагүй')),
+        h('div', { class: 'msr-today-versus' }, team(featured.a),
+          h('strong', { class: 'msr-today-score' }, matchScore(featured)), team(featured.b)),
+        featured.schedule.maps.length ? h('ul', { class: 'msr-today-maps', 'aria-label': 'Map сонголт' },
+          featured.schedule.maps.map((map, i) => h('li', null,
+            h('small', null, i === 2 ? 'Decider' : 'Map ' + (i + 1)), ' ', map))) : null,
+        h('div', { class: 'msr-today-actions' },
+          featured.broadcast && !featured.result ? h('a', { class: 'msr-today-primary', href: featured.broadcast.stream,
+            target: '_blank', rel: 'noopener noreferrer' }, 'Дамжуулалт үзэх') : null,
+          h('a', { class: featured.broadcast && !featured.result ? '' : 'msr-today-primary', href: matchLink(featured) },
+            featured.result ? 'Дүн харах' : 'Тоглолт харах'))) :
+        h('p', { class: 'msr-today-empty' }, 'Өнөөдөр хуваарьт SPS тоглолт алга.'),
+      h('div', { class: 'msr-today-columns' },
+        h('div', null, h('h3', null, 'Өнөөдрийн хуваарь'),
+          rows.length ? rows.map(row => h('a', { class: 'msr-today-row', href: matchLink(row) },
+            h('span', null, name(row.a), h('small', null, name(row.b))),
+            h('strong', null, row.result ? matchScore(row) : row.schedule.time || 'TBA'))) : null,
+          h('a', { class: 'msr-today-more', href: '#matches' }, 'Бүх тоглолт →')),
+        h('div', null, h('h3', null, 'Сүүлийн SPS дүн'),
+          latest.map(row => h('a', { class: 'msr-today-row', href: matchLink(row) },
+            h('span', null, name(row.a) + ' vs ' + name(row.b),
+              row.maps?.length ? h('small', null, row.maps.map(map =>
+                map.map + ' ' + map.aScore + '–' + map.bScore).join(' · ')) : null),
+            h('strong', null, row.as + '–' + row.bs))),
+          h('a', { class: 'msr-today-more', href: '#results' }, 'Бүх дүн →'))));
+  }
+
   V.news = function () {
     function msrPost(n, label){
       return n ? h('article', { class:'msr-about-post' },
@@ -4274,6 +4377,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       }))
     );
     return h('div', { class: 'msr-post-feed' },
+      msrTodayPanel(new Date()),
       nwFeed,
       h('article', { class: 'msr-about-post' },
         h('header', { class: 'msr-post-author' },
@@ -6249,7 +6353,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var slots=(window.MSR_SPS_GROUPS||{})[gp.g]||[],ai=slots.findIndex(function(x){return k(x[0])===k(gp.a.label);}),bi=slots.findIndex(function(x){return k(x[0])===k(gp.b.label);});
     var rr=window.msrSpsRounds(gp.g),ri=rr.findIndex(function(rd){return rd.pairs.some(function(p){return (p[0]===ai&&p[1]===bi)||(p[0]===bi&&p[1]===ai);});});
     var maps = (sc&&sc.maps)||(vt ? (vt.picks || []).map(function (p) { return p.map; }).concat(vt.decider ? [vt.decider] : []) : []);
-    return { g: gp.g, date: ri<0?0:rr[ri].day, round:ri+1, time: (sc && sc.time) || (vt && /^\d{1,2}:\d{2}$/.test(vt.time_label || '') ? vt.time_label : ''), maps: maps, bo: 'Bo3' };
+    return { g: gp.g, date: (sc && sc.date) || (ri<0?0:rr[ri].day), round:ri+1, time: (sc && sc.time) || (vt && /^\d{1,2}:\d{2}$/.test(vt.time_label || '') ? vt.time_label : ''), maps: maps, bo: 'Bo3' };
   };
   V.spsmatch = function (arg) {
     var pp = String(arg || '').split('/'), ka = pp[0], kb = pp[1];
@@ -12364,5 +12468,6 @@ html body .brand .nm::after{background:#b6ff2b;box-shadow:0 0 0 4px rgba(182,255
 </style>
 </body>
 </html>
+
 
 
