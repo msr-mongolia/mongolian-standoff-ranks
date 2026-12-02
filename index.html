@@ -3982,11 +3982,40 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   var GAME_IDS = {};
   /* KnightSS roster (Main: KIZO, Rivo, DiDi, Tami, keoz; Sub: Ada, dotaenjoyer, Oscar; captain DiDi). */
   Object.keys({"KIZO": "81130341", "Rivo": "71676722", "DiDi": "69825202", "Tami": "85738773", "keoz": "246103375", "Ada": "119855147", "dotaenjoyer": "219177928", "Oscar": "207290770"}).forEach(function(n){GAME_IDS['KGTSS|'+n.toLowerCase()]={"KIZO": "81130341", "Rivo": "71676722", "DiDi": "69825202", "Tami": "85738773", "keoz": "246103375", "Ada": "119855147", "dotaenjoyer": "219177928", "Oscar": "207290770"}[n];});
+  // Same verified Game ID: keep historical team/name keys without merging unrelated names.
+  var MSR_HISTORICAL_GAME_IDS = Object.create(null);
+  function msrRememberGameIds() {
+    Object.keys(GAME_IDS || {}).forEach(function(k) {
+      var id = String(GAME_IDS[k] || '');
+      if (!/^\d{5,12}$/.test(id)) return;
+      var ids = MSR_HISTORICAL_GAME_IDS[k] || (MSR_HISTORICAL_GAME_IDS[k] = new Set());
+      ids.add(id);
+    });
+  }
+  function msrKnownGameId(nick, team) {
+    if (!team) return '';
+    var k = team+'|'+__msrNk(nick||''), ids = new Set(MSR_HISTORICAL_GAME_IDS[k] || []);
+    var current = String(GAME_IDS[k] || ''), former = (window.MSR_FORMER_PLAYERS||{})[k];
+    if (/^\d{5,12}$/.test(current)) ids.add(current);
+    if (former && /^\d{5,12}$/.test(String(former.gameId||''))) ids.add(String(former.gameId));
+    return ids.size===1 ? Array.from(ids)[0] : '';
+  }
+  function msrCanonicalPlayer(nick, team) {
+    if (!team) return null;
+    var id = msrKnownGameId(nick,team);
+    if (!id) return null;
+    var matches = PLAYERS.filter(function(p){
+      return !p.freeAgent && !p.screenshotOnly && p.team && T[p.team] &&
+        (ROSTER[p.team]||[]).some(function(n){return __msrNk(n)===__msrNk(p.nick);}) &&
+        String(GAME_IDS[p.team+'|'+__msrNk(p.nick)]||'')===id;
+    });
+    return matches.length===1 ? matches[0] : null;
+  }
   function gameIdEl(nick, team) {
     var id = GAME_IDS[team + '|' + __msrNk(nick)];
     return id ? h('small', { class: 'game-id', style: 'display:block;font-size:12px;color:var(--muted);font-weight:500;line-height:1.7' }, 'ID: ' + id) : null;
   }
-  function playerHref(nick, team) { return '#player/' + encodeURIComponent(nick) + (team ? '/' + encodeURIComponent(team) : ''); }
+  function playerHref(nick, team) { var canonical=msrCanonicalPlayer(nick,team); if(canonical){nick=canonical.nick;team=canonical.team;} return '#player/' + encodeURIComponent(nick) + (team ? '/' + encodeURIComponent(team) : ''); }
   // Public, read-only player stats lookup for the signed-in account Stats tab.
   window.MSR_PLAYER_STATS_BY_ID = function(gameId) {
     var id = String(gameId || '').trim();
@@ -6898,6 +6927,17 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Keep each confirmed former nickname scoped to its original team.
     var keysByTeam = new Map();
     if (team) keysByTeam.set(team, new Set(nkeys));
+    // Include archived roster identities only where their verified Game ID is unambiguous.
+    var identityId=msrKnownGameId(nick,team);
+    if(identityId) {
+      var knownKeys=new Set(Object.keys(MSR_HISTORICAL_GAME_IDS).concat(Object.keys(window.MSR_FORMER_PLAYERS||{}),Object.keys(GAME_IDS||{})));
+      knownKeys.forEach(function(k){
+        var sep=k.indexOf('|'); if(sep<1)return;
+        var oldTeam=k.slice(0,sep),oldName=k.slice(sep+1);
+        if(msrKnownGameId(oldName,oldTeam)!==identityId)return;
+        var keys=keysByTeam.get(oldTeam)||new Set(); keys.add(pk(oldName)); keysByTeam.set(oldTeam,keys);
+      });
+    }
     // Follow confirmed transfer chains, not just the immediately previous team.
     // Each team/name pair is visited once (including transfers back to a former team).
     var queue = team ? [{team:team, nick:nkey}] : [], visited = new Set();
@@ -7316,6 +7356,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if (!p && teamCode) { try { var lr=playerRowsFor(nick,teamCode),lg=agg(lr); if(lr.length) p={nick:nick,team:T[teamCode]?teamCode:'',onlyTeam:T[teamCode]?'':teamCode,previousTeam:teamCode,gameId:'',maps:lr.length,kills:lg.k,deaths:lg.d,assists:lg.a,kd:lg.kd||0,rating:lg.rating||0,freeAgent:true,rank:0}; } catch (e) {} }
     if (!p) { try { var lr0=playerRowsFor(nick,''); if(lr0.length){ var lg0=agg(lr0), lt0={}; lr0.forEach(function(r){lt0[r.team]=1;}); p={nick:lr0[0].nick||nick,team:'',previousTeam:Object.keys(lt0).map(function(c){return (T[c]||{}).n||c;}).join(' / '),gameId:'',maps:lr0.length,kills:lg0.k,deaths:lg0.d,assists:lg0.a,kd:lg0.kd||0,rating:lg0.rating||0,freeAgent:true,rank:0}; } } catch (e) {} }
     if (!p) return V.players();
+    var canonical=msrCanonicalPlayer(nick,teamCode||p.team); if(canonical){p=canonical;nick=p.nick;}
     var team = p.team, F = { days: 'all', ev: 'all', map: 'all' }, host = h('div', null);
     if(team==='KNGZZ' && /^r1sk$/i.test(p.nick) && T[team] && T[team].img){var riskLogo=String(T[team].img).replace(/["\\]/g,''); document.documentElement.style.setProperty('--msr-risk-team-logo','url("'+riskLogo+'")');}
     var mates = PLAYERS.filter(function (x) { return !p.freeAgent && !x.freeAgent && x.team === team && x.nick !== p.nick; });
@@ -9987,6 +10028,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       if (/^(?:wonderart|woart)$/i.test(row.name.trim())) { T[code].img = 'assets/woart-logo.svg'; T[code].c = '#B56CFF'; }
       // XvrN profile1: only the team avatar, never the BACK1 or panel backgrounds.
       if (/^xiverion divine$/i.test(String(row.name || '').trim()) && /^xvrn$/i.test(String(row.tag || '').trim())) T[code].img = 'assets/xvrn_profile1.jpg?v=1';
+      msrRememberGameIds();
       Object.keys(row.player_ids || {}).forEach(function(nick) {
         var id = String(row.player_ids[nick]);
         if (/^\d{5,12}$/.test(id)) GAME_IDS[code + '|' + key(nick)] = id;
@@ -10024,6 +10066,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       if (!Object.prototype.hasOwnProperty.call(PBY, player.nick)) PBY[player.nick] = player;
       activeGameKeys.add(player.team + '|' + key(player.nick));
     });
+    msrRememberGameIds();
     Object.keys(GAME_IDS).forEach(function (gameKey) { if (!activeGameKeys.has(gameKey)) delete GAME_IDS[gameKey]; });
     // Roster/name changes must refresh ledger identity even when team and match counts stay unchanged.
     LEDGER_KEY = '';
