@@ -997,6 +997,7 @@ tr.msr-podium-row-1:hover>td{background:#665024!important}tr.msr-podium-row-2:ho
   .msr-today-head,.msr-today-meta,.msr-today-actions,.msr-today-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .msr-today h2,.msr-today h3{margin:0}
   .msr-today-head time,.msr-today small,.msr-today-meta,.msr-today-empty{color:#c2bac8}
+  .msr-today-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:0;min-width:0;position:relative;overscroll-behavior-x:contain}.msr-today-track::-webkit-scrollbar{display:none}.msr-today-track>.msr-today-feature{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}.msr-today-carousel{min-width:0;display:grid;gap:7px}.msr-today-controls{display:flex;justify-content:center;align-items:center;gap:14px}.msr-today-controls button{background:#241b2a;border:1px solid #654456;color:#fff;border-radius:8px;min-width:44px;min-height:36px;font-size:22px;cursor:pointer}.msr-today-count{font-size:12px;color:#c2bac8;font-variant-numeric:tabular-nums}
   .msr-today-feature{display:grid;gap:18px;padding:clamp(14px,4vw,28px);border:1px solid #593044;border-radius:18px;background:linear-gradient(120deg,#24131d,#15131d 54%,#361625)}
   .msr-today-meta{font-size:.8rem}
   .msr-today-meta strong{color:#fff;white-space:nowrap}
@@ -4338,11 +4339,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     const latest = year === 2026 ? results.filter(row => row.date <= date && T[row.a] && T[row.b])
       .sort((a, b) => b.date - a.date).slice(0, 3) : [];
-    return h('section', { class: 'msr-today', 'aria-labelledby': 'msr-today-title' },
-      h('header', { class: 'msr-today-head' },
-        h('h2', { id: 'msr-today-title' }, 'Өнөөдөр MSR дээр'),
-        h('time', { datetime: year + '-' + month + '-' + day }, month + '/' + day + ' · УБ цаг')),
-      featured ? h('article', { class: 'msr-today-feature' },
+    function featuredCard(featured) { return h('article', { class: 'msr-today-feature' },
         h('div', { class: 'msr-today-meta' }, 'SPS · Group ' + featured.schedule.g + ' · BO3',
           h('strong', null, featured.result ? 'Дууссан' : featured.schedule.time || 'Цаг зарлаагүй')),
         h('div', { class: 'msr-today-versus' }, team(featured.a),
@@ -4354,8 +4351,52 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           featured.broadcast && !featured.result ? h('a', { class: 'msr-today-primary', href: featured.broadcast.stream,
             target: '_blank', rel: 'noopener noreferrer' }, 'Дамжуулалт үзэх') : null,
           h('a', { class: featured.broadcast && !featured.result ? '' : 'msr-today-primary', href: matchLink(featured) },
-            featured.result ? 'Дүн харах' : 'Тоглолт харах'))) :
-        h('p', { class: 'msr-today-empty' }, 'Өнөөдөр хуваарьт SPS тоглолт алга.'),
+            featured.result ? 'Дүн харах' : 'Тоглолт харах'))); }
+    function todayCarousel() {
+      if (!featured) return h('p', { class: 'msr-today-empty' }, 'Өнөөдөр хуваарьт SPS тоглолт алга.');
+      const ordered = [featured, ...rows.filter(row => row !== featured)];
+      const track = h('div', { class: 'msr-today-track', 'aria-label': 'Today’s matches', tabindex: '0' }, ordered.map(featuredCard));
+      if (ordered.length === 1) return track;
+      let active = 0, lastInteraction = 0, paused = false;
+      const counter = h('span', { class: 'msr-today-count' }, '1 / ' + ordered.length);
+      const prev = h('button', { type: 'button', 'aria-label': 'Previous match' }, '‹');
+      const next = h('button', { type: 'button', 'aria-label': 'Next match' }, '›');
+      const controls = h('div', { class: 'msr-today-controls' }, prev, counter, next);
+      const panel = h('div', { class: 'msr-today-carousel' }, track, controls);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function show(i, manual) {
+        if (manual) lastInteraction = Date.now();
+        active = (i + ordered.length) % ordered.length;
+        const card = track.children[active];
+        track.scrollTo({ left: card.offsetLeft - track.children[0].offsetLeft, behavior: reduced ? 'instant' : 'smooth' });
+        counter.textContent = (active + 1) + ' / ' + ordered.length;
+      }
+      prev.addEventListener('click', () => show(active - 1, true));
+      next.addEventListener('click', () => show(active + 1, true));
+      track.addEventListener('pointerdown', () => { lastInteraction = Date.now(); }, { passive: true });
+      track.addEventListener('scroll', () => {
+        let best = 0, dist = Infinity;
+        Array.from(track.children).forEach((card, i) => { const d = Math.abs(card.offsetLeft - track.children[0].offsetLeft - track.scrollLeft); if (d < dist) { dist = d; best = i; } });
+        active = best; counter.textContent = (active + 1) + ' / ' + ordered.length;
+      }, { passive: true });
+      panel.addEventListener('mouseenter', () => { paused = true; });
+      panel.addEventListener('mouseleave', () => { paused = false; });
+      if (!reduced) {
+        const timer = setInterval(() => {
+          if (!panel.isConnected) { clearInterval(timer); return; }
+          if (paused || document.hidden || panel.matches(':focus-within') || Date.now() - lastInteraction < 10000) return;
+          const bounds = panel.getBoundingClientRect();
+          if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
+          show(active + 1, false);
+        }, 6500);
+      }
+      return panel;
+    }
+    return h('section', { class: 'msr-today', 'aria-labelledby': 'msr-today-title' },
+      h('header', { class: 'msr-today-head' },
+        h('h2', { id: 'msr-today-title' }, 'Өнөөдөр MSR дээр'),
+        h('time', { datetime: year + '-' + month + '-' + day }, month + '/' + day + ' · УБ цаг')),
+      todayCarousel(),
       h('div', { class: 'msr-today-columns' },
         h('div', null, h('h3', null, 'Өнөөдрийн хуваарь'),
           rows.length ? rows.slice(0, 4).map(row => h('a', { class: 'msr-today-row', href: matchLink(row) },
