@@ -1,8 +1,10 @@
 import {Client,GatewayIntentBits,Partials} from 'discord.js';
 import {randomBytes,createHash} from 'node:crypto';
+import {installChannelAdmin} from './channel-admin.mjs';
 const env=['DISCORD_BOT_TOKEN','SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
 for(const k of env)if(!process.env[k])throw Error('Missing '+k);
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.DirectMessages,GatewayIntentBits.MessageContent],partials:[Partials.Channel]});
+installChannelAdmin(client);
 const base=process.env.SUPABASE_URL.replace(/\/$/,'');
 const headers={apikey:process.env.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+process.env.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json'};
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
