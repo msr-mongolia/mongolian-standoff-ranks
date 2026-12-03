@@ -5,6 +5,7 @@ import { readFile, access } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { renderCinematic } from './transfer_cinematic.mjs';
 const sharp = createRequire(import.meta.url)('sharp');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,7 +37,12 @@ async function teamBadge(t,x,y) {
   return fallback;
 }
 
-export async function renderTransferPoster(event, output) {
+export async function renderTransferPoster(event, output, variant='default') {
+  validateEvent(event);
+  return renderCinematic(event,output,variant);
+}
+
+export async function renderLegacyTransferPoster(event, output) {
   validateEvent(event);
   const [from,to]=await Promise.all([teamBadge(event.from,56,270),teamBadge(event.to,675,270)]);
   const stats=event.stats || {};
@@ -49,7 +55,7 @@ export async function renderTransferPoster(event, output) {
 }
 
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  if(process.argv.length!==4) throw Error('Usage: node scripts/transfer_poster.mjs approved-event.json poster.png');
+  if(![4,5].includes(process.argv.length)) throw Error('Usage: node scripts/transfer_poster.mjs approved-event.json poster.png [thank-you]');
   const event=JSON.parse(await readFile(process.argv[2],'utf8'));
-  await renderTransferPoster(event,resolve(process.argv[3]));
+  await renderTransferPoster(event,resolve(process.argv[3]),process.argv[4]||'default');
 }
