@@ -8275,6 +8275,25 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         box.appendChild(panel);
         vpShown = true;
       })();
+      // SPS Swiss Round 1 begins Dec 4; group qualifiers resolve automatically when standings finish.
+      (function () {
+        if (YEAR !== 2026 || APM.sel !== 1204 || typeof window.msrSpsSwiss !== 'function') return;
+        var sw = window.msrSpsSwiss(), round = sw.rounds.find(function(r){return r.n===1;});
+        if (!round) return;
+        var rows = round.games.map(function(g){
+          var A=g.a.sl, B=g.b.sl, ka=A&&A.code, kb=B&&B.code;
+          if (APM.fav && !(ka&&isFav(ka)) && !(kb&&isFav(kb))) return null;
+          var vt=ka&&kb&&window.msrVetoFor?window.msrVetoFor(ka,kb):null;
+          if (vt && String(vt.source_timestamp||'')<'2026-12-03') vt=null;
+          return {team_a:ka?T[ka].n:A?A.label:g.a.key+' · TBD',team_b:kb?T[kb].n:B?B.label:g.b.key+' · TBD',_keys:[ka,kb],_bo:'Bo3',time_label:vt&&/^\d{1,2}:\d{2}$/.test(vt.time_label||'')?vt.time_label:'',_res:g.res||null,_href:ka&&kb?'#voidmatch/'+ka+'/'+kb+'/1204/'+encodeURIComponent('SPS Swiss Round 1'):null};
+        }).filter(Boolean);
+        if (!rows.length) return;
+        rows.sort(function(a,b){return (a.time_label?0:1)-(b.time_label?0:1)||String(a.time_label).localeCompare(String(b.time_label));});
+        var open=APM.spsSwissOpen!==false, panel=h('section',{class:'ap-card msr-rel-tournament msr-void-day'});
+        panel.appendChild(h('button',{type:'button',class:'ap-gh','aria-expanded':String(open),onclick:function(){APM.spsSwissOpen=!open;draw();}},evLogo('SPS'),h('b',null,'SPS · Swiss · Round 1'),h('span',{class:'ct'},rows.length+' matches'),h('i',{class:'chv',svg:APIC.chev})));
+        if(open)panel.appendChild(h('div',{class:'msr-rel-group-panel'},h('div',{class:'msr-rel-match-list'},rows.map(msrRelMatchCard))));
+        box.appendChild(panel);vpShown=true;
+      })();
       var list = ALLM.filter(function (m) { return (m.state !== 'done' || m.s3fix) && !m.s2fix && m.date === APM.sel && (!APM.fav || isFav(m.a) || isFav(m.b)); }).sort(function (a, b) { return String(a.when || '').localeCompare(String(b.when || '')) || a.id - b.id; });
       var groups = [], seen = {};
       list.forEach(function (m) { if (!seen[m.ev]) { seen[m.ev] = []; groups.push([m.ev, seen[m.ev]]); } seen[m.ev].push(m); });
