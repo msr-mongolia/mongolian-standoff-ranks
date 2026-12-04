@@ -9026,8 +9026,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Results: window.MSR_SPS_SWISS = [{ a: 'X5L', b: '7ADD', as: 2, bs: 1 }] using the draw labels (auto: true for a forfeit).
     // Optional fixed pairings per round from the organiser: window.MSR_SPS_SWISS_PAIRS = { 2: [['A1','C2'], ...] } (seed keys like A1 = group A winner).
     window.MSR_SPS_SWISS = window.MSR_SPS_SWISS || [];
-    // Swiss Round 1 (Dec 4) forfeits, admin confirmed: 2990 White auto loss vs X5IVEL, FOCUS auto win vs MNKT Black.
-    window.MSR_SPS_SWISS.push({ a: 'X5L', b: '2990 white', as: 2, bs: 0, auto: true, date: 1204 }, { a: 'FocuS', b: 'Mnkt black', as: 2, bs: 0, auto: true, date: 1204 });
+    // Swiss Round 1 (Dec 4) forfeit, admin confirmed: 2990 White auto loss vs X5IVEL. (MNKT Black vs FOCUS is played, not a forfeit.)
+    window.MSR_SPS_SWISS.push({ a: 'X5L', b: '2990 white', as: 2, bs: 0, auto: true, date: 1204 });
     window.MSR_SPS_SWISS_PAIRS = window.MSR_SPS_SWISS_PAIRS || {};
     var SW_R1 = [['A1', 'B2'], ['C1', 'D2'], ['E1', 'F2'], ['G1', 'H2'], ['B1', 'A2'], ['D1', 'C2'], ['F1', 'E2'], ['H1', 'G2']];
     function swissSeeds() {
