@@ -6444,7 +6444,10 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var U=function(v){return String(v||'').toUpperCase();};
     // The same pair can meet in several Swiss rounds: take the result of the round (or date) in the link, never another round's.
     var spsMode=/^SPS/i.test(rlab),rnum=spsMode?0:(+((rlab.match(/\d+/)||[])[0])||0),cands=window.msrVoidAll().filter(function(m){return !!m.sps===spsMode&&((U(m.a)===U(ka)&&U(m.b)===U(kb))||(U(m.a)===U(kb)&&U(m.b)===U(ka)));});
-    var vSched=function(a,b,n){return spsMode?(window.msrSpsSched?window.msrSpsSched(a,b):null):(window.msrVoidSched?window.msrVoidSched(a,b,n):null);};
+    var vSched=function(a,b,n){var r=spsMode?(window.msrSpsSched?window.msrSpsSched(a,b):null):(window.msrVoidSched?window.msrVoidSched(a,b,n):null);
+      // SPS Swiss games pair teams from different groups (no group schedule): take maps/time from the #sps-veto post.
+      if(!r&&spsMode&&/swiss/i.test(rlab)&&window.msrVetoFor){try{var vt=window.msrVetoFor(a,b);if(vt&&String(vt.source_timestamp||'')>='2026-12-03'){r={maps:(vt.picks||[]).map(function(p){return p.map;}).concat(vt.decider?[vt.decider]:[]),time:/^\d{1,2}:\d{2}$/.test(vt.time_label||'')?vt.time_label:'',bo:'Bo3'};}}catch(e){}}
+      return r;};
     var raw=(rnum?cands.filter(function(m){return (m.round||1)===rnum;})[0]:(dn&&cands.filter(function(m){return m.date===dn;})[0])||cands[0])||null;
     var flip=raw&&U(raw.a)!==U(ka),res=raw?{a:flip?raw.bs:raw.as,b:flip?raw.as:raw.bs,auto:!!raw.auto}:null;
     var shown=raw?(raw.maps&&raw.maps.length?raw.maps:[]):[],played=raw&&raw.playedMaps?raw.playedMaps:[];
