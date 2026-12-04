@@ -2442,6 +2442,13 @@
    "time": "2026-12-04T17:35:08.697+00:00",
    "text": "5 cheetah 2:0 MNKT Purple-ийн MSR дүн одоогоор admin баталгаажуулсан auto win байна. SS дээр Breeze 13:7, Sandstone 13:8 тоглосон харагдаж байна. Эдгээр нь албан ёсоор тооцогдох map мөн эсэхийг админаар баталгаажуулна уу. Шийдвэр гарах хүртэл KDA/ELO-г өөрчлөхгүй.\n\nMSR currently records 5 cheetah 2–0 MNKT Purple as an admin-confirmed forfeit. The screenshots show played maps Breeze 13–7 and Sandstone 13–8. Please have an admin confirm whether these maps count officially. KDA/ELO will remain unchanged pending confirmation.",
    "images": []
+  },
+  {
+   "id": "1578501287455228126",
+   "channel": "sps-results",
+   "time": "2026-12-04T20:00:34.065+00:00",
+   "text": "EknZ 2:0 R9 (Rust 13:9, Dune 13:5) болон SS-ийн KDA MSR-д бүртгэгдсэн. R9-ийн Tse, tengriGOD- нэрс одоогийн баталгаажсан roster-ийн IGN-тай яг таарахгүй байна. Report Ticket нээгээд эдгээр тоглогчдын Game ID болон зөв IGN-ийг баталгаажуулна уу.\n\nEknZ 2–0 R9 (Rust 13–9, Dune 13–5) and screenshot KDA are recorded on MSR. R9's Tse and tengriGOD- do not exactly match the current confirmed roster IGNs. Please open a Report Ticket to confirm their Game IDs and correct IGNs.",
+   "images": []
   }
  ]
 }
