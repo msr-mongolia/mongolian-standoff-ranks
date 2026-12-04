@@ -45,7 +45,7 @@ var L=document.getElementById('list');
 fetch('/data/site.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw r.status;return r.json();}).then(function(d){
   L.replaceChildren();
   (d.rank||[]).forEach(function(t){
-    var a=el('a','r');a.href='/#team/'+encodeURIComponent(t.code);
+    var a=el('a','r');a.href='/m/team/?c='+encodeURIComponent(t.code);
     a.appendChild(el('div','pos',String(t.pos)));
     var i=el('img');i.loading='lazy';i.alt='';if(t.logo)i.src=/^https?:/.test(t.logo)?t.logo:'/'+t.logo;a.appendChild(i);
     var nm=el('div','nm'),b=el('b','',t.name);if(t.vip)b.appendChild(el('span','vip','VIP'));nm.appendChild(b);
