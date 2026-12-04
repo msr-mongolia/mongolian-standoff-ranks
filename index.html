@@ -12759,6 +12759,92 @@ html body .brand .nm::after{background:#b6ff2b;box-shadow:0 0 0 4px rgba(182,255
 #app .s2p-lg.msr-lg-loss>*,#app .s2p-lg.msr-lg-auto>*{opacity:.45;filter:grayscale(1)}
 #app .s2p-cb{row-gap:6px}
 </style>
+<!-- MSR New Year season (Dec 1 – Jan 15, Ulaanbaatar): snowfall, header lights, Santa hat, countdown banner. Self-contained; turns itself off after the season. -->
+<style id="msr-ny-css">
+.msr-ny-on header.top{position:relative}
+.msr-ny-lights{position:absolute;left:0;right:0;top:-2px;height:18px;pointer-events:none;z-index:31;display:flex;justify-content:space-between;padding:0 6px;overflow:hidden}
+.msr-ny-lights::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:repeating-linear-gradient(90deg,#1d2a20 0 10px,#2b3b2e 10px 20px);border-radius:2px}
+.msr-ny-lights i{position:relative;width:7px;height:11px;margin-top:4px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 6px 2px var(--c);animation:msrNyTw 1.6s ease-in-out infinite;animation-delay:var(--d)}
+.msr-ny-lights i::before{content:"";position:absolute;top:-3px;left:1.5px;width:4px;height:4px;background:#3a3a3a;border-radius:1px}
+@keyframes msrNyTw{0%,100%{opacity:1;filter:brightness(1.2)}50%{opacity:.35;filter:brightness(.7)}}
+.msr-ny-hat{position:absolute;width:40px;height:35px;pointer-events:none;transform:rotate(-18deg);z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.brand{position:relative}
+#msr-ny-snow{position:fixed;inset:0;pointer-events:none;z-index:25}
+.msr-ny-bar{position:relative;z-index:29;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:7px 44px 7px 14px;font:700 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em;color:#fff;
+ background:linear-gradient(90deg,#7a0f1c,#b3122a 30%,#0f5132 70%,#0b3d26);border-bottom:1px solid rgba(255,255,255,.12);text-align:center}
+.msr-ny-bar b{color:#ffd76a}
+.msr-ny-cd{display:inline-flex;gap:6px;font-variant-numeric:tabular-nums}
+.msr-ny-cd span{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 7px;min-width:34px}
+.msr-ny-cd small{opacity:.75;font-weight:600;margin-left:2px}
+.msr-ny-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;opacity:.7;font-size:18px;cursor:pointer;line-height:1;padding:4px}
+.msr-ny-x:hover{opacity:1}
+.msr-ny-toggle{position:fixed;left:14px;bottom:84px;z-index:40;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(16,18,21,.75);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px)}
+@media (min-width:900px){.msr-ny-toggle{bottom:18px}}
+@media (prefers-reduced-motion:reduce){.msr-ny-lights i{animation:none}}
+</style>
+<script id="msr-ny-js">
+(function(){
+  var now=new Date(), ub=new Date(now.getTime()+(now.getTimezoneOffset()+480)*60000);
+  var m=ub.getMonth(), d=ub.getDate();
+  if(!((m===11&&d>=1)||(m===0&&d<=15))) return; // season: Dec 1 – Jan 15 (Ulaanbaatar)
+  var store={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+  document.documentElement.classList.add('msr-ny-on');
+  var year=m===11?ub.getFullYear()+1:ub.getFullYear();
+  var target=Date.UTC(year,0,1,-8,0,0); // Jan 1 00:00 Ulaanbaatar
+  function ready(fn){document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();}
+  ready(function(){
+    var header=document.querySelector('header.top'); if(!header) return;
+    // garland
+    var lights=document.createElement('div'); lights.className='msr-ny-lights'; lights.setAttribute('aria-hidden','true');
+    var cols=['#ff3b4e','#ffd24a','#33d17a','#4aa8ff','#ff8ad8'], n=Math.max(14,Math.round(window.innerWidth/42));
+    for(var i=0;i<n;i++){var b=document.createElement('i');b.style.setProperty('--c',cols[i%cols.length]);b.style.setProperty('--d',(i%5)*0.32+'s');lights.appendChild(b);}
+    header.appendChild(lights);
+    // santa hat on the wordmark
+    var brand=header.querySelector('.brand');
+    if(brand){var hat=document.createElementNS('http://www.w3.org/2000/svg','svg');hat.setAttribute('viewBox','0 0 60 52');hat.setAttribute('class','msr-ny-hat');hat.setAttribute('aria-hidden','true');
+      hat.innerHTML='<path d="M8 40 C12 18 28 4 46 8 C40 14 38 22 40 30 Z" fill="#d81f2e"/><path d="M46 8 C52 12 54 20 52 28" stroke="#d81f2e" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="52" cy="30" r="6" fill="#fff"/><rect x="2" y="36" width="44" height="11" rx="5.5" fill="#fff"/>';
+      hat.style.left='-10px';hat.style.top='-12px';brand.appendChild(hat);}
+    // countdown banner (dismissible per day)
+    var dayKey='msrNyBar:'+ub.toISOString().slice(0,10);
+    if(store.get(dayKey)!=='x'){
+      var bar=document.createElement('div'); bar.className='msr-ny-bar'; bar.setAttribute('role','note');
+      var en=(document.documentElement.lang||'').indexOf('en')===0;
+      bar.innerHTML='<span>🎄 <b>'+(en?'HAPPY NEW YEAR '+year:'ШИНЭ ОНЫ МЭНД '+year)+'</b> · MSR Mongolia</span><span class="msr-ny-cd" aria-live="off"></span><button class="msr-ny-x" type="button" aria-label="Close">×</button>';
+      header.parentNode.insertBefore(bar,header);
+      var cd=bar.querySelector('.msr-ny-cd');
+      var tick=function(){var t=target-Date.now();
+        if(t<=0){cd.innerHTML='<span>🎆 '+(en?'Happy '+year+'!':year+' он ирлээ!')+'</span>';return;}
+        var dd=Math.floor(t/864e5),hh=Math.floor(t/36e5)%24,mm=Math.floor(t/6e4)%60,ss=Math.floor(t/1e3)%60,p=function(x){return(x<10?'0':'')+x;};
+        cd.innerHTML='<span>'+dd+'<small>'+(en?'d':'ө')+'</small></span><span>'+p(hh)+'<small>'+(en?'h':'ц')+'</small></span><span>'+p(mm)+'<small>'+(en?'m':'м')+'</small></span><span>'+p(ss)+'<small>'+(en?'s':'с')+'</small></span>';};
+      tick(); var iv=setInterval(tick,1000);
+      bar.querySelector('.msr-ny-x').onclick=function(){clearInterval(iv);bar.remove();store.set(dayKey,'x');};
+    }
+    // snowfall (toggle remembered; off for reduced motion)
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cv=null,raf=0,flakes=[];
+    function start(){
+      if(cv) return; cv=document.createElement('canvas'); cv.id='msr-ny-snow'; cv.setAttribute('aria-hidden','true'); document.body.appendChild(cv);
+      var ctx=cv.getContext('2d'), dpr=Math.min(window.devicePixelRatio||1,2), W,H;
+      function size(){W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';}
+      size(); addEventListener('resize',size);
+      var count=innerWidth<700?38:80; flakes=[];
+      for(var i=0;i<count;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*dpr,v:(Math.random()*.6+.35)*dpr,w:Math.random()*Math.PI*2,o:Math.random()*.5+.35});
+      var last=0;
+      (function loop(t){raf=requestAnimationFrame(loop); if(document.hidden||t-last<33) return; last=t;
+        ctx.clearRect(0,0,W,H);
+        for(var i=0;i<flakes.length;i++){var f=flakes[i]; f.y+=f.v*1.6; f.w+=.02; f.x+=Math.sin(f.w)*.5*dpr;
+          if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}
+          ctx.beginPath(); ctx.fillStyle='rgba(255,255,255,'+f.o+')'; ctx.arc(f.x,f.y,f.r,0,6.283); ctx.fill();}
+      })(0);
+    }
+    function stop(){if(!cv) return; cancelAnimationFrame(raf); cv.remove(); cv=null;}
+    var on=store.get('msrNySnow')!=='off'&&!reduce; if(on) start();
+    var btn=document.createElement('button'); btn.type='button'; btn.className='msr-ny-toggle'; btn.title='Snow on/off'; btn.setAttribute('aria-label','Toggle snow'); btn.textContent=on?'❄️':'🌨️';
+    btn.onclick=function(){on=!on; store.set('msrNySnow',on?'on':'off'); on?start():stop(); btn.textContent=on?'❄️':'🌨️';};
+    document.body.appendChild(btn);
+  });
+})();
+</script>
 </body>
 </html>
 
