@@ -2571,6 +2571,10 @@ html .pl-grid .plc .av.sg{width:34px!important;height:34px!important;min-width:3
 #app .msr-hl-s{font-size:17px;font-weight:700;color:#e6e9ec;min-width:18px;text-align:right}
 #app .msr-hl-chev{flex:none;color:#7d8794;font-size:16px;transition:transform .15s}
 #app .msr-hl-match.open .msr-hl-chev{transform:rotate(180deg)}
+#app .msr-hl-stream{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#343b46;color:#e6e9ec!important;font-size:13px;font-weight:800;letter-spacing:.5px;text-decoration:none!important;white-space:nowrap}
+#app .msr-hl-stream.on{background:#e11d2e;color:#fff!important}
+#app .msr-hl-stream i{width:7px;height:7px;border-radius:50%;background:#fff;animation:msrLvPip 1.2s ease-in-out infinite}
+@keyframes msrLvPip{50%{opacity:.25}}
 #app .msr-hl-maps{display:none!important;padding:0 16px 14px!important;margin:0!important}
 #app .msr-hl-match.open .msr-hl-maps{display:grid!important}
 @media(max-width:420px){#app .msr-hl-row{gap:10px;padding:12px}#app .msr-hl-time{width:48px}#app .msr-hl-n,#app .msr-hl-s{font-size:16px}}
@@ -5359,6 +5363,14 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     Object.keys(T).some(function (c) { if (msrNk(T[c].tag) === k || msrNk(T[c].n) === k || msrNk(c) === k) { code = c; return true; } return false; });
     return code;
   }
+  /* Stream for a pair of team codes on a given day (YYYY-MM-DD, Ulaanbaatar): {i, item, live} or null. Used by the Matches list. */
+  window.msrLiveFor = function (ka, kb, day) {
+    var key = [ka, kb].sort().join('/'), i = MSR_LIVE_SCHEDULE.findIndex(function (x) {
+      return x.date === day && /^https:\/\//i.test(x.stream || '') && [msrLiveTeam(x.a), msrLiveTeam(x.b)].sort().join('/') === key; });
+    if (i < 0) return null;
+    var x = MSR_LIVE_SCHEDULE[i], st = Date.parse(x.date + 'T' + x.time + ':00+08:00'), now = Date.now();
+    return { i: i, item: x, live: now >= st - 15 * 60000 && now < st + 3 * 3600000 };
+  };
   function msrLiveEmbed(url) {
     url = String(url || '').trim();
     if (!/^https:\/\//i.test(url)) return '';
@@ -6309,6 +6321,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       h('div',{class:'msr-hl-time'},h('b',null,res&&res.auto?'AUTO':time?(/^\d{1,2}:\d{2}$/.test(time)?time:time+'?'):(res?'Final':'TBA')),h('small',null,row._bo||'Bo3')),
       h('i',{class:'msr-hl-sep'}),
       h('div',{class:'msr-hl-teams'},team(row.team_a,true),team(row.team_b,false)),
+      (function(){var lv=!res&&rk[0]&&rk[1]&&window.msrLiveFor?window.msrLiveFor(rk[0],rk[1],new Date(Date.now()+288e5).toISOString().slice(0,10)):null;
+        return lv?h('a',{class:'msr-hl-stream'+(lv.live?' on':''),href:'#live/'+lv.i,title:'Watch the stream'},lv.live?h('i'):null,lv.live?'LIVE':'\u25B6 Stream'):null;})(),
       href?h('span',{class:'msr-hl-chev','aria-hidden':'true'},'\u203A'):null);
     var card=h('article',{class:'msr-hl-match','aria-label':row.team_a+' vs '+row.team_b},rowEl);
     function open(e){if(!href||(e&&e.target&&e.target.closest&&e.target.closest('a')))return;location.hash=href;}
