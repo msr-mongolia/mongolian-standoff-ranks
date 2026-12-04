@@ -2421,6 +2421,27 @@
    "time": "2026-12-04T16:50:10.509+00:00",
    "text": "MNKT Black 2:1 FOCUS (Breeze 6:13, Province 13:7, Sandstone 13:6) оноог MSR дээр орууллаа. FOCUS-ийн 666 нэрний Game ID болон зөв IGN-ийг Report Ticket-ээр баталгаажуулна уу. KDA хүлээгдэж байна.\n\nMNKT Black 2–1 FOCUS (Breeze 6–13, Province 13–7, Sandstone 13–6) is recorded on MSR. Please open a Report Ticket to confirm the Game ID and correct IGN of FOCUS player 666. KDA is pending verification.",
    "images": []
+  },
+  {
+   "id": "1578459652507701289",
+   "channel": "sps-results",
+   "time": "2026-12-04T17:15:07.52+00:00",
+   "text": "Rust 13:10 Rvurz White хожсон нь баталгаатай. Breeze-ийн SS 12:3 дээр тоглолт дуусаагүй байна. Breeze-ийн эцсийн scoreboard-ыг илгээнэ үү.\n\nRvurz White's Rust win (13–10) is verified. The Breeze screenshot shows 12–3 before the match ended. Please provide the final Breeze scoreboard.",
+   "images": []
+  },
+  {
+   "id": "1578459656219525293",
+   "channel": "sps-results",
+   "time": "2026-12-04T17:15:08.405+00:00",
+   "text": "2990 RED 2:0 8MNA (Rust 13:4, Dune 13:0) оноо MSR дээр шинэчлэгдлээ. D...X (2990 RED), Usaywssup (8MNA) нэрсийн Game ID болон зөв IGN-ийг Report Ticket-ээр баталгаажуулна уу. KDA хүлээгдэж байна.\n\n2990 RED 2–0 8MNA (Rust 13–4, Dune 13–0) is recorded on MSR. Please open a Report Ticket to confirm the Game IDs and correct IGNs of D...X (2990 RED) and Usaywssup (8MNA). KDA is pending verification.",
+   "images": []
+  },
+  {
+   "id": "1578464690609066096",
+   "channel": "sps-results",
+   "time": "2026-12-04T17:35:08.697+00:00",
+   "text": "5 cheetah 2:0 MNKT Purple-ийн MSR дүн одоогоор admin баталгаажуулсан auto win байна. SS дээр Breeze 13:7, Sandstone 13:8 тоглосон харагдаж байна. Эдгээр нь албан ёсоор тооцогдох map мөн эсэхийг админаар баталгаажуулна уу. Шийдвэр гарах хүртэл KDA/ELO-г өөрчлөхгүй.\n\nMSR currently records 5 cheetah 2–0 MNKT Purple as an admin-confirmed forfeit. The screenshots show played maps Breeze 13–7 and Sandstone 13–8. Please have an admin confirm whether these maps count officially. KDA/ELO will remain unchanged pending confirmation.",
+   "images": []
   }
  ]
 }
