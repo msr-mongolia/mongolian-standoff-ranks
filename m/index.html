@@ -87,4 +87,5 @@ Promise.all([get('msr_discord_teams?select=id,name,tag,logo_url'),get('msr_disco
 }).catch(function(e){var L=document.getElementById('list');L.replaceChildren(el('div','err','Could not load matches ('+e+'). '));});
 })();
 </script>
+<script src="/assets/msr-live.js" defer></script>
 </body></html>
