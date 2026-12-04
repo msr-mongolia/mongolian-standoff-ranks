@@ -10428,6 +10428,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     if (window.msrApplyBan) window.msrApplyBan();
   }
   applyVerifiedTeamEloToRank();
+  // Read-only snapshot for the lightweight pages (/m/): a GitHub Action loads the site headless and saves this as /data/*.json.
+  window.msrExport=function(){
+    var tp=function(c){try{return window.msrTP?Number(window.msrTP(c))||0:0;}catch(e){return 0;}};
+    return {generated:new Date().toISOString(),
+      rank:RANK.filter(function(r){return T[r[0]];}).map(function(r,i){return {pos:i+1,code:r[0],name:T[r[0]].n,tag:T[r[0]].tag||'',logo:T[r[0]].img||'',points:Number(r[1])||0,change:Number(r[2])||0,w:r[3]||0,l:r[4]||0,form:String(r[5]||''),tp:tp(r[0]),vip:!!(window.msrVipTagActive&&window.msrVipTagActive(r[0]))};}),
+      elo:window.MSR_ELO_META||{},
+      teams:Object.keys(T).map(function(c){return {code:c,name:T[c].n,tag:T[c].tag||'',logo:T[c].img||''};})};
+  };
   /* Team logos live in Supabase storage; when they cannot be loaded show a coloured tag badge instead of an empty grey square. */
   /* Same-origin 192px WebP copies of the team logos (built by .github/workflows/logo-thumbs.yml): fast, cached, no Supabase egress. */
   window.msrLocalLogo = function (id, source) { id = String(id || '').toLowerCase(); var entry = (window.MSR_LOGO_THUMBS || {})[id]; if (!entry) return null; var v = typeof entry === 'string' ? entry : (!source || entry.src === source) && entry.v; return v ? 'assets/logos/' + id + '.webp?v=' + v : null; };
