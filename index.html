@@ -3582,16 +3582,16 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
       var t = TT[code] || {}, tag = String(t.tag || '');
       return tag && Object.keys(TT).filter(function (c) { return U(TT[c].tag) === U(tag); }).length === 1 ? tag : (t.n || null);
     };
-    R.forEach(function (x) {
+    R.concat((window.MSR_SPS_SWISS || []).filter(function(x){return x.ga && x.gb && x.sourceMessageId;})).forEach(function (x) {
       if (!x || x.as === x.bs) return;
-      var a = codeOf(x.g, x.a), b = codeOf(x.g, x.b); if (!a || !b) return;
+      var a = codeOf(x.ga || x.g, x.a), b = codeOf(x.gb || x.g, x.b); if (!a || !b) return;
       var o = {}; Object.keys(x).forEach(function (q) { o[q] = x[q]; });
       // Admin-approved spelling variants, scoped to the SPS draw team. Original scoreboard stays unchanged.
       var spsNickAliases = {"X5L":{"Xhing666.":"Xhing","W1sh":"Wish","PussyCat":"Ashura"},"5RV":{"Mafia boss":"mafia"},"Team legend":{"thezzz":"thezz"},"ceetaa":{"Kaneあ":"Kane","viper9999":"viper"},"Rvurz white":{"tt:N1X.SHITT":"N1X","SweetHeartRose":"Rose"},"9k227":{"18Finixx":"Finixx","Finixx氮":"Finixx"},"incce":{"Danceandsh":"Danceandshot","SPR Shriden":"Shriden"},"drdrx":{"M1KASA":"MIKASA"},"Zx_Wb":{"RedX_1":"Redx"},"73X":{"Садарнизм":"SADARNIZM"},"8mna":{"Sera Knife king":"Sera"},"Cl10":{"quadra-kzy":"quadra","knniz.exe":"knn1z.exe"},"Mnkt Purple":{"baitsaitai bi":"Baitsaitai bin"},"Nmdrs":{"23lhmongol":"23Ihmongol"},"2990 Red":{"CNK":"excell.","Lalarmm":"OxiMx"},"Valhallaz":{"Greatest":"Label"}};
       var nickKey = function(n){return String(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');};
       if (Array.isArray(x.maps)) o.maps=x.maps.map(function(m){var copy=Object.assign({},m);['a','b'].forEach(function(side){var dict=spsNickAliases[x[side]]||{},scores=m[side];if(!Array.isArray(scores))return;var names=scores.map(function(p){return Object.prototype.hasOwnProperty.call(dict,p[0])?dict[p[0]]:p[0];});if(new Set(names.map(nickKey)).size!==names.length)return;copy[side]=scores.map(function(p,i){var row=p.slice();row[0]=names[i];return row;});});return copy;});
       o.a = a; o.b = b; var ownLabel = function (code) { if(code==='ANLVL')return 'Peaceda'; var ok = function (l) { return l && window.msrTagToCode && window.msrTagToCode(l) === code; }, l = eloLabel(code), n = (TT[code] || {}).n; if (!window.msrTagToCode) return l || n || code; return ok(l) ? l : ok(n) ? n : code; }; // label must resolve back to this exact team (ranking/team page); else use the team code itself
-      o.ea = x.ea || ownLabel(a); o.eb = x.eb || ownLabel(b); o.sps = true; o.spsLabel = 'Group ' + x.g; o.round = 20; o.date = x.date || 0;
+      o.ea = x.ea || ownLabel(a); o.eb = x.eb || ownLabel(b); o.sps = true; o.spsLabel = x.ga && x.gb ? 'Swiss Round ' + (x.swissRound || 1) : 'Group ' + x.g; o.round = x.ga && x.gb ? 20 + (x.swissRound || 1) : 20; o.date = x.date || 0;
       out.push(o);
     });
     return out;
@@ -9046,6 +9046,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     window.MSR_SPS_SWISS = window.MSR_SPS_SWISS || [];
     // Swiss Round 1 (Dec 4) forfeit, admin confirmed: 2990 White auto loss vs X5IVEL. (MNKT Black vs FOCUS is played, not a forfeit.)
     window.MSR_SPS_SWISS.push({ a: 'X5L', b: '2990 white', as: 2, bs: 0, auto: true, date: 1204 });
+    // SPS Swiss Round 1: Discord result 1578443417237721289, both final scoreboards.
+    window.MSR_SPS_SWISS.push({ga:'H',gb:'G',a:'R9',b:'5RV',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578443417237721289',maps:[
+      {map:'Rust',aScore:13,bScore:11,a:[['Tengri',25,18,4],['Beny?',19,16,2],['Yeji',18,19,5],['SarNar',14,16,4],['seiran',13,17,3]],b:[['shastiR.',26,16,2],['CartiB',17,19,8],['YouDie',14,17,4],['Autoftz',13,19,3],['SMASH',15,18,2]]},
+      {map:'Breeze',aScore:13,bScore:9,a:[['Beny?',20,15,9],['kasuee',23,15,2],['Tengri',18,18,1],['Yeji',15,15,3],['seiran',6,16,7]],b:[['YouDie',22,13,4],['CartiB',18,18,3],['SMASH',13,18,2],['Autoftz',13,18,3],['shastiR.',11,17,3]]}
+    ]});
+    // Final map scores verified; do not invent player identities for unmatched scoreboard names.
+    window.MSR_SPS_SWISS.push({ga:'H',gb:'G',a:'Eknz',b:'Nmdrs',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578420740682809354',pendingKda:'NNRDS Tmk · Game ID verification',maps:[{map:'Province',aScore:13,bScore:7,a:[],b:[]},{map:'Rust',aScore:13,bScore:11,a:[],b:[]}]});
+    window.MSR_SPS_SWISS.push({ga:'C',gb:'D',a:'Mnkt black',b:'FocuS',as:2,bs:1,swissRound:1,date:1204,sourceMessageId:'1578419163968446475',pendingKda:'FOCUS 666 · Game ID verification',maps:[{map:'Breeze',aScore:6,bScore:13,a:[],b:[]},{map:'Province',aScore:13,bScore:7,a:[],b:[]},{map:'Sandstone',aScore:13,bScore:6,a:[],b:[]}]});
+    window.MSR_SPS_SWISS.push({ga:'D',gb:'C',a:'2990 Red',b:'8mna',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578408319738056795',pendingKda:'2990 D...X / 8MNA Usaywssup · Game ID verification',maps:[{map:'Rust',aScore:13,bScore:4,a:[],b:[]},{map:'Dune',aScore:13,bScore:0,a:[],b:[]}]});
     window.MSR_SPS_SWISS_PAIRS = window.MSR_SPS_SWISS_PAIRS || {};
     var SW_R1 = [['A1', 'B2'], ['C1', 'D2'], ['E1', 'F2'], ['G1', 'H2'], ['B1', 'A2'], ['D1', 'C2'], ['F1', 'E2'], ['H1', 'G2']];
     function swissSeeds() {
