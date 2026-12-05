@@ -9106,54 +9106,90 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       return { seeds: seeds, rounds: rounds, ready: ready };
     }
     window.msrSpsSwiss = function () { return swiss(); }; // read-only helper (current Swiss state)
-    // Auto results from Discord text (see loadDiscordTeams). Returns the entries it added.
+    // Auto results from Discord text (see loadDiscordTeams): Swiss rounds, then the playoff bracket. Returns the entries it added.
+    // matchPost(row, games, aliasFn): a post counts only when it names BOTH teams of exactly one open game and gives a clear
+    // series score ("2:1", "2 : 0") or a whole-match auto win ("X autowin", "W/O"); "Map 1 auto win" (one map) never counts.
+    function msrAutoNk(s) { return String(s || '').toLowerCase().replace(/0/g, 'o').replace(/[^a-z0-9]/g, ''); }
+    function msrAutoNear(text, x) {
+      var k = text.indexOf(x); if (k >= 0 || x.length < 5) return k;
+      // Typos in long names (NNDRS for NNRDS): one wrong or swapped letter.
+      for (var i = 0; i + x.length <= text.length; i++) { var w = text.substr(i, x.length), d = [], j; for (j = 0; j < x.length; j++) if (w[j] !== x[j]) d.push(j);
+        if (d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && w[d[0]] === x[d[1]] && w[d[1]] === x[d[0]])) return i; }
+      return -1;
+    }
+    function msrAutoMatch(row, games, al) {
+      var raw = String(row.content || ''), text = msrAutoNk(raw), nk = msrAutoNk;
+      if (!text) return null;
+      var hits = games.filter(function (g) { return al(g.a).some(function (x) { return msrAutoNear(text, x) >= 0; }) && al(g.b).some(function (x) { return msrAutoNear(text, x) >= 0; }); });
+      if (hits.length !== 1) return null;
+      var g = hits[0];
+      var pos = function (sl, last) { var best = -1; al(sl).forEach(function (x) { var i = last ? text.lastIndexOf(x) : text.indexOf(x); if (i < 0) i = msrAutoNear(text, x); if (i >= 0 && (best < 0 || (last ? i + x.length > best : i < best))) best = last ? i + x.length : i; }); return best; };
+      var low = raw.toLowerCase(), wm = /auto\s*-?\s*win|autowin|\bw\s*\/\s*o\b|\bwin\b|\bwon\b|хожсон|хожлоо/.exec(low), winner = null;
+      if (wm) {
+        var wi = nk(raw.slice(0, wm.index)).length, ea = pos(g.a, true), eb = pos(g.b, true);
+        var before = function (e) { return e >= 0 && e <= wi ? wi - e : 1e9; };
+        if (before(ea) < before(eb)) winner = 'a'; else if (before(eb) < before(ea)) winner = 'b';
+        else { var sa = text.indexOf(al(g.a)[0], wi), sb = text.indexOf(al(g.b)[0], wi); if (sa >= 0 && (sb < 0 || sa < sb)) winner = 'a'; else if (sb >= 0) winner = 'b'; }
+      }
+      var sm = /(?:^|[^\d:])([0-2])\s*\.?\s*[:：\-–]\s*([0-2])(?![\d:])/.exec(raw), as, bs, auto = false;
+      if (sm && Math.max(+sm[1], +sm[2]) === 2 && +sm[1] + +sm[2] >= 2 && +sm[1] !== +sm[2]) {
+        var lo = Math.min(+sm[1], +sm[2]);
+        if (winner) { as = winner === 'a' ? 2 : lo; bs = winner === 'a' ? lo : 2; }
+        else { var aFirst = pos(g.a) < pos(g.b); as = aFirst ? +sm[1] : +sm[2]; bs = aFirst ? +sm[2] : +sm[1]; }
+      } else if (wm && /auto|w\s*\/\s*o/.test(wm[0]) && winner && !/map\s*\d|\d\s*-?\s*р\s*map|1st map|first map/.test(low)) {
+        as = winner === 'a' ? 2 : 0; bs = winner === 'a' ? 0 : 2; auto = true;
+      } else return null;
+      var d = new Date(Date.parse(row.source_timestamp) + 8 * 3600e3);
+      return { g: g, as: as, bs: bs, auto: auto, date: (d.getUTCMonth() + 1) * 100 + d.getUTCDate() };
+    }
     window.msrSpsAutoResults = function (rows) {
       if (!Array.isArray(rows) || !rows.length) return [];
-      var nk = function (s) { return String(s || '').toLowerCase().replace(/0/g, 'o').replace(/[^a-z0-9]/g, ''); };
-      var added = [];
-      for (var guard = 0; guard < 6; guard++) {               // a finished round opens the next one, so loop
+      rows = rows.filter(function (r) { return !r.channel_id || r.channel_id === '1571086513003962368'; });   // sps-results only
+      var nk = msrAutoNk, added = [], sw0 = swiss();
+      // Aliases per team: draw label, team name, tag (tag only when no other Swiss team shares it).
+      var tagCount = {}; sw0.seeds.forEach(function (t) { var c = t.sl && t.sl.code; if (c && T[c] && T[c].tag) { var k = nk(T[c].tag); tagCount[k] = (tagCount[k] || 0) + 1; } });
+      var al = function (sl) { var out = [nk(sl.label)], c = sl.code && T[sl.code]; if (c) { out.push(nk(c.n)); if (c.tag && tagCount[nk(c.tag)] === 1) out.push(nk(c.tag)); } return out.filter(function (x, i, a) { return x.length >= 2 && a.indexOf(x) === i; }); };
+      // 1) Swiss: a finished round opens the next one, so loop.
+      for (var guard = 0; guard < 6; guard++) {
         var sw = swiss(); if (!sw.ready) break;
-        var rd = sw.rounds[sw.rounds.length - 1], open = rd.games.filter(function (g) { return !g.res && g.a.sl && g.b.sl; });
+        var rd = sw.rounds[sw.rounds.length - 1];
+        var open = rd.games.filter(function (g) { return !g.res && g.a.sl && g.b.sl; }).map(function (g) { return { a: g.a.sl, b: g.b.sl, ka: g.a.key, kb: g.b.key }; });
         if (!open.length) break;
-        // Aliases per team: draw label, team name, tag (tag only when no other Swiss team shares it).
-        var tagCount = {}; sw.seeds.forEach(function (t) { var c = t.sl && t.sl.code; if (c && T[c] && T[c].tag) { var k = nk(T[c].tag); tagCount[k] = (tagCount[k] || 0) + 1; } });
-        var al = function (sl) { var out = [nk(sl.label)], c = sl.code && T[sl.code]; if (c) { out.push(nk(c.n)); if (c.tag && tagCount[nk(c.tag)] === 1) out.push(nk(c.tag)); } return out.filter(function (x, i, a) { return x.length >= 2 && a.indexOf(x) === i; }); };
-        // Typos in long names (NNDRS for NNRDS): one wrong or swapped letter is accepted for aliases of 5+ letters.
-        var near = function (text, x) { if (text.indexOf(x) >= 0) return text.indexOf(x); if (x.length < 5) return -1;
-          for (var i = 0; i + x.length <= text.length; i++) { var w = text.substr(i, x.length), d = [], j; for (j = 0; j < x.length; j++) if (w[j] !== x[j]) d.push(j);
-            if (d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && w[d[0]] === x[d[1]] && w[d[1]] === x[d[0]])) return i; } return -1; };
         var found = false;
         rows.forEach(function (row) {
           if (!open.length) return;
-          var raw = String(row.content || ''), text = nk(raw);
-          if (!text) return;
-          var hits = open.filter(function (g) { return al(g.a.sl).some(function (x) { return near(text, x) >= 0; }) && al(g.b.sl).some(function (x) { return near(text, x) >= 0; }); });
-          if (hits.length !== 1) return;
-          var g = hits[0];
-          var pos = function (sl, last) { var best = -1; al(sl).forEach(function (x) { var i = last ? text.lastIndexOf(x) : text.indexOf(x); if (i < 0) i = near(text, x); if (i >= 0 && (best < 0 || (last ? i + x.length > best : i < best))) best = last ? i + x.length : i; }); return best; };
-          var low = raw.toLowerCase(), wm = /auto\s*-?\s*win|autowin|\bw\s*\/\s*o\b|\bwin\b|\bwon\b|хожсон|хожлоо/.exec(low);
-          var winner = null;
-          if (wm) {
-            var wi = nk(raw.slice(0, wm.index)).length, ea = pos(g.a.sl, true), eb = pos(g.b.sl, true);
-            // Team named last before the win word; otherwise the one right after it.
-            var before = function (e) { return e >= 0 && e <= wi ? wi - e : 1e9; };
-            if (before(ea) < before(eb)) winner = 'a'; else if (before(eb) < before(ea)) winner = 'b';
-            else { var sa = text.indexOf(al(g.a.sl)[0], wi), sb = text.indexOf(al(g.b.sl)[0], wi); if (sa >= 0 && (sb < 0 || sa < sb)) winner = 'a'; else if (sb >= 0) winner = 'b'; }
-          }
-          var sm = /(?:^|[^\d:])([0-2])\s*\.?\s*[:：\-–]\s*([0-2])(?![\d:])/.exec(raw), as, bs, auto = false;
-          if (sm && Math.max(+sm[1], +sm[2]) === 2 && +sm[1] + +sm[2] >= 2 && +sm[1] !== +sm[2]) {
-            var hi = 2, lo = Math.min(+sm[1], +sm[2]);
-            if (winner) { as = winner === 'a' ? hi : lo; bs = winner === 'a' ? lo : hi; }
-            else { var aFirst = pos(g.a.sl) < pos(g.b.sl); as = aFirst ? +sm[1] : +sm[2]; bs = aFirst ? +sm[2] : +sm[1]; }
-          } else if (wm && /auto|w\s*\/\s*o/.test(wm[0]) && winner && !/map\s*\d|\d\s*-?\s*р\s*map|1st map|first map/.test(low)) {
-            as = winner === 'a' ? 2 : 0; bs = winner === 'a' ? 0 : 2; auto = true;
-          } else return;
-          var d = new Date(Date.parse(row.source_timestamp) + 8 * 3600e3);
-          var e = { ga: g.a.key[0], gb: g.b.key[0], a: g.a.sl.label, b: g.b.sl.label, as: as, bs: bs, auto: auto, swissRound: rd.n,
-            date: (d.getUTCMonth() + 1) * 100 + d.getUTCDate(), sourceMessageId: String(row.message_id), fromDiscord: true, maps: [] };
-          window.MSR_SPS_SWISS.push(e); added.push(e); found = true; open.splice(open.indexOf(g), 1);
+          var m = msrAutoMatch(row, open, al); if (!m) return;
+          var e = { ga: m.g.ka[0], gb: m.g.kb[0], a: m.g.a.label, b: m.g.b.label, as: m.as, bs: m.bs, auto: m.auto, swissRound: rd.n,
+            date: m.date, sourceMessageId: String(row.message_id), fromDiscord: true, maps: [] };
+          window.MSR_SPS_SWISS.push(e); added.push(e); found = true; open.splice(open.indexOf(m.g), 1);
         });
         if (!found) break;
+      }
+      // 2) Playoff (QF → SF → Final) once 8 teams have 3 wins. Scores go into MSR_SPS_PO only where that slot is still empty.
+      var sw2 = swiss(), q = sw2.seeds.filter(function (t) { return t.w >= 3; }).sort(function (x, y) { return x.l - y.l || x.seed - y.seed; });
+      if (q.length === 8 && !sw2.seeds.some(function (t) { return t.w < 3 && t.l < 3; })) {
+        var po = window.MSR_SPS_PO = window.MSR_SPS_PO || {}; po.qf = po.qf || []; po.sf = po.sf || [];
+        // Only posts from the last Swiss day on, and never a post already used for a Swiss result (teams can meet again in the playoff).
+        var used = {}, last = 0; (window.MSR_SPS_SWISS || []).forEach(function (x) { if (x.sourceMessageId) used[x.sourceMessageId] = 1; if (+x.date > last) last = +x.date; });
+        var day = function (r) { var d = new Date(Date.parse(r.source_timestamp) + 8 * 3600e3); return (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+        var poRows = rows.filter(function (r) { return !used[String(r.message_id)] && day(r) >= last; });
+        var QF = [[0, 7], [3, 4], [1, 6], [2, 5]], winOf = function (a, b, sc) { return sc && sc[0] !== sc[1] ? (sc[0] > sc[1] ? a : b) : null; };
+        for (var pass = 0; pass < 3; pass++) {
+          var games = [];
+          var qa = QF.map(function (p, i) { var a = q[p[0]].sl, b = q[p[1]].sl; if (!po.qf[i]) games.push({ a: a, b: b, st: 'qf', i: i }); return winOf(a, b, po.qf[i]); });
+          var sa = [0, 1].map(function (i) { var a = qa[i * 2], b = qa[i * 2 + 1]; if (a && b && !po.sf[i]) games.push({ a: a, b: b, st: 'sf', i: i }); return a && b ? winOf(a, b, po.sf[i]) : null; });
+          if (sa[0] && sa[1] && !po.final) games.push({ a: sa[0], b: sa[1], st: 'final', i: 0 });
+          var hit = false;
+          poRows.forEach(function (row) {
+            if (!games.length) return;
+            var m = msrAutoMatch(row, games, al); if (!m) return;
+            var sc = [m.as, m.bs]; sc.fromDiscord = true;
+            if (m.g.st === 'final') po.final = sc; else po[m.g.st][m.g.i] = sc;
+            added.push({ stage: m.g.st, a: m.g.a.label, b: m.g.b.label, as: m.as, bs: m.bs, fromDiscord: true });
+            games.splice(games.indexOf(m.g), 1); hit = true;
+          });
+          if (!hit) break;
+        }
       }
       return added;
     };
