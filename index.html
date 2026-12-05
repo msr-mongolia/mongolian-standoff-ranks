@@ -5606,7 +5606,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       { id: 'vipplus', n: 'VIP+ Clan', for: 'Баг', m: 25000, y: 250000, color: '#c084fc',
         f: ['VIP Clan-ийн бүх эрх', 'Алтан, гэрэлтсэн 👑 VIP+ тэмдэг', 'Хөдөлгөөнт back1 (видео)', 'Алтан / мөнгөн sticker', 'Ranking-д алтан онцолсон мөр', 'Тоглолтын постерт алтан хүрээ', 'Нүүр хуудсанд «Featured team»', 'Discord-д VIP+ role'] }
     ],
-    host: { base: 50000, perTeam: 5000, stream: 50000, caster: 30000 },
+    host: { base: 50000, perTeam: 5000 },
+    cast: { price: 25000, unit: '/тоглолт', caster: '1nact1ve', vod: 'https://www.youtube.com/watch?v=WgDwsk0kp3o' },
     ads: [
       { n: 'Сайтын banner', p: 150000, u: '/сар', d: 'Ranking, Matches, Live хуудсанд' },
       { n: 'Постер дээр лого', p: 30000, u: '/тэмцээн', d: 'Тоглолт бүрийн автомат постерт «Presented by»' },
@@ -5625,7 +5626,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       + '.pr-host{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;padding:20px;border:1px solid rgba(74,225,180,.28);border-radius:18px;background:radial-gradient(ellipse at 100% 0,rgba(24,183,136,.12),transparent 50%),#12171c}.pr-host label{display:block;font-weight:800;font-size:13px;margin-bottom:8px}.pr-host input[type=range]{width:100%;accent-color:#3ddc97}.pr-n{font-size:40px;font-weight:900;color:#70f6c6}.pr-n small{font-size:14px;color:#8b97a7;margin-left:6px}.pr-opt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:#d3dbe5}.pr-sum{padding:16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08)}.pr-row{display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;color:#aab6c5}.pr-row b{color:#e7edf5}.pr-total{border-top:1px solid rgba(255,255,255,.12);margin-top:6px;padding-top:10px;font-size:15px}.pr-total b{font-size:24px;color:#70f6c6}.pr-inc{margin:12px 0 0;padding-left:18px;color:#aab6c5;font-size:12.5px;line-height:1.7}'
       + '.pr-ads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.pr-ad{padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#151a21}.pr-ad b{display:block;font-size:14px}.pr-ad .p{font-size:20px;font-weight:900;color:#e7bf68;margin:8px 0 4px}.pr-ad .p span{font-size:12px;color:#8b97a7}.pr-ad p{margin:0;color:#8b97a7;font-size:12.5px}'
       + '.pr-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pr-how div{padding:14px;border-radius:14px;background:#151a21;border:1px solid rgba(255,255,255,.08);font-size:13px;color:#aab6c5}.pr-how b{display:block;color:#e7edf5;margin-bottom:4px}'
-      + '@media(max-width:820px){.pr-grid,.pr-host,.pr-how{grid-template-columns:1fr}.pr-ads{grid-template-columns:1fr 1fr}.pr-hero h1{font-size:27px}}';
+      + '.pr-cast{padding:20px;border:1px solid rgba(225,29,46,.35);border-radius:18px;background:radial-gradient(ellipse at 0 0,rgba(225,29,46,.14),transparent 55%),#120e10}.pr-cast-head{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}.pr-cast-head small{color:#ff4d5a;font-weight:900;letter-spacing:.14em;font-size:11px}.pr-cast-head b{display:block;font-size:26px;margin:2px 0 6px}.pr-cast-head p{margin:0;max-width:560px;color:#aab6c5;font-size:13.5px;line-height:1.6}.pr-cast-price{min-width:200px;text-align:right;font-size:32px;font-weight:900}.pr-cast-price span{font-size:13px;color:#8b97a7;margin-left:4px}.pr-cast-price .pr-btn{font-size:14px}'
+      + '.pr-cast-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pr-cast-grid figure{margin:0;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#0a0a0c}.pr-cast-grid img,.pr-cast-grid video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0a0a0c}.pr-cast-grid figcaption{padding:8px 10px;font-size:12.5px;color:#aab6c5;font-weight:700}.pr-cast-grid figure.wide{grid-column:1/-1}.pr-cast-grid figure.wide img{aspect-ratio:auto;object-fit:contain;padding:14px;background:#5b6470}.pr-cast-vid video{object-fit:contain;background:radial-gradient(circle,#2a0c10,#060406)}.pr-cast-vod{display:inline-block;margin-top:14px;color:#ff6b75;font-weight:800;text-decoration:none}'
+      + '@media(max-width:820px){.pr-cast-grid{grid-template-columns:1fr}.pr-cast-price{text-align:left}.pr-grid,.pr-host,.pr-how{grid-template-columns:1fr}.pr-ads{grid-template-columns:1fr 1fr}.pr-hero h1{font-size:27px}}';
     pcss.textContent += 'tr.msr-vipplus-row td{background:linear-gradient(90deg,rgba(233,172,56,.13),rgba(233,172,56,.02) 70%)!important}tr.msr-vipplus-row td:first-child{box-shadow:inset 3px 0 0 #e9ac38}.ap-rk:has(.msr-vip-plus){background:linear-gradient(90deg,rgba(233,172,56,.16),rgba(233,172,56,.02) 75%)!important;box-shadow:inset 3px 0 0 #e9ac38}'
       + '.msr-featured-team{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border:1px solid rgba(233,172,56,.5);border-radius:16px;background:linear-gradient(120deg,rgba(105,69,20,.55),rgba(20,18,14,.9));text-decoration:none;color:inherit;box-shadow:0 0 18px rgba(233,172,56,.12)}.msr-featured-team .ft-k{width:100%;color:#ffda70;font-size:11px;font-weight:900;letter-spacing:.12em}.msr-featured-team .ft-b{display:flex;align-items:center;gap:12px}.msr-featured-team b{display:block;font-size:18px}.msr-featured-team small{color:#c9b07a}.msr-featured-team .ft-go{color:#ffda70;font-weight:800;font-size:13px}';
     document.head.appendChild(pcss);
@@ -5653,13 +5656,13 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     tg.appendChild(h('button', { type: 'button', 'aria-pressed': String(yearly), onclick: function () { setY(true); } }, 'Жилээр', h('em', null, '−17%')));
     drawPlans();
     // hosting calculator
-    var H = P.host, st = { n: 16, stream: true, caster: false };
+    var H = P.host, st = { n: 16 };
     var nOut = h('div', { class: 'pr-n' }), sum = h('div', { class: 'pr-sum' });
     var calc = function () {
       nOut.innerHTML = ''; nOut.appendChild(document.createTextNode(String(st.n))); nOut.appendChild(h('small', null, 'баг'));
-      var teams = st.n * H.perTeam, tot = H.base + teams + (st.stream ? H.stream : 0) + (st.caster ? H.caster : 0);
+      var teams = st.n * H.perTeam, tot = H.base + teams;
       sum.innerHTML = '';
-      [['Суурь үнэ', f(H.base)], [st.n + ' баг × ' + f(H.perTeam), f(teams)]].concat(st.stream ? [['YouTube стрим + OBS overlay', f(H.stream)]] : [], st.caster ? [['Caster (тайлбарлагч)', f(H.caster)]] : [])
+      [['Суурь үнэ', f(H.base)], [st.n + ' баг × ' + f(H.perTeam), f(teams)]]
         .forEach(function (r) { sum.appendChild(h('div', { class: 'pr-row' }, h('span', null, r[0]), h('b', null, r[1]))); });
       sum.appendChild(h('div', { class: 'pr-row pr-total' }, h('span', null, 'Нийт'), h('b', null, f(tot))));
       sum.appendChild(h('ul', { class: 'pr-inc' }, h('li', null, 'Сайтад тэмцээний хуудас, bracket, үр дүн, KDA, ELO'), h('li', null, 'Discord category + veto / results / caster сувгууд'), h('li', null, 'Тоглолт бүрийн автомат постер + @everyone')));
@@ -5674,9 +5677,21 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       grid,
       h('div', { class: 'pr-sec' }, h('h2', null, '🏆 Тэмцээн зохион байгуулах'), h('span', null, 'Үнэ нь оролцох багийн тооноос хамаарна')),
       h('div', { class: 'pr-host' },
-        h('div', null, h('label', null, 'Оролцох багийн тоо'), nOut, range, chk('stream', ' YouTube стрим + OBS overlay'), chk('caster', ' Caster (тайлбарлагч) нэмэх'),
+        h('div', null, h('label', null, 'Оролцох багийн тоо'), nOut, range,
+          h('p', { style: 'color:#aab6c5;font-size:13px;margin:12px 0 0' }, '\ud83c\udf99 Cast + OBS overlay-тэй стрим нэмэх бол тоглолт бүрт ' + f(P.cast.price) + ' (доорх Cast хэсгийг үз).'),
           h('p', { style: 'color:#8b97a7;font-size:12.5px;margin:12px 0 0' }, 'Оролцсон баг бүр тэмцээний тэмдэг (badge) авч, ranking болон багийн хуудсанд харагдана.')),
         sum),
+      h('div', { class: 'pr-sec' }, h('h2', null, '\ud83c\udf99 Cast + OBS overlay'), h('span', null, 'Тоглолтыг тайлбарлаж, өөрийн overlay-тэй YouTube-д шууд дамжуулна')),
+      h('div', { class: 'pr-cast' },
+        h('div', { class: 'pr-cast-head' },
+          h('div', null, h('small', null, 'CASTER'), h('b', null, P.cast.caster), h('p', null, 'Бүх тоглолт SPS, MSL-ийн overlay-тэй: pre-match, live scoreboard, map break, replay / recap анимэйшн, тоглолтын хуваарь.')),
+          h('div', { class: 'pr-cast-price' }, f(P.cast.price), h('span', null, P.cast.unit), h('a', { class: 'pr-btn', style: '--pc:#e11d2e;color:#fff;margin-top:10px', href: P.contact, target: '_blank', rel: 'noopener noreferrer' }, 'Cast захиалах'))),
+        h('div', { class: 'pr-cast-grid' },
+          [['assets/cast/prematch.jpg', 'Pre-match · Starting soon'], ['assets/cast/break.jpg', 'Map break · оноо + дараагийн map'], ['assets/cast/scoreboard.jpg', 'Live scoreboard (тоглолтын үеэр дээд талд)', 'wide'], ['assets/cast/replay.jpg', 'Replay / Map recap анимэйшн']].map(function (x) {
+            return h('figure', { class: x[2] || null }, h('img', { src: x[0], alt: x[1], loading: 'lazy' }), h('figcaption', null, x[1]));
+          }),
+          h('figure', { class: 'pr-cast-vid' }, (function () { var v = h('video', { src: 'assets/cast/stinger.webm', autoplay: '', loop: '', playsinline: '' }); v.muted = true; v.defaultMuted = true; setTimeout(function () { try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }, 50); return v; })(), h('figcaption', null, 'Stinger шилжилт (Remotion)'))),
+        h('a', { class: 'pr-cast-vod', href: P.cast.vod, target: '_blank', rel: 'noopener noreferrer' }, '\u25b6 Өмнөх cast-ын бичлэг үзэх (YouTube)')),
       h('div', { class: 'pr-sec' }, h('h2', null, '📣 Сурталчилгаа'), h('span', null, 'Standoff 2 Mongolia-ийн бүх үзэгчдэд хүрнэ')),
       h('div', { class: 'pr-ads' }, P.ads.map(function (a) { return h('div', { class: 'pr-ad' }, h('b', null, a.n), h('div', { class: 'p' }, f(a.p), h('span', null, a.u)), h('p', null, a.d)); })),
       h('div', { class: 'pr-sec' }, h('h2', null, 'Хэрхэн авах вэ?')),
