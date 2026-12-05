@@ -3149,6 +3149,9 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   // MSL Major S2 finished Nov 28 (final 0kz 3-1 EknZ): shown LOCKED on Events like VOID (admin, Nov 29).
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
   EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; } }); // admin Dec 5: ANVEX is the next upcoming event
+  // Accel League Major S2: international (Asia) Standoff 2 tournament with Mongolian teams. Admin Dec 6: add it; registered teams go in MSR_ACCEL_TEAMS (team codes).
+  window.MSR_ACCEL_TEAMS = window.MSR_ACCEL_TEAMS || [];
+  EVENTS.splice(EVENTS.findIndex(function (e) { return e.n === 'Anvex'; }) + 1, 0, { id: 'accel', n: 'Accel League Major S2', st: 'soon', dt: 'Coming soon', loc: 'Online · Asia', teams: window.MSR_ACCEL_TEAMS.length || 'TBA', prize: 'TBA', tier: 'A', intl: true, discord: 'https://discord.com/channels/1568348065595785316/1578823582774071316' });
   // VOID Tournament participants (team codes). Add more codes here to show the VOID chip in the ranking.
   window.MSR_VOID_TEAMS = window.MSR_VOID_TEAMS || ["DS_A4CCD6C33286B304E839A0BC","DS_5CDAAF806D7D39AC2C809ED3","DS_A24136D1A99B5E5DFAE15E9F","DS_4561C74A8EF7ED8EBA1EEC28","SIXL","DS_A0B0110FC187C08BE7637475","DS_7C03F1F6DA5F993B4CC9BB28","DS_BED22EFE5176D46A905806CD","DS_D1764CAF48B74A2D0B7B3E59","DS_4559C7E779F302E917B1A414","DS_779FBD131741477AF32F9268","DS_A92955A6312CC42137C3C7EA","DS_9FEDE81820B36BB7889B86BA","DS_BD02236437B5FF2BB5839658","DS_5E67C1B8721D736CA5B5A960","KGTSS"]; // imp4ct, Zx_WB Black, Zx_WB White, Six Lence, MNKT red, Celestex, United elites, Rvurz, Chingis Warriors
   // VOID Round 1 draw (confirmed by the organiser, Nov 13): imp4ct–Zx_WB Black, Zx_WB White–Rain tzy, Six Lence–MNKT red, Celestex–United elites,
@@ -7265,7 +7268,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
      Cap: 500 for non-VIP teams, no cap for VIP-active teams. */
   window.MSR_TOURNAMENT_POINTS = window.MSR_TOURNAMENT_POINTS || {};
   /* Tournament tiers (set by the admin) and placement points (PROPOSED values, not final). award = placementPoints[place] * tierWeight */
-  window.MSR_TP_TIERS = window.MSR_TP_TIERS || { 'MSL Major S2': 'S', 'MSL Major': 'S', 'Anvex': 'S', 'MPS': 'S', 'SATT': 'A', 'SPS': 'S', 'MSL Season': 'A', 'MSL Rising Star': 'B', 'VOID Tournament': 'B' };
+  window.MSR_TP_TIERS = window.MSR_TP_TIERS || { 'MSL Major S2': 'S', 'MSL Major': 'S', 'Anvex': 'S', 'MPS': 'S', 'SATT': 'A', 'SPS': 'S', 'MSL Season': 'A', 'MSL Rising Star': 'B', 'VOID Tournament': 'B', 'Accel League Major S2': 'A' };
   window.MSR_TP_TIER_WEIGHT = window.MSR_TP_TIER_WEIGHT || { S: 1, A: 0.6, B: 0.3 };
   window.MSR_TP_PLACEMENT = window.MSR_TP_PLACEMENT || { 1: 200, 2: 140, 3: 100, 4: 70, 5: 40, 6: 40, 7: 40, 8: 40, 9: 20, 10: 20, 11: 20, 12: 20, 13: 20, 14: 20, 15: 20, 16: 20, participated: 10 };
   window.msrTpAward = function (event, place) {
