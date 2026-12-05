@@ -3148,6 +3148,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   if (Date.now() >= Date.UTC(2026, 10, 23, 16, 0, 0)) { EVENTS[1].st = 'past'; EVENTS[1].locked = true; }
   // MSL Major S2 finished Nov 28 (final 0kz 3-1 EknZ): shown LOCKED on Events like VOID (admin, Nov 29).
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
+  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; } }); // admin Dec 5: ANVEX is the next upcoming event
   // VOID Tournament participants (team codes). Add more codes here to show the VOID chip in the ranking.
   window.MSR_VOID_TEAMS = window.MSR_VOID_TEAMS || ["DS_A4CCD6C33286B304E839A0BC","DS_5CDAAF806D7D39AC2C809ED3","DS_A24136D1A99B5E5DFAE15E9F","DS_4561C74A8EF7ED8EBA1EEC28","SIXL","DS_A0B0110FC187C08BE7637475","DS_7C03F1F6DA5F993B4CC9BB28","DS_BED22EFE5176D46A905806CD","DS_D1764CAF48B74A2D0B7B3E59","DS_4559C7E779F302E917B1A414","DS_779FBD131741477AF32F9268","DS_A92955A6312CC42137C3C7EA","DS_9FEDE81820B36BB7889B86BA","DS_BD02236437B5FF2BB5839658","DS_5E67C1B8721D736CA5B5A960","KGTSS"]; // imp4ct, Zx_WB Black, Zx_WB White, Six Lence, MNKT red, Celestex, United elites, Rvurz, Chingis Warriors
   // VOID Round 1 draw (confirmed by the organiser, Nov 13): imp4ct–Zx_WB Black, Zx_WB White–Rain tzy, Six Lence–MNKT red, Celestex–United elites,
