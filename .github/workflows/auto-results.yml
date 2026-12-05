@@ -1,8 +1,7 @@
+# Schedule removed Dec 6 (Actions minutes are billed; MSL finished): run by workflow_dispatch when needed.
 name: Auto-publish verified MSL result screenshots
 
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

@@ -1,9 +1,8 @@
+# Schedule removed Dec 6 (Actions minutes are billed): run by workflow_dispatch from the hourly MSR task only.
 name: ss-fetch
 # Every 10 minutes (and on change of this file): copy new result-channel screenshots (already stored in Supabase by the msr-ros bot)
 # into the ss-fetch branch, with ss-index.json listing each post's text and images. Not part of the site.
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
