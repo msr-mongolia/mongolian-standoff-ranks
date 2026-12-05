@@ -8661,44 +8661,67 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     };
   })();
 
-  /* Accel League Major S2 page (admin Dec 6): 24 teams, King of the Hill format, prize in Standoff 2 Gold.
-     Registered teams: window.MSR_ACCEL_TEAMS (MSR team codes, or plain names for foreign teams). The current king: window.MSR_ACCEL_KING. */
+  /* Accel League Major S2 page (admin Dec 6): 24 teams, King of the Hill, prize in Standoff 2 Gold.
+     Bracket drawn like the MSL playoff, split into Group A (left) and Group B (right) of 12 that meet in the Grand Final.
+     Per group: R1 seeds 8v9, 5v12, 6v11, 7v10 -> R2 seeds 1,4,3,2 vs those winners -> Semis -> Group final.
+     Data: window.MSR_ACCEL_GROUPS = { A: [12 team codes or names, seed order], B: [...] } (falls back to MSR_ACCEL_TEAMS split 12/12);
+     window.MSR_ACCEL_WIN = { 'A-r1-0': 'code', ..., 'F': 'champion code' } marks winners once results are confirmed. */
   (function () {
     var baseAccel = V.event;
     if (!document.getElementById('msr-accel-css')) {
       var css = document.createElement('style'); css.id = 'msr-accel-css';
-      css.textContent = '.ac-hill{margin:14px 0 6px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:radial-gradient(120% 90% at 50% 0,rgba(46,204,113,.14),rgba(255,255,255,.02) 60%)}.ac-crown{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto 14px;max-width:260px;padding:14px;border:1px solid rgba(46,204,113,.5);border-radius:12px;background:rgba(46,204,113,.08);text-align:center}.ac-crown .k{font-size:28px;line-height:1}.ac-crown b{font-size:15px}.ac-crown small{color:var(--dim);font-weight:700;letter-spacing:.08em;font-size:11px}.ac-flow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 16px;color:var(--dim);font-size:12.5px;font-weight:700}.ac-flow span{padding:6px 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.03);color:inherit}.ac-q{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ac-q .vd-t{padding:8px 10px;font-size:13px}.ac-q .vd-t em{font-style:normal;color:var(--dim);font-size:11px;min-width:20px}.ac-rules{margin:10px 0 0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.6}';
+      css.textContent = '.ac-card{padding:18px;border:1px solid rgba(74,225,180,.25);border-radius:18px;background:radial-gradient(ellipse at 50% 0,rgba(24,183,136,.12),transparent 45%),linear-gradient(150deg,#12191e,#0b0e12);margin-top:14px}'
+        + '.ac-scroll{overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.ac-br{display:grid;grid-template-columns:repeat(4,minmax(104px,1fr)) minmax(150px,1.15fr) repeat(4,minmax(104px,1fr));gap:12px;min-width:1090px}'
+        + '.ac-col{display:flex;flex-direction:column}.ac-head{height:34px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid rgba(255,255,255,.12);color:#eef4f3;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-align:center}'
+        + '.ac-round{height:560px;display:flex;flex-direction:column;justify-content:space-around;padding-top:10px}.ac-g{position:relative;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:#181f25;box-shadow:0 4px 14px rgba(0,0,0,.2)}'
+        + '.ac-g::after{content:"";position:absolute;top:50%;width:12px;height:1px;background:rgba(112,246,198,.35)}.ac-l .ac-g::after{left:100%}.ac-r .ac-g::after{right:100%}.ac-c .ac-g::after{display:none}'
+        + '.ac-gl{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.07);color:#94a39f;font-size:8.5px;font-weight:850;letter-spacing:.06em}.ac-p{display:flex;align-items:center;gap:6px;min-height:28px;padding:3px 8px;color:#d3dcda;text-decoration:none;font-size:12px;font-weight:700;overflow:hidden}'
+        + '.ac-p+.ac-p{border-top:1px solid rgba(255,255,255,.06)}.ac-p em{font-style:normal;color:#6f7d79;font-size:10px;min-width:16px}.ac-p b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac-p.tbd{color:#6f7d79;font-weight:600}.ac-p.win{color:#70f6c6}.ac-p.win::after{content:"\\25B6";margin-left:auto;font-size:8px}'
+        + '.ac-gn{font-size:12.5px;color:#70f6c6}.ac-champ{margin-top:14px;padding:14px 10px;border:1px solid rgba(255,207,100,.45);border-radius:12px;background:linear-gradient(140deg,rgba(236,176,56,.12),rgba(236,176,56,.02));text-align:center;font-weight:800}.ac-champ small{display:block;color:#d9b45e;font-size:10px;letter-spacing:.12em;margin-bottom:6px}'
+        + '.ac-final{border-color:rgba(255,207,100,.45)}.ac-groups{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.ac-grp{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)}.ac-grp h4{margin:0 0 8px;font-size:13px}.ac-grp ol{margin:0;padding-left:20px;columns:2;font-size:12.5px;color:#cfd8d6;line-height:1.75}.ac-grp li.tbd{color:#6f7d79}'
+        + '@media(max-width:700px){.ac-groups{grid-template-columns:1fr}.ac-grp ol{columns:1}}';
       document.head.appendChild(css);
     }
     V.event = function (arg) {
       if (arg !== 'accel') return baseAccel.apply(this, arguments);
       var ev = EVENTS.filter(function (e) { return e.id === 'accel'; })[0] || {};
-      var N = 24, list = (window.MSR_ACCEL_TEAMS || []).slice(0, N), king = window.MSR_ACCEL_KING || null;
-      var label = function (c) { return T[c] ? T[c].n : String(c); };
-      var slot = function (c, i) {
-        if (!c) return h('div', { class: 'vd-t empty' }, h('em', null, '#' + (i + 1)), 'TBD');
-        return h(T[c] ? 'a' : 'div', { class: 'vd-t', href: T[c] ? teamHref(c) : null }, h('em', null, '#' + (i + 1)), T[c] ? crest(c, 'sm') : null, h('b', null, label(c)));
+      var all = window.MSR_ACCEL_TEAMS || [], G = window.MSR_ACCEL_GROUPS || { A: all.slice(0, 12), B: all.slice(12, 24) }, W = window.MSR_ACCEL_WIN || {};
+      var nm = function (c) { return c ? (T[c] ? T[c].n : String(c)) : null; };
+      var player = function (c, seed, win) {
+        if (!c) return h('div', { class: 'ac-p tbd' }, seed ? h('em', null, seed) : null, h('b', null, 'TBD'));
+        return h(T[c] ? 'a' : 'div', { class: 'ac-p' + (win && win === c ? ' win' : ''), href: T[c] ? teamHref(c) : null, title: nm(c) }, seed ? h('em', null, seed) : null, T[c] ? crest(c, 'sm') : null, h('b', null, nm(c)));
       };
-      var slots = []; for (var i = 0; i < N; i++) slots.push(slot(list[i], i));
+      var game = function (label, key, a, b, sa, sb, extra) { return h('div', { class: 'ac-g' + (extra || '') }, h('div', { class: 'ac-gl' }, label), player(a, sa, W[key]), player(b, sb, W[key])); };
+      function side(g) {
+        var t = G[g] || [], sd = function (n) { return t[n - 1] || null; };
+        var r1 = [[8, 9], [5, 12], [6, 11], [7, 10]], top = [1, 4, 3, 2];
+        var R1 = r1.map(function (p, i) { return game(g + ' · ROUND 1 · M' + (i + 1), g + '-r1-' + i, sd(p[0]), sd(p[1]), p[0], p[1]); });
+        var R2 = top.map(function (s, i) { return game(g + ' · ROUND 2 · M' + (i + 1), g + '-r2-' + i, sd(s), W[g + '-r1-' + i] || null, s, null); });
+        var SF = [0, 1].map(function (i) { return game(g + ' · SEMIFINAL ' + (i + 1), g + '-sf-' + i, W[g + '-r2-' + (2 * i)] || null, W[g + '-r2-' + (2 * i + 1)] || null); });
+        var GF = [game('GROUP ' + g + ' FINAL', g + '-f', W[g + '-sf-0'] || null, W[g + '-sf-1'] || null)];
+        return [['ROUND 1', R1], ['ROUND 2', R2], ['SEMIFINALS', SF], ['GROUP ' + g + ' FINAL', GF]];
+      }
+      var col = function (cls, head, games) { return h('div', { class: 'ac-col ' + cls }, h('div', { class: 'ac-head' }, head), h('div', { class: 'ac-round' }, games)); };
+      var L = side('A').map(function (c) { return col('ac-l', c[0], c[1]); });
+      var R = side('B').map(function (c) { return col('ac-r', c[0], c[1]); }).reverse();
+      var champ = W.F || null;
+      var C = h('div', { class: 'ac-col ac-c' }, h('div', { class: 'ac-head' }, '🏆 GRAND FINAL'),
+        h('div', { class: 'ac-round', style: 'justify-content:center' }, game('GRAND FINAL · A vs B', 'F', W['A-f'] || null, W['B-f'] || null, null, null, ' ac-final'),
+          h('div', { class: 'ac-champ' }, h('small', null, 'CHAMPION · 10 000 GOLD'), champ ? nm(champ) : 'TBD')));
+      var grp = function (g) { var t = G[g] || [], li = []; for (var i = 0; i < 12; i++) li.push(h('li', { class: t[i] ? '' : 'tbd' }, t[i] ? nm(t[i]) : 'TBD')); return h('div', { class: 'ac-grp' }, h('h4', { class: 'ac-gn' }, 'Group ' + g + ' · ' + t.filter(Boolean).length + '/12'), h('ol', null, li)); };
       var dc = ev.discord ? h('a', { class: 'ap-dc', href: ev.discord, target: '_blank', rel: 'noopener noreferrer' }, 'Discord') : null;
       return h('div', null,
         h('a', { class: 'back', href: '#events', svg: ICON.back + '<span>All events</span>' }),
-        pageHead('Accel League Major S2', 'King of the Hill · ' + N + ' teams · Online · Asia · ' + (ev.dt || 'TBA'), dc),
+        pageHead('Accel League Major S2', 'King of the Hill · 24 teams · Group A + Group B · Online · Asia · ' + (ev.dt || 'TBA'), dc),
         h('div', { class: 'vd-facts' }, ev.tier ? h('span', { class: 'ap-tier t-' + ev.tier }, '★ ' + ev.tier + ' TIER') : null,
           h('span', { class: 'ap-chip' }, 'Prize pool ' + (ev.prize || 'TBA')), (ev.dist || []).map(function (x) { return h('span', { class: 'ap-chip' }, x); }),
-          h('span', { class: 'ap-chip' }, N + ' teams'), h('span', { class: 'ap-chip' }, '💰 Paid in Standoff 2 Gold')),
-        h('div', { class: 'vd-sec' }, h('h3', null, 'Format · King of the Hill'), h('span', null, 'Winner stays on the hill · next challenger steps up')),
-        h('div', { class: 'ac-hill' },
-          h('div', { class: 'ac-crown' }, h('span', { class: 'k' }, '👑'), h('small', null, 'KING OF THE HILL'), king && T[king] ? crest(king, 'md') : null, h('b', null, king ? label(king) : 'TBD')),
-          h('div', { class: 'ac-flow' }, h('span', null, 'Challenger'), '→', h('span', null, 'vs King'), '→', h('span', null, 'Winner = new King'), '→', h('span', null, 'Next challenger')),
-          h('ul', { class: 'ac-rules' },
-            h('li', null, N + ' registered teams line up as challengers.'),
-            h('li', null, 'The team on the hill plays the next challenger; the winner holds the hill, the loser steps down.'),
-            h('li', null, 'Final standings decide the Gold prizes: 1st 10 000 · 2nd 6 000 · 3rd 4 000 (if the 20 000 Gold pool is reached).'),
-            h('li', null, 'Exact match rules, schedule and seeding come from the Accel League Discord.'))),
-        h('div', { class: 'vd-sec' }, h('h3', null, 'Teams'), h('span', null, list.length + ' / ' + N + ' registered')),
-        h('div', { class: 'ac-q' }, slots),
-        h('div', { class: 'vd-note' }, 'Accel League is an Asia-based international Standoff 2 tournament. Mongolian teams link to their MSR pages; results appear here once they are confirmed.'));
+          h('span', { class: 'ap-chip' }, '24 teams'), h('span', { class: 'ap-chip' }, '💰 Paid in Standoff 2 Gold')),
+        h('div', { class: 'ac-card' },
+          h('div', { class: 'vd-sec', style: 'margin-top:0' }, h('h3', null, 'Bracket'), h('span', null, 'Group A (left) · Group B (right) · group winners meet in the Grand Final')),
+          h('div', { class: 'ac-scroll', role: 'region', 'aria-label': 'Scrollable bracket', tabindex: '0' }, h('div', { class: 'ac-br' }, L, C, R))),
+        h('div', { class: 'vd-sec' }, h('h3', null, 'Groups'), h('span', null, '12 teams each · seeds 1–4 start in Round 2')),
+        h('div', { class: 'ac-groups' }, grp('A'), grp('B')),
+        h('div', { class: 'vd-note' }, 'Gold prizes: 1st 10 000 · 2nd 6 000 · 3rd 4 000 (if the 20 000 Gold pool is reached). Schedule, seeding and exact rules come from the Accel League Discord; Mongolian teams link to their MSR pages.'));
     };
   })();
 
