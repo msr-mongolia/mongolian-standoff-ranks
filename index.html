@@ -8671,9 +8671,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if (!document.getElementById('msr-accel-css')) {
       var css = document.createElement('style'); css.id = 'msr-accel-css';
       css.textContent = '.ac-card{padding:18px;border:1px solid rgba(74,225,180,.25);border-radius:18px;background:radial-gradient(ellipse at 50% 0,rgba(24,183,136,.12),transparent 45%),linear-gradient(150deg,#12191e,#0b0e12);margin-top:14px}'
-        + '.ac-scroll{overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.ac-br{display:grid;grid-template-columns:repeat(4,minmax(104px,1fr)) minmax(150px,1.15fr) repeat(4,minmax(104px,1fr));gap:12px;min-width:1090px}'
+        + '.ac-scroll{overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.ac-br{display:grid;grid-template-columns:repeat(4,minmax(132px,1fr));gap:22px;min-width:620px}.ac-tabs{display:flex;gap:8px;margin:0 0 12px}.ac-tab{flex:0 0 auto;padding:8px 16px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.03);color:#cfd8d6;font-weight:800;font-size:13px;cursor:pointer}.ac-tab[aria-selected=true]{border-color:rgba(112,246,198,.6);background:rgba(39,209,147,.14);color:#70f6c6}.ac-fin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px;align-items:stretch}.ac-fin .ac-g::after{display:none}.ac-fin .ac-champ{margin-top:0;display:flex;flex-direction:column;justify-content:center}.ac-third{border-style:dashed;border-color:rgba(205,127,50,.55)}@media(max-width:700px){.ac-fin{grid-template-columns:1fr}}'
         + '.ac-col{display:flex;flex-direction:column}.ac-head{height:34px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid rgba(255,255,255,.12);color:#eef4f3;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-align:center}'
-        + '.ac-round{height:560px;display:flex;flex-direction:column;justify-content:space-around;padding-top:10px}.ac-g{position:relative;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:#181f25;box-shadow:0 4px 14px rgba(0,0,0,.2)}'
+        + '.ac-round{height:520px;display:flex;flex-direction:column;justify-content:space-around;padding-top:10px}.ac-g{position:relative;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:#181f25;box-shadow:0 4px 14px rgba(0,0,0,.2)}'
         + '.ac-g::after{content:"";position:absolute;top:50%;width:12px;height:1px;background:rgba(112,246,198,.35)}.ac-l .ac-g::after{left:100%}.ac-r .ac-g::after{right:100%}.ac-c .ac-g::after{display:none}'
         + '.ac-gl{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.07);color:#94a39f;font-size:8.5px;font-weight:850;letter-spacing:.06em}.ac-p{display:flex;align-items:center;gap:6px;min-height:28px;padding:3px 8px;color:#d3dcda;text-decoration:none;font-size:12px;font-weight:700;overflow:hidden}'
         + '.ac-p+.ac-p{border-top:1px solid rgba(255,255,255,.06)}.ac-p em{font-style:normal;color:#6f7d79;font-size:10px;min-width:16px}.ac-p b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac-p.tbd{color:#6f7d79;font-weight:600}.ac-p.win{color:#70f6c6}.ac-p.win::after{content:"\\25B6";margin-left:auto;font-size:8px}'
@@ -8701,26 +8701,32 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var GF = [game('GROUP ' + g + ' FINAL', g + '-f', W[g + '-sf-0'] || null, W[g + '-sf-1'] || null)];
         return [['ROUND 1', R1], ['ROUND 2', R2], ['SEMIFINALS', SF], ['GROUP ' + g + ' FINAL', GF]];
       }
-      var col = function (cls, head, games) { return h('div', { class: 'ac-col ' + cls }, h('div', { class: 'ac-head' }, head), h('div', { class: 'ac-round' }, games)); };
-      var L = side('A').map(function (c) { return col('ac-l', c[0], c[1]); });
-      var R = side('B').map(function (c) { return col('ac-r', c[0], c[1]); }).reverse();
+      var col = function (head, games) { return h('div', { class: 'ac-col ac-l' }, h('div', { class: 'ac-head' }, head), h('div', { class: 'ac-round' }, games)); };
+      var loser = function (key, a, b) { var w = W[key]; return w && a && b ? (w === a ? b : a) : null; };
+      var sel = window.MSR_ACCEL_TAB || 'A';
+      var brWrap = h('div', { class: 'ac-scroll', role: 'region', 'aria-label': 'Scrollable bracket', tabindex: '0' });
+      var drawSide = function (g) { brWrap.innerHTML = ''; brWrap.appendChild(h('div', { class: 'ac-br' }, side(g).map(function (c) { return col(c[0], c[1]); }))); };
+      var tabs = h('div', { class: 'ac-tabs', role: 'tablist' }, ['A', 'B'].map(function (g) {
+        return h('button', { type: 'button', class: 'ac-tab', role: 'tab', 'data-g': g, 'aria-selected': String(g === sel), onclick: function () {
+          window.MSR_ACCEL_TAB = g; [].slice.call(tabs.children).forEach(function (t) { t.setAttribute('aria-selected', String(t.getAttribute('data-g') === g)); }); drawSide(g); } }, 'Group ' + g);
+      }));
+      drawSide(sel);
+      var aF = [W['A-sf-0'] || null, W['A-sf-1'] || null], bF = [W['B-sf-0'] || null, W['B-sf-1'] || null];
+      var third = [loser('A-f', aF[0], aF[1]), loser('B-f', bF[0], bF[1])];
       var champ = W.F || null;
-      var C = h('div', { class: 'ac-col ac-c' }, h('div', { class: 'ac-head' }, '🏆 GRAND FINAL'),
-        h('div', { class: 'ac-round', style: 'justify-content:center' }, game('GRAND FINAL · A vs B', 'F', W['A-f'] || null, W['B-f'] || null, null, null, ' ac-final'),
-          h('div', { class: 'ac-champ' }, h('small', null, 'CHAMPION · 10 000 GOLD'), champ ? nm(champ) : 'TBD')));
-      var grp = function (g) { var t = G[g] || [], li = []; for (var i = 0; i < 12; i++) li.push(h('li', { class: t[i] ? '' : 'tbd' }, t[i] ? nm(t[i]) : 'TBD')); return h('div', { class: 'ac-grp' }, h('h4', { class: 'ac-gn' }, 'Group ' + g + ' · ' + t.filter(Boolean).length + '/12'), h('ol', null, li)); };
       var dc = ev.discord ? h('a', { class: 'ap-dc', href: ev.discord, target: '_blank', rel: 'noopener noreferrer' }, 'Discord') : null;
       return h('div', null,
         h('a', { class: 'back', href: '#events', svg: ICON.back + '<span>All events</span>' }),
-        pageHead('Accel League Major S2', 'King of the Hill · 24 teams · Group A + Group B · Online · Asia · ' + (ev.dt || 'TBA'), dc),
-        h('div', { class: 'vd-facts' }, ev.tier ? h('span', { class: 'ap-tier t-' + ev.tier }, '★ ' + ev.tier + ' TIER') : null,
-          h('span', { class: 'ap-chip' }, 'Prize pool ' + (ev.prize || 'TBA')), (ev.dist || []).map(function (x) { return h('span', { class: 'ap-chip' }, x); }),
-          h('span', { class: 'ap-chip' }, '24 teams'), h('span', { class: 'ap-chip' }, '💰 Paid in Standoff 2 Gold')),
+        pageHead('Accel League Major S2', 'King of the Hill · 24 teams · Prize pool ' + (ev.prize || 'TBA') + ' · Online · Asia · ' + (ev.dt || 'TBA'), dc),
         h('div', { class: 'ac-card' },
-          h('div', { class: 'vd-sec', style: 'margin-top:0' }, h('h3', null, 'Bracket'), h('span', null, 'Group A (left) · Group B (right) · group winners meet in the Grand Final')),
-          h('div', { class: 'ac-scroll', role: 'region', 'aria-label': 'Scrollable bracket', tabindex: '0' }, h('div', { class: 'ac-br' }, L, C, R))),
-        h('div', { class: 'vd-sec' }, h('h3', null, 'Groups'), h('span', null, '12 teams each · seeds 1–4 start in Round 2')),
-        h('div', { class: 'ac-groups' }, grp('A'), grp('B')),
+          h('div', { class: 'vd-sec', style: 'margin-top:0' }, h('h3', null, 'Bracket'), h('span', null, '12 teams per group · seeds 1–4 start in Round 2')),
+          tabs, brWrap),
+        h('div', { class: 'ac-card' },
+          h('div', { class: 'vd-sec', style: 'margin-top:0' }, h('h3', null, 'Finals'), h('span', null, 'Group A winner vs Group B winner · group-final losers play for 3rd')),
+          h('div', { class: 'ac-fin' },
+            game('🏆 GRAND FINAL · 1st 10 000 / 2nd 6 000 GOLD', 'F', W['A-f'] || null, W['B-f'] || null, null, null, ' ac-final'),
+            game('🥉 3RD PLACE MATCH · 4 000 GOLD', 'T', third[0], third[1], null, null, ' ac-third'),
+            h('div', { class: 'ac-champ' }, h('small', null, 'CHAMPION · 10 000 GOLD'), champ ? nm(champ) : 'TBD'))),
         h('div', { class: 'vd-note' }, 'Gold prizes: 1st 10 000 · 2nd 6 000 · 3rd 4 000 (if the 20 000 Gold pool is reached). Schedule, seeding and exact rules come from the Accel League Discord; Mongolian teams link to their MSR pages.'));
     };
   })();
