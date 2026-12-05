@@ -4489,8 +4489,17 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         return h('a', { class: 'r', href: '#article/' + n.id }, h('span', { class: 'ic' }, n.img ? h('img', { src: n.img, alt: '' }) : 'MSR'), h('span', null, h('b', null, n.h), h('small', null, (n.g || 'MSR') + ' · ' + n.t)));
       }))
     );
+    // Featured team (VIP+ perk): one active VIP+ team per month, rotating.
+    var featured = (function () {
+      var plus = Object.keys(T).filter(function (c) { return window.msrVipPlus && window.msrVipPlus(c); }).sort();
+      if (!plus.length) return null;
+      var now = new Date(), c = plus[(now.getFullYear() * 12 + now.getMonth()) % plus.length], t = T[c];
+      return h('a', { class: 'msr-featured-team', href: teamHref(c) },
+        h('span', { class: 'ft-k' }, '\u2b50 FEATURED TEAM \u00b7 VIP+'), h('span', { class: 'ft-b' }, crest(c, 'md'), h('span', null, h('b', null, t.n), h('small', null, 'VIP+ clan of the month'))), h('span', { class: 'ft-go' }, 'View team \u2192'));
+    })();
     return h('div', { class: 'msr-post-feed' },
       msrTodayPanel(new Date()),
+      featured,
       nwFeed,
       h('article', { class: 'msr-about-post' },
         h('header', { class: 'msr-post-author' },
@@ -5230,7 +5239,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         h('thead', null, h('tr', null, h('th', { class: 'pos' }, '#'), h('th', null, 'Team'), h('th', { class: 'n' }, 'Points'), h('th', { class: 'n' }, 'Change'), h('th', { class: 'n' }, 'W–L'), h('th', { class: 'n' }, 'Win %'), h('th', { class: 'n' }, 'Last 5'))),
         h('tbody', null, RANK.map(function (r, i) {
           var mv = r[2] > 0 ? ['up', '▲ ' + r[2]] : r[2] < 0 ? ['dn', '▼ ' + Math.abs(r[2])] : ['eq', '—'];
-          return h('tr', { class: 'clk msr-podium-row-' + (i < 3 ? i + 1 : 0), onclick: go(teamHref(r[0])) },
+          return h('tr', { class: 'clk msr-podium-row-' + (i < 3 ? i + 1 : 0) + (window.msrVipPlus && window.msrVipPlus(r[0]) ? ' msr-vipplus-row' : ''), onclick: go(teamHref(r[0])) },
             h('td', { class: 'pos msr-medal-' + (i < 3 ? i + 1 : 0) }, i + 1),
             h('td', null, h('div', { class: 'tcell' }, crest(r[0], 'md'), h('div', null, h('a', { class: 'tl', href: teamHref(r[0]) }, tagEl(r[0]), h('b', null, T[r[0]].n)), (T[r[0]].vipExpiresAt && Date.parse(T[r[0]].vipExpiresAt) > Date.now()) ? h('span', { class: 'msr-ranking-vip-badge '+(msrVipPlus(r[0])?'msr-vip-plus':'msr-vip-standard'), title: 'VIP CLAN · Valid until '+new Date(T[r[0]].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(r[0])?'👑 VIP+':'👑 VIP') : null, h('span', { class: 's' }, T[r[0]].city)))),
             h('td', { class: 'n' }, h('span', { class: 'pts' }, fmt(r[1]))),
@@ -5595,7 +5604,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       { id: 'vip', n: 'VIP Clan', for: 'Баг', m: 15000, y: 150000, color: '#e7bf68', pop: true,
         f: ['300-аас дээш хязгааргүй ELO', 'Багийн нэрийн хажууд 👑 VIP', 'Профайлын banner + танилцуулга', 'Багийн өнгө (accent)', 'Discord-д VIP role'] },
       { id: 'vipplus', n: 'VIP+ Clan', for: 'Баг', m: 25000, y: 250000, color: '#c084fc',
-        f: ['VIP Clan-ийн бүх эрх', 'Хөдөлгөөнт back1 (видео)', 'Алтан / мөнгөн sticker', 'Ranking-д онцолсон мөр', 'Тоглолтын постерт тэргүүлэх байр'] }
+        f: ['VIP Clan-ийн бүх эрх', 'Алтан, гэрэлтсэн 👑 VIP+ тэмдэг', 'Хөдөлгөөнт back1 (видео)', 'Алтан / мөнгөн sticker', 'Ranking-д алтан онцолсон мөр', 'Тоглолтын постерт алтан хүрээ', 'Нүүр хуудсанд «Featured team»', 'Discord-д VIP+ role'] }
     ],
     host: { base: 50000, perTeam: 5000, stream: 50000, caster: 30000 },
     ads: [
@@ -5617,6 +5626,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       + '.pr-ads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.pr-ad{padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#151a21}.pr-ad b{display:block;font-size:14px}.pr-ad .p{font-size:20px;font-weight:900;color:#e7bf68;margin:8px 0 4px}.pr-ad .p span{font-size:12px;color:#8b97a7}.pr-ad p{margin:0;color:#8b97a7;font-size:12.5px}'
       + '.pr-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pr-how div{padding:14px;border-radius:14px;background:#151a21;border:1px solid rgba(255,255,255,.08);font-size:13px;color:#aab6c5}.pr-how b{display:block;color:#e7edf5;margin-bottom:4px}'
       + '@media(max-width:820px){.pr-grid,.pr-host,.pr-how{grid-template-columns:1fr}.pr-ads{grid-template-columns:1fr 1fr}.pr-hero h1{font-size:27px}}';
+    pcss.textContent += 'tr.msr-vipplus-row td{background:linear-gradient(90deg,rgba(233,172,56,.13),rgba(233,172,56,.02) 70%)!important}tr.msr-vipplus-row td:first-child{box-shadow:inset 3px 0 0 #e9ac38}.ap-rk:has(.msr-vip-plus){background:linear-gradient(90deg,rgba(233,172,56,.16),rgba(233,172,56,.02) 75%)!important;box-shadow:inset 3px 0 0 #e9ac38}'
+      + '.msr-featured-team{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border:1px solid rgba(233,172,56,.5);border-radius:16px;background:linear-gradient(120deg,rgba(105,69,20,.55),rgba(20,18,14,.9));text-decoration:none;color:inherit;box-shadow:0 0 18px rgba(233,172,56,.12)}.msr-featured-team .ft-k{width:100%;color:#ffda70;font-size:11px;font-weight:900;letter-spacing:.12em}.msr-featured-team .ft-b{display:flex;align-items:center;gap:12px}.msr-featured-team b{display:block;font-size:18px}.msr-featured-team small{color:#c9b07a}.msr-featured-team .ft-go{color:#ffda70;font-weight:800;font-size:13px}';
     document.head.appendChild(pcss);
   }
   V.vip = function () {
@@ -7397,10 +7408,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           h('span', { class: 'pt' }, fmt(r.tp.pts), h('small', null, r.tp.cap ? '/ ' + r.tp.cap : 'VIP')));
       }));
   };
+  // VIP+ (admin Dec 6): a separate paid tier. Team codes in window.MSR_VIP_PLUS are VIP+; a VIP longer than 6 months also stays VIP+ (legacy rule).
+  window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || [];
   function msrVipPlus(code){
     var t=T[code]||{},end=Date.parse(t.vipExpiresAt),start=Date.parse(t.vipStartedAt);
-    return Number.isFinite(end)&&end-(Number.isFinite(start)?start:Date.now())>180*86400000;
+    if(!(Number.isFinite(end)&&end>Date.now()))return false;
+    if(window.MSR_VIP_PLUS.map(function(c){return String(c).toUpperCase();}).indexOf(String(code).toUpperCase())>=0)return true;
+    return end-(Number.isFinite(start)?start:Date.now())>180*86400000;
   }
+  window.msrVipPlus = msrVipPlus;
   V.team = function (code) {
     code = String(code || '').toUpperCase();
     // Confirmed Discord duplicates resolve to the existing team profile.
