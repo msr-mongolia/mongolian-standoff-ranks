@@ -1,4 +1,5 @@
-[{"team_a":"6vmp6","team_b":"rvurz","time_label":"22:00","picks":[{"map": "Breeze", "team": ""}, {"map": "Rust", "team": ""}],"decider":"Dune","bans":[],"source_timestamp":"2026-12-04T08:54:10.65+00:00"}, 
+[{"team_a":"7z1","team_b":"2990 purple","time_label":"21:00","picks":[{"map": "Breeze", "team": "7z1"}, {"map": "Hanami", "team": "2990 purple"}],"decider":"Rust","bans":[],"source_timestamp":"2026-12-05T02:43:55.615+00:00"}, 
+ {"team_a":"6vmp6","team_b":"rvurz","time_label":"22:00","picks":[{"map": "Breeze", "team": ""}, {"map": "Rust", "team": ""}],"decider":"Dune","bans":[],"source_timestamp":"2026-12-04T08:54:10.65+00:00"}, 
  {"team_a":"2990 Purple","team_b":"SNT","time_label":"21:30","picks":[{"map": "Dune", "team": "2990 Purple"}, {"map": "Breeze", "team": "SNT"}],"decider":"Sandstone","bans":[],"source_timestamp":"2026-12-04T04:00:13.547+00:00"}, 
  {"team_a":"EknZ","team_b":"NNRDS","time_label":"21:00","picks":[{"map": "Province", "team": "eknz"}, {"map": "Rust", "team": "nnrds"}],"decider":"Dune","bans":[],"source_timestamp":"2026-12-04T02:53:14.783+00:00"}, 
  {"team_a":"R9","team_b":"Revolution","time_label":"21:00","picks":[{"map": "Breeze", "team": "Revolution"}, {"map": "Rust", "team": "R6"}],"decider":"Hanami","bans":[],"source_timestamp":"2026-12-03T18:58:04.535+00:00"}, 
@@ -96,5 +97,4 @@
  {"team_a":"CioR","team_b":"TLnrs","time_label":null,"picks":[{"map": "Rust", "team": "tlnrs"}, {"map": "Dune", "team": "cior"}],"decider":"Breeze","bans":[],"source_timestamp":"2026-11-08T09:08:56.958+00:00"}, 
  {"team_a":"R4GE7","team_b":"Okz","time_label":null,"picks":[{"map": "Sandstone", "team": "R4GE7"}, {"map": "Breeze", "team": "Okz"}],"decider":"Dune","bans":[],"source_timestamp":"2026-11-08T07:24:15.063+00:00"}, 
  {"team_a":"OMEN","team_b":"6LC PURPLE","time_label":null,"picks":[{"map": "Rust", "team": "OMEN"}, {"map": "Province", "team": "6LC PURPLE"}],"decider":"Hanami","bans":[],"source_timestamp":"2026-11-08T07:24:14.446+00:00"}, 
- {"team_a":"Omv","team_b":"ACCA","time_label":null,"picks":[{"map": "Breeze", "team": "TBD 1st"}, {"map": "Dune", "team": "TBD 2nd"}],"decider":"Province","bans":[],"source_timestamp":"2026-11-08T06:23:09.743+00:00"}, 
- {"team_a":"2990 purple","team_b":"EKS","time_label":null,"picks":[{"map": "Rust", "team": "EKS 1st"}, {"map": "Dune", "team": "2990 Purple 2nd"}],"decider":"Hanami","bans":[],"source_timestamp":"2026-11-08T05:47:38.466+00:00"}]
+ {"team_a":"Omv","team_b":"ACCA","time_label":null,"picks":[{"map": "Breeze", "team": "TBD 1st"}, {"map": "Dune", "team": "TBD 2nd"}],"decider":"Province","bans":[],"source_timestamp":"2026-11-08T06:23:09.743+00:00"}]
