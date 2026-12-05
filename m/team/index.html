@@ -25,7 +25,7 @@ main{max-width:980px;margin:0 auto;padding:14px}
 .st .u{color:var(--up)}.st .d{color:var(--down)}
 h2{font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:20px 0 8px}
 .list{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.m{display:grid;grid-template-columns:46px 32px 1fr auto auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
+.m{display:grid;grid-template-columns:46px 32px 1fr auto 44px;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
 .m:first-child{border-top:0}
 .res{font-weight:800;font-size:12px;text-align:center;border-radius:5px;padding:3px 0}.res.w{background:rgba(63,185,80,.15);color:var(--up)}.res.l{background:rgba(248,81,73,.15);color:var(--down)}.res.n{color:var(--mut)}
 .m img{width:32px;height:32px;border-radius:7px;object-fit:cover;background:#2a2e36}
@@ -39,7 +39,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 14px 40px;color:var(--mut);fon
 @media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.hero img{width:64px;height:64px}.hero h1{font-size:20px}}
 </style></head><body>
 <header><div class="top"><a class="logo" href="/">MSR<b>.</b></a>
-<nav><a href="/m/">Matches</a><a href="/m/ranking/" class="on">Ranking</a><a href="/#news">News</a><a href="/#events">Events</a><a href="/#players">Players</a></nav></div></header>
+<nav><a href="/m/">Matches</a><a href="/m/results/">Results</a><a href="/m/ranking/" class="on">Ranking</a><a href="/#news">News</a><a href="/#events">Events</a><a href="/#players">Players</a></nav></div></header>
 <main id="main"><div class="empty">Loading…</div></main>
 <footer><a id="full" href="/#ranking" style="color:#e8eaed">Full team page with players →</a></footer>
 <script>
@@ -64,17 +64,26 @@ fetch('/data/site.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw r.st
   hx.appendChild(el('div','tag',(t.tag||'')+(t.pos?' · #'+t.pos+' in MSR ranking':'')));h.appendChild(hx);M.appendChild(h);
   var s=el('div','stats');function st(v,l,c){var b=el('div','st'),x=el('b',c||'',String(v));b.appendChild(x);b.appendChild(el('small','',l));s.appendChild(b);}
   st(t.points,'Points');st(t.change>0?'+'+t.change:String(t.change),'Last change',t.change>0?'u':t.change<0?'d':'');
-  st(t.w+'–'+t.l,'Maps W–L');st((t.w+t.l)?Math.round(100*t.w/(t.w+t.l))+'%':'–','Win rate');M.appendChild(s);
+  st(t.w+'–'+t.l,'W–L');st((t.w+t.l)?Math.round(100*t.w/(t.w+t.l))+'%':'–','Win rate');M.appendChild(s);
   var up=el('div','list');var uh=el('h2','','Upcoming');uh.hidden=true;up.hidden=true;M.appendChild(uh);M.appendChild(up);
   M.appendChild(el('h2','','Recent results'));
-  var hist=((d.elo||{})[t.code]||[]).filter(function(x){return x&&x.opp;}).reverse(),L=el('div','list');
-  hist.forEach(function(x){var r=el('div','m'),o=opp(x.opp);
-    r.appendChild(el('div','res '+(x.won===true?'w':x.won===false?'l':'n'),x.won===true?'WIN':x.won===false?'LOSS':'—'));
-    r.appendChild(img(o&&o.logo));
-    var on=el(o?'a':'span','on',o?o.name:x.opp);if(o)on.href='/m/team/?c='+encodeURIComponent(o.code);r.appendChild(on);
-    r.appendChild(el('span','sc',x.sc||''));
-    r.appendChild(el('span','ch '+(x.ch>0?'u':x.ch<0?'d':''),x.ch>0?'+'+x.ch:String(x.ch||0)));L.appendChild(r);});
-  if(!hist.length)L.appendChild(el('div','empty','No results yet.'));M.appendChild(L);
+  var L=el('div','list');M.appendChild(L);
+  // Full results with links to the match page; the ELO history is the fallback.
+  fetch('/data/results.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).catch(function(){return [];}).then(function(R){
+    var mine=(R||[]).filter(function(m){return m.a===t.code||m.b===t.code;});
+    if(mine.length){mine.slice(0,40).forEach(function(m){var me=m.a===t.code,ms=me?m.as:m.bs,os=me?m.bs:m.as,oc=me?m.b:m.a,o=(d.teams||[]).find(function(x){return x.code===oc;})||{name:oc};
+        var r=el('a','m');r.href='/m/match/?id='+encodeURIComponent(m.id);
+        r.appendChild(el('div','res '+(ms>os?'w':'l'),ms>os?'WIN':'LOSS'));r.appendChild(img(o.logo));r.appendChild(el('span','on',o.name));
+        r.appendChild(el('span','sc',ms+'-'+os));r.appendChild(el('span','ch',m.ev));L.appendChild(r);});return;}
+    var hist=((d.elo||{})[t.code]||[]).filter(function(x){return x&&x.opp;}).reverse();
+    hist.forEach(function(x){var r=el('div','m'),o=opp(x.opp);
+      r.appendChild(el('div','res '+(x.won===true?'w':x.won===false?'l':'n'),x.won===true?'WIN':x.won===false?'LOSS':'—'));
+      r.appendChild(img(o&&o.logo));
+      var on=el(o?'a':'span','on',o?o.name:x.opp);if(o)on.href='/m/team/?c='+encodeURIComponent(o.code);r.appendChild(on);
+      r.appendChild(el('span','sc',x.sc||''));
+      r.appendChild(el('span','ch '+(x.ch>0?'u':x.ch<0?'d':''),x.ch>0?'+'+x.ch:String(x.ch||0)));L.appendChild(r);});
+    if(!hist.length)L.appendChild(el('div','empty','No results yet.'));
+  });
   // Upcoming vetoes from Discord (last 3 days) that name this team.
   var since=new Date(Date.now()-3*864e5).toISOString(),keys=[n(t.name),n(t.tag)];
   fetch(URL+'msr_discord_rel_matches?select=team_a,team_b,time_label,picks,decider,source_timestamp&source_timestamp=gte.'+since+'&order=source_timestamp.desc',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})

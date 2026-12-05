@@ -9046,22 +9046,22 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Optional fixed pairings per round from the organiser: window.MSR_SPS_SWISS_PAIRS = { 2: [['A1','C2'], ...] } (seed keys like A1 = group A winner).
     window.MSR_SPS_SWISS = window.MSR_SPS_SWISS || [];
     // Swiss Round 1 (Dec 4) forfeit, admin confirmed: 2990 White auto loss vs X5IVEL. (MNKT Black vs FOCUS is played, not a forfeit.)
-    window.MSR_SPS_SWISS.push({ a: 'X5L', b: '2990 white', as: 2, bs: 0, auto: true, date: 1204 });
+    window.MSR_SPS_SWISS.push({ ga: 'A', gb: 'B', a: 'X5L', b: '2990 white', as: 2, bs: 0, auto: true, swissRound: 1, date: 1204, sourceMessageId: '1578443321695805712' });
     // sps-results (Dec 4, msg 1578386876161724489): "0kz vs 7z1 — 0kz autowin".
-    window.MSR_SPS_SWISS.push({ a: 'Okz', b: 'Valhallaz', as: 2, bs: 0, auto: true, date: 1204 });
+    window.MSR_SPS_SWISS.push({ ga: 'F', gb: 'E', a: 'Okz', b: 'Valhallaz', as: 2, bs: 0, auto: true, swissRound: 1, date: 1204, sourceMessageId: '1578386876161724489' });
     // SPS Swiss Round 1: Discord result 1578443417237721289, both final scoreboards.
     window.MSR_SPS_SWISS.push({ga:'H',gb:'G',a:'R9',b:'5RV',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578443417237721289',maps:[
       {map:'Rust',aScore:13,bScore:11,a:[['Tengri',25,18,4],['Beny?',19,16,2],['Yeji',18,19,5],['SarNar',14,16,4],['seiran',13,17,3]],b:[['shastiR.',26,16,2],['CartiB',17,19,8],['YouDie',14,17,4],['Autoftz',13,19,3],['SMASH',15,18,2]]},
       {map:'Breeze',aScore:13,bScore:9,a:[['Beny?',20,15,9],['kasuee',23,15,2],['Tengri',18,18,1],['Yeji',15,15,3],['seiran',6,16,7]],b:[['YouDie',22,13,4],['CartiB',18,18,3],['SMASH',13,18,2],['Autoftz',13,18,3],['shastiR.',11,17,3]]}
     ]});
-    // Final map scores verified; do not invent player identities for unmatched scoreboard names.
-    window.MSR_SPS_SWISS.push({ga:'H',gb:'G',a:'Eknz',b:'Nmdrs',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578420740682809354',pendingKda:'NNRDS Tmk · Game ID verification',maps:[{map:'Province',aScore:13,bScore:7,a:[],b:[]},{map:'Rust',aScore:13,bScore:11,a:[],b:[]}]});
-    window.MSR_SPS_SWISS.push({ga:'C',gb:'D',a:'Mnkt black',b:'FocuS',as:2,bs:1,swissRound:1,date:1204,sourceMessageId:'1578419163968446475',pendingKda:'FOCUS 666 · Game ID verification',maps:[{map:'Breeze',aScore:6,bScore:13,a:[],b:[]},{map:'Province',aScore:13,bScore:7,a:[],b:[]},{map:'Sandstone',aScore:13,bScore:6,a:[],b:[]}]});
-    window.MSR_SPS_SWISS.push({ga:'D',gb:'C',a:'2990 Red',b:'8mna',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578408319738056795',pendingKda:'2990 D...X / 8MNA Usaywssup · Game ID verification',maps:[{map:'Rust',aScore:13,bScore:4,a:[],b:[]},{map:'Dune',aScore:13,bScore:0,a:[],b:[]}]});
+    // K/D/A entered from the scoreboards (Dec 5). Names exactly as shown in game.
+    window.MSR_SPS_SWISS.push({ga:'H',gb:'G',a:'Eknz',b:'Nmdrs',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578420740682809354',maps:[{map:'Province',aScore:13,bScore:7,a:[['keiji',18,12,5],['Tengerist',18,8,1],['Hypexl',18,11,1],['kaizen',14,11,2],['Aizen',11,12,6]],b:[['you',15,15,1],['Панда4к',14,15,2],['Vibes?',11,17,1],['Rhittaaninini66',10,18,3],['Tmk',3,19,1]]},{map:'Rust',aScore:13,bScore:11,a:[['Hypexl',27,16,6],['keiji',19,20,2],['kaizen',17,18,6],['Aizen',17,17,2],['Tengerist',16,14,6]],b:[['Rhittaaninini66',23,20,4],['Панда4к',19,20,3],['you',18,19,7],['Vibes?',17,18,5],['Tmk',5,24,0]]}]});
+    window.MSR_SPS_SWISS.push({ga:'C',gb:'D',a:'Mnkt black',b:'FocuS',as:2,bs:1,swissRound:1,date:1204,sourceMessageId:'1578419163968446475',maps:[{map:'Breeze',aScore:6,bScore:13,a:[['Nameo',16,16,2],['Zest',12,17,3],['Mitsuya',11,17,3],['West 西',11,16,2],['Coldshi666',9,17,2]],b:[['Lugia',21,13,6],['kz',20,12,3],['666',16,10,0],['Gems',15,11,5],['bliz',10,15,3]]},{map:'Province',aScore:13,bScore:7,a:[['Genius 帝',24,13,1],['Zest',16,13,3],['Mitsuya',15,12,2],['West 西',12,14,5],['Nameo',11,18,5]],b:[['kz',15,18,6],['1ngenu1ty',14,15,2],['Gems',14,14,2],['Lugia',14,16,4],['NeverMind',11,16,0]]},{map:'Sandstone',aScore:13,bScore:6,a:[['West 西',21,11,2],['Genius 帝',18,13,7],['Zest',16,10,5],['Nameo',13,11,2],['Mitsuya',9,14,3]],b:[['1ngenu1ty',17,15,3],['Adre-',16,15,2],['NeverMind',10,15,4],['Gems',9,16,3],['Lugia',5,18,2]]}]});
+    window.MSR_SPS_SWISS.push({ga:'D',gb:'C',a:'2990 Red',b:'8mna',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578408319738056795',maps:[{map:'Rust',aScore:13,bScore:4,a:[['ash.',19,10,7],['Acse.',16,8,4],['OxiMx.',16,9,1],['Keni',13,6,3],['D...X',9,12,6]],b:[['Usaywssup',10,14,2],['KovaakS.',9,14,0],['сатаник',9,16,1],['Solus',8,14,5],['Ascension',7,15,1]]},{map:'Dune',aScore:13,bScore:0,a:[['D...X',15,8,3],['ash.',14,8,1],['Acse.',13,2,4],['Keni',12,3,2],['OxiMx.',11,9,1]],b:[['Solus',8,13,1],['Usaywssup',6,13,1],['Ascension',5,13,1],['KovaakS.',4,13,1],['сатаник',1,13,1]]}]});
     // Dune was awarded to SNT (Map 1 auto); Breeze was played and won 13:4. No fictitious Dune scoreboard.
     window.MSR_SPS_SWISS.push({ga:'F',gb:'E',a:'SNT',b:'2990 Purple',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578425239967113286',autoMaps:{a:1,b:0},maps:[{map:'Breeze',aScore:13,bScore:4,a:[['Ovalen',19,6,4],['NapO',17,9,3],['hatsugami',18,10,3],['NanTing',13,12,7],['qiu',8,11,3]],b:[['fOrest',14,14,2],['B.T',7,15,3],['ANNIHILATION',10,17,1],['Jennie666',8,17,3],['rain.',5,16,2]]}]});
-    // Series 2:0 reported in the result channel; Rust is final, Breeze final scoreboard is pending (SS is 12:3 while defusing).
-    window.MSR_SPS_SWISS.push({ga:'A',gb:'B',a:'Rvurz white',b:'6MVP6 legacy',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578435706093838497',pendingMap:'Breeze',maps:[{map:'Rust',aScore:13,bScore:10,a:[['Temka',20,13,4],['_S_',22,14,2],['IL',19,17,5],['N1X',14,17,4],['Ares',13,18,5]],b:[['Moba',22,20,5],['Zenith',17,18,1],['Enkune',16,16,4],['Genius',16,18,10],['silva',5,18,2]]}]});
+    // Series 2:0. Breeze K/D/A is from the 12:3 screenshot taken while the last round was being defused (final 13:3).
+    window.MSR_SPS_SWISS.push({ga:'A',gb:'B',a:'Rvurz white',b:'6MVP6 legacy',as:2,bs:0,swissRound:1,date:1204,sourceMessageId:'1578435706093838497',maps:[{map:'Rust',aScore:13,bScore:10,a:[['Temka',20,13,4],['_S_',22,14,2],['IL',19,17,5],['N1X',14,17,4],['Ares',13,18,5]],b:[['Moba',22,20,5],['Zenith',17,18,1],['Enkune',16,16,4],['Genius',16,18,10],['silva',5,18,2]]},{map:'Breeze',aScore:13,bScore:3,a:[['_S_',16,10,2],['IL',16,8,3],['Temka',15,9,4],['N1X',13,13,2],['Ares',8,11,2]],b:[['Genius',13,14,2],['Moba',11,14,5],['Zenith',10,15,2],['Ashley',9,14,2],['silva',6,13,2]]}]});
     window.MSR_SPS_SWISS_PAIRS = window.MSR_SPS_SWISS_PAIRS || {};
     var SW_R1 = [['A1', 'B2'], ['C1', 'D2'], ['E1', 'F2'], ['G1', 'H2'], ['B1', 'A2'], ['D1', 'C2'], ['F1', 'E2'], ['H1', 'G2']];
     function swissSeeds() {
@@ -10553,6 +10553,27 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       rank:RANK.filter(function(r){return T[r[0]];}).map(function(r,i){return {pos:i+1,code:r[0],name:T[r[0]].n,tag:T[r[0]].tag||'',logo:T[r[0]].img||'',points:Number(r[1])||0,change:Number(r[2])||0,w:r[3]||0,l:r[4]||0,form:String(r[5]||''),tp:tp(r[0]),vip:!!(window.msrVipTagActive&&window.msrVipTagActive(r[0]))};}),
       elo:window.MSR_ELO_META||{},
       teams:Object.keys(T).map(function(c){return {code:c,name:T[c].n,tag:T[c].tag||'',logo:T[c].img||''};})};
+  };
+  // Results snapshot for the light pages (/m/results, /m/match): every recorded series (SPS, VOID, MSL) with map scores and K/D/A.
+  window.msrExportResults=function(){
+    var MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12},out=[];
+    var code=function(x){x=String(x||'');if(T[x])return x;var u=x.toUpperCase();if(T[u])return u;var c=window.msrTagToCode?window.msrTagToCode(x):null;return c&&T[c]?c:null;};
+    var mp=function(m){return {map:m.map,as:m.aScore,bs:m.bScore,a:(m.a||[]).map(function(p){return p.slice(0,4);}),b:(m.b||[]).map(function(p){return p.slice(0,4);})};};
+    (window.msrVoidAll?window.msrVoidAll():[]).forEach(function(r,i){
+      var a=code(r.a),b=code(r.b);if(!a||!b||r.as===r.bs)return;
+      out.push({ev:r.sps?'SPS':'VOID',stage:r.sps?(r.spsLabel||'SPS'):(r.playoff?('Playoff · '+String(r.playoff).toUpperCase()):('Round '+(r.round||''))),date:Number(r.date)||0,a:a,b:b,as:r.as,bs:r.bs,auto:!!r.auto,maps:(r.maps||[]).map(mp),k:(r.sps?'s':'v')+(r.date||0)+'-'+a+'-'+b});
+    });
+    (window.MSR_SCREENSHOT_MATCHES||[]).forEach(function(e){
+      var a=code(e.a),b=code(e.b);if(!a||!b||a===b)return;
+      var aw=(e.auto&&e.auto.a)||0,bw=(e.auto&&e.auto.b)||0;(e.maps||[]).forEach(function(m){if(m.aScore>m.bScore)aw++;else if(m.bScore>m.aScore)bw++;});
+      if(aw===bw)return;
+      var dm=/([A-Z]{3})\w*\s+0?(\d+)/i.exec(e.date||''),date=dm&&MON[dm[1].toUpperCase()]?MON[dm[1].toUpperCase()]*100+(+dm[2]):0;
+      var stage=e.stage4?('Playoff · '+String(e.round||'').toUpperCase()):e.stage3?('Swiss · Round '+(e.round||'')):(e.group?('Group '+e.group):'Group stage');
+      out.push({ev:'MSL',stage:stage,date:date,a:a,b:b,as:aw,bs:bw,auto:!!(e.auto&&((e.auto.a||0)+(e.auto.b||0))),maps:(e.maps||[]).map(mp),k:'m'+date+'-'+a+'-'+b});
+    });
+    var seen={};out=out.filter(function(r){var k=r.k;if(seen[k]){var n=2;while(seen[k+'-'+n])n++;k=k+'-'+n;}seen[k]=1;r.id=k.toLowerCase().replace(/[^a-z0-9-]/g,'');delete r.k;return true;});
+    out.sort(function(x,y){return y.date-x.date;});
+    return out;
   };
   /* Team logos live in Supabase storage; when they cannot be loaded show a coloured tag badge instead of an empty grey square. */
   /* Same-origin 192px WebP copies of the team logos (built by .github/workflows/logo-thumbs.yml): fast, cached, no Supabase egress. */
