@@ -3151,7 +3151,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; } }); // admin Dec 5: ANVEX is the next upcoming event
   // Accel League Major S2: international (Asia) Standoff 2 tournament with Mongolian teams. Admin Dec 6: add it; registered teams go in MSR_ACCEL_TEAMS (team codes).
   window.MSR_ACCEL_TEAMS = window.MSR_ACCEL_TEAMS || [];
-  EVENTS.splice(EVENTS.findIndex(function (e) { return e.n === 'Anvex'; }) + 1, 0, { id: 'accel', n: 'Accel League Major S2', st: 'soon', dt: 'Coming soon', loc: 'Online · Asia', teams: window.MSR_ACCEL_TEAMS.length || 'TBA', prize: '20 000 Gold', dist: ['🥇 10 000 Gold', '🥈 6 000 Gold', '🥉 4 000 Gold'], notes: ['💰 Prize pool paid in Standoff 2 Gold'], tier: 'A', intl: true, img: 'assets/accel_logo.png?v=1', discord: 'https://discord.gg/R7nuKx8d' }); // official Accel League Discord (admin Dec 6)
+  EVENTS.splice(EVENTS.findIndex(function (e) { return e.n === 'Anvex'; }) + 1, 0, { id: 'accel', n: 'Accel League Major S2', st: 'soon', dt: 'Coming soon', loc: 'Online · Asia', teams: 24, prize: '20 000 Gold', dist: ['🥇 10 000 Gold', '🥈 6 000 Gold', '🥉 4 000 Gold'], notes: ['👑 King of the Hill', '💰 Paid in Standoff 2 Gold'], tier: 'A', intl: true, img: 'assets/accel_logo.png?v=1', discord: 'https://discord.gg/R7nuKx8d' }); // official Accel League Discord (admin Dec 6)
   // VOID Tournament participants (team codes). Add more codes here to show the VOID chip in the ranking.
   window.MSR_VOID_TEAMS = window.MSR_VOID_TEAMS || ["DS_A4CCD6C33286B304E839A0BC","DS_5CDAAF806D7D39AC2C809ED3","DS_A24136D1A99B5E5DFAE15E9F","DS_4561C74A8EF7ED8EBA1EEC28","SIXL","DS_A0B0110FC187C08BE7637475","DS_7C03F1F6DA5F993B4CC9BB28","DS_BED22EFE5176D46A905806CD","DS_D1764CAF48B74A2D0B7B3E59","DS_4559C7E779F302E917B1A414","DS_779FBD131741477AF32F9268","DS_A92955A6312CC42137C3C7EA","DS_9FEDE81820B36BB7889B86BA","DS_BD02236437B5FF2BB5839658","DS_5E67C1B8721D736CA5B5A960","KGTSS"]; // imp4ct, Zx_WB Black, Zx_WB White, Six Lence, MNKT red, Celestex, United elites, Rvurz, Chingis Warriors
   // VOID Round 1 draw (confirmed by the organiser, Nov 13): imp4ct–Zx_WB Black, Zx_WB White–Rain tzy, Six Lence–MNKT red, Celestex–United elites,
@@ -8658,6 +8658,47 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         pageHead('VOID Tournament', 'Swiss → Single Elimination Playoffs · 16 teams · ' + (ev.dt || 'TBA'), dc),
         h('div', { class: 'vd-facts' }, ev.tier ? h('span', { class: 'ap-tier t-' + ev.tier }, '★ ' + ev.tier + ' TIER') : null, h('span', { class: 'ap-chip' }, 'Prize pool ' + (ev.prize || 'TBA')), (ev.notes || []).map(function (x) { return h('span', { class: 'ap-chip' }, x); }), h('span', { class: 'ap-chip' }, '16 teams')),
         stageStrip, stage1, stage2);
+    };
+  })();
+
+  /* Accel League Major S2 page (admin Dec 6): 24 teams, King of the Hill format, prize in Standoff 2 Gold.
+     Registered teams: window.MSR_ACCEL_TEAMS (MSR team codes, or plain names for foreign teams). The current king: window.MSR_ACCEL_KING. */
+  (function () {
+    var baseAccel = V.event;
+    if (!document.getElementById('msr-accel-css')) {
+      var css = document.createElement('style'); css.id = 'msr-accel-css';
+      css.textContent = '.ac-hill{margin:14px 0 6px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:radial-gradient(120% 90% at 50% 0,rgba(46,204,113,.14),rgba(255,255,255,.02) 60%)}.ac-crown{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto 14px;max-width:260px;padding:14px;border:1px solid rgba(46,204,113,.5);border-radius:12px;background:rgba(46,204,113,.08);text-align:center}.ac-crown .k{font-size:28px;line-height:1}.ac-crown b{font-size:15px}.ac-crown small{color:var(--dim);font-weight:700;letter-spacing:.08em;font-size:11px}.ac-flow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 16px;color:var(--dim);font-size:12.5px;font-weight:700}.ac-flow span{padding:6px 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.03);color:inherit}.ac-q{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ac-q .vd-t{padding:8px 10px;font-size:13px}.ac-q .vd-t em{font-style:normal;color:var(--dim);font-size:11px;min-width:20px}.ac-rules{margin:10px 0 0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.6}';
+      document.head.appendChild(css);
+    }
+    V.event = function (arg) {
+      if (arg !== 'accel') return baseAccel.apply(this, arguments);
+      var ev = EVENTS.filter(function (e) { return e.id === 'accel'; })[0] || {};
+      var N = 24, list = (window.MSR_ACCEL_TEAMS || []).slice(0, N), king = window.MSR_ACCEL_KING || null;
+      var label = function (c) { return T[c] ? T[c].n : String(c); };
+      var slot = function (c, i) {
+        if (!c) return h('div', { class: 'vd-t empty' }, h('em', null, '#' + (i + 1)), 'TBD');
+        return h(T[c] ? 'a' : 'div', { class: 'vd-t', href: T[c] ? teamHref(c) : null }, h('em', null, '#' + (i + 1)), T[c] ? crest(c, 'sm') : null, h('b', null, label(c)));
+      };
+      var slots = []; for (var i = 0; i < N; i++) slots.push(slot(list[i], i));
+      var dc = ev.discord ? h('a', { class: 'ap-dc', href: ev.discord, target: '_blank', rel: 'noopener noreferrer' }, 'Discord') : null;
+      return h('div', null,
+        h('a', { class: 'back', href: '#events', svg: ICON.back + '<span>All events</span>' }),
+        pageHead('Accel League Major S2', 'King of the Hill · ' + N + ' teams · Online · Asia · ' + (ev.dt || 'TBA'), dc),
+        h('div', { class: 'vd-facts' }, ev.tier ? h('span', { class: 'ap-tier t-' + ev.tier }, '★ ' + ev.tier + ' TIER') : null,
+          h('span', { class: 'ap-chip' }, 'Prize pool ' + (ev.prize || 'TBA')), (ev.dist || []).map(function (x) { return h('span', { class: 'ap-chip' }, x); }),
+          h('span', { class: 'ap-chip' }, N + ' teams'), h('span', { class: 'ap-chip' }, '💰 Paid in Standoff 2 Gold')),
+        h('div', { class: 'vd-sec' }, h('h3', null, 'Format · King of the Hill'), h('span', null, 'Winner stays on the hill · next challenger steps up')),
+        h('div', { class: 'ac-hill' },
+          h('div', { class: 'ac-crown' }, h('span', { class: 'k' }, '👑'), h('small', null, 'KING OF THE HILL'), king && T[king] ? crest(king, 'md') : null, h('b', null, king ? label(king) : 'TBD')),
+          h('div', { class: 'ac-flow' }, h('span', null, 'Challenger'), '→', h('span', null, 'vs King'), '→', h('span', null, 'Winner = new King'), '→', h('span', null, 'Next challenger')),
+          h('ul', { class: 'ac-rules' },
+            h('li', null, N + ' registered teams line up as challengers.'),
+            h('li', null, 'The team on the hill plays the next challenger; the winner holds the hill, the loser steps down.'),
+            h('li', null, 'Final standings decide the Gold prizes: 1st 10 000 · 2nd 6 000 · 3rd 4 000 (if the 20 000 Gold pool is reached).'),
+            h('li', null, 'Exact match rules, schedule and seeding come from the Accel League Discord.'))),
+        h('div', { class: 'vd-sec' }, h('h3', null, 'Teams'), h('span', null, list.length + ' / ' + N + ' registered')),
+        h('div', { class: 'ac-q' }, slots),
+        h('div', { class: 'vd-note' }, 'Accel League is an Asia-based international Standoff 2 tournament. Mongolian teams link to their MSR pages; results appear here once they are confirmed.'));
     };
   })();
 
