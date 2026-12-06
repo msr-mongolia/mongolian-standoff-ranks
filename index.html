@@ -5410,6 +5410,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     {"date":"2026-12-06","time":"21:00","a":"FocuS","b":"5RV","bo":3,"ev":"SPS","info":"Swiss Stage · R2","stream":""},
     {"date":"2026-12-06","time":"22:00","a":"SNT","b":"Eknz","bo":3,"ev":"SPS","info":"Swiss Stage · R2","stream":""}
   ];
+  window.MSR_LIVE_SCHEDULE = MSR_LIVE_SCHEDULE; /* the loader at the end merges server-side fixtures (msr_live_schedule) into this array */
   var msrNk = function (v) { return __msrNk(v || ''); };
   function msrLiveTeam(name) {
     var k = msrNk(name), code = null;
@@ -10936,6 +10937,23 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           }
         }
       }catch(_liveError){}
+      /* Fixtures published by the server (edge function msr-fixtures-ai reads the sps-veto channel, table msr_live_schedule).
+         They need no commit: a pair already listed on the same day in the hard-coded schedules wins. */
+      try{
+        var fixResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=a,b,match_date,match_time,maps,info&tournament=eq.sps&order=match_date.asc,match_time.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
+        if(fixResponse.ok){
+          var fixRows=await fixResponse.json();
+          if(Array.isArray(fixRows)&&fixRows.length){
+            var fk=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');},fpair=function(x,y){return [fk(x),fk(y)].sort().join('|');};
+            window.MSR_SPS_SCHEDULE=window.MSR_SPS_SCHEDULE||[];window.MSR_LIVE_SCHEDULE=window.MSR_LIVE_SCHEDULE||[];
+            fixRows.forEach(function(r){
+              var mmdd=Number(String(r.match_date).slice(5,7))*100+Number(String(r.match_date).slice(8,10)),pr=fpair(r.a,r.b);
+              if(!window.MSR_SPS_SCHEDULE.some(function(x){return x.date===mmdd&&fpair(x.a,x.b)===pr;}))window.MSR_SPS_SCHEDULE.push({a:r.a,b:r.b,date:mmdd,time:r.match_time,maps:r.maps||[]});
+              if(!window.MSR_LIVE_SCHEDULE.some(function(x){return x.date===r.match_date&&fpair(x.a,x.b)===pr;}))window.MSR_LIVE_SCHEDULE.push({date:r.match_date,time:r.match_time,a:r.a,b:r.b,bo:3,ev:'SPS',info:r.info||'Swiss Stage',stream:''});
+            });
+          }
+        }
+      }catch(_fixError){}
       /* Live SPS Swiss scores straight from the Discord sps-results channel (view msr_sps_result_feed: text only, no bot posts).
          A post counts only when it names BOTH teams of a still-open game of the current Swiss round and gives a clear series
          score ("2:1", "2 : 0") or a whole-match auto win. Verified entries in MSR_SPS_SWISS (with maps / K/D/A) always win. */
