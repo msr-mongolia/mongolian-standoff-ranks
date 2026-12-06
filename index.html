@@ -8468,6 +8468,30 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         if(open)panel.appendChild(h('div',{class:'msr-rel-group-panel'},h('div',{class:'msr-rel-match-list'},rows.map(msrRelMatchCard))));
         box.appendChild(panel);vpShown=true;
       })();
+      /* SPS Swiss Round 2+: a game shows on the day MSR_SPS_SCHEDULE gives it (fixtures come from the sps-veto channel). */
+      (function () {
+        if (YEAR !== 2026 || APM.sel < 1205 || typeof window.msrSpsSwiss !== 'function') return;
+        var nk = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        var sw = window.msrSpsSwiss(), panels = [];
+        sw.rounds.forEach(function (round) {
+          if (round.n < 2) return;
+          var rows = round.games.map(function (g) {
+            var A = g.a.sl, B = g.b.sl; if (!A || !B) return null;
+            var sc = (window.MSR_SPS_SCHEDULE || []).find(function (x) { return x.date === APM.sel && ((nk(x.a) === nk(A.label) && nk(x.b) === nk(B.label)) || (nk(x.a) === nk(B.label) && nk(x.b) === nk(A.label))); });
+            if (!sc) return null;
+            var ka = A.code, kb = B.code;
+            if (APM.fav && !(ka && isFav(ka)) && !(kb && isFav(kb))) return null;
+            return { team_a: ka ? T[ka].n : A.label, team_b: kb ? T[kb].n : B.label, _keys: [ka, kb], _bo: 'Bo3', time_label: sc.time || '', _res: g.res || null,
+              _href: ka && kb ? '#voidmatch/' + ka + '/' + kb + '/' + APM.sel + '/' + encodeURIComponent('SPS Swiss Round ' + round.n) : null };
+          }).filter(Boolean);
+          if (!rows.length) return;
+          rows.sort(function (a, b) { return String(a.time_label).localeCompare(String(b.time_label)); });
+          var k2 = 'spsSwissOpen' + round.n, open = APM[k2] !== false, panel = h('section', { class: 'ap-card msr-rel-tournament msr-void-day' });
+          panel.appendChild(h('button', { type: 'button', class: 'ap-gh', 'aria-expanded': String(open), onclick: function () { APM[k2] = !open; draw(); } }, evLogo('SPS'), h('b', null, 'SPS · Swiss · Round ' + round.n), h('span', { class: 'ct' }, rows.length + (rows.length === 1 ? ' match' : ' matches')), h('i', { class: 'chv', svg: APIC.chev })));
+          if (open) panel.appendChild(h('div', { class: 'msr-rel-group-panel' }, h('div', { class: 'msr-rel-match-list' }, rows.map(msrRelMatchCard))));
+          box.appendChild(panel); vpShown = true;
+        });
+      })();
       var list = ALLM.filter(function (m) { return (m.state !== 'done' || m.s3fix) && !m.s2fix && m.date === APM.sel && (!APM.fav || isFav(m.a) || isFav(m.b)); }).sort(function (a, b) { return String(a.when || '').localeCompare(String(b.when || '')) || a.id - b.id; });
       var groups = [], seen = {};
       list.forEach(function (m) { if (!seen[m.ev]) { seen[m.ev] = []; groups.push([m.ev, seen[m.ev]]); } seen[m.ev].push(m); });
@@ -9161,7 +9185,13 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     { a: 'Eknz', b: 'R9', date: 1201, time: '22:00', maps:['Rust','Dune','Province'] },
     { a: 'Valhallaz', b: '2990 Purple', date: 1201, time: '20:30', maps:['Breeze','Rust','Province'] },
     { a: 'FocuS', b: '2990 Red', date: 1201, time: '20:30', maps:['Province','Dune','Sandstone'] },
-    { a: 'Okz', b: 'CV0', date: 1201, time: '21:00', maps:['Rust','Dune','Breeze'] }
+    { a: 'Okz', b: 'CV0', date: 1201, time: '21:00', maps:['Rust','Dune','Breeze'] },
+    // Swiss Round 2 (Dec 6), from the sps-veto channel.
+    { a: 'Okz', b: 'Mnkt black', date: 1206, time: '20:00', maps:['Rust','Sandstone','Hanami'] },
+    { a: '2990 Red', b: 'X5L', date: 1206, time: '20:00', maps:['Dune','Rust','Province'] },
+    { a: 'Valhallaz', b: '2990 Purple', date: 1206, time: '21:00', maps:['Breeze','Hanami','Rust'] },
+    { a: '5RV', b: 'FocuS', date: 1206, time: '21:00', maps:['Breeze','Province','Sandstone'] },
+    { a: 'Eknz', b: 'SNT', date: 1206, time: '22:00', maps:['Hanami','Dune','Sandstone'] }
   ];
   // Playoff results by bracket slot, e.g. { r16: [[2, 0], null, ...], qf: [], sf: [], final: [2, 1] }. Teams come from the group standings.
   window.MSR_SPS_PO = window.MSR_SPS_PO || { r16: [], qf: [], sf: [], final: null };
