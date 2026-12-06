@@ -9411,8 +9411,13 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var open = rd.games.filter(function (g) { return !g.res && g.a.sl && g.b.sl; }).map(function (g) { return { a: g.a.sl, b: g.b.sl, ka: g.a.key, kb: g.b.key }; });
         if (!open.length) break;
         var found = false;
+        // Each post is used once, and only posts from this round's days count: an older post (e.g. the Dec 1 group-stage 2:0 of the same two teams) must never fill a later Swiss game.
+        var usedPosts = {}, prevMax = 0, dayOf = function (r) { var d = new Date(Date.parse(r.source_timestamp) + 8 * 3600e3); return (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+        (window.MSR_SPS_SWISS || []).forEach(function (x) { if (x.sourceMessageId) usedPosts[String(x.sourceMessageId)] = 1; if ((x.swissRound || 1) === rd.n - 1 && +x.date > prevMax) prevMax = +x.date; });
+        var roundStart = rd.n === 1 ? 1204 : Math.max(1204, prevMax);
         rows.forEach(function (row) {
           if (!open.length) return;
+          if (usedPosts[String(row.message_id)] || !row.source_timestamp || dayOf(row) < roundStart) return;
           var m = msrAutoMatch(row, open, al); if (!m) return;
           var e = { ga: m.g.ka[0], gb: m.g.kb[0], a: m.g.a.label, b: m.g.b.label, as: m.as, bs: m.bs, auto: m.auto, swissRound: rd.n,
             date: m.date, sourceMessageId: String(row.message_id), fromDiscord: true, maps: [] };
