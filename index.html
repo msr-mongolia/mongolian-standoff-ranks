@@ -2985,8 +2985,8 @@ window.MSR_SPONSORS=window.MSR_SPONSORS||[
 .msr-mvpp-portrait{position:relative;isolation:isolate;display:grid;align-items:end;min-height:clamp(190px,48vw,405px);padding:12px 8px 9px;overflow:hidden;border:1px solid #516137;border-radius:9px;background:#10150d}
 .msr-mvpp-art{position:absolute;top:0;left:0;width:100%;aspect-ratio:1122/1402;transform:translateY(-6.6%);z-index:-2}
 .msr-mvpp-art>img{display:block;width:100%;height:auto}
-.msr-mvpp-jersey{position:absolute;left:35%;top:36%;width:clamp(21px,6.6%,55px);aspect-ratio:1;display:grid;place-items:center;padding:2px;background:#151716;outline:1px solid #dfe8d159;border-radius:18%;transform:translate(-50%,-50%) rotate(8deg);box-shadow:0 2px 9px #000b}
-.msr-mvpp-jersey .crest{width:100%;height:auto;aspect-ratio:1;border-radius:14%;box-shadow:none}
+.msr-mvpp-fabric{position:absolute;inset:0;background:var(--msr-jersey,#6a7265);opacity:.46;mix-blend-mode:screen;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201122%201402%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22f%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2212%22%2F%3E%3C%2Ffilter%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%22.7%22%2F%3E%3Cstop%20offset%3D%22.18%22%20stop-color%3D%22white%22%2F%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22white%22%20stop-opacity%3D%22.82%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M%20394%20399%20C%20375%20412%20342%20419%20310%20429%20C%20245%20446%20195%20477%20167%20526%20C%20143%20571%20136%20642%20126%20691%20L%20108%20788%20Q%20127%20804%20151%20812%20L%20254%20834%20Q%20273%20822%20285%20787%20L%20292%20840%20C%20296%20907%20312%20997%20310%201056%20L%20306%201230%20L%20815%201230%20L%20815%201059%20C%20813%20991%20821%20897%20830%20829%20L%20836%20787%20Q%20850%20826%20879%20834%20L%20968%20815%20Q%20993%20806%201004%20789%20L%20983%20692%20C%20970%20637%20966%20570%20944%20525%20C%20916%20475%20873%20446%20808%20428%20C%20773%20418%20739%20410%20721%20396%20C%20705%20424%20675%20451%20637%20476%20C%20607%20496%20575%20505%20551%20507%20C%20516%20501%20489%20490%20467%20474%20C%20435%20452%20408%20423%20394%20399%20Z%22%20fill%3D%22url(%23g)%22%20filter%3D%22url(%23f)%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;pointer-events:none}
+.msr-mvpp-jersey{position:absolute;left:35%;top:36%;width:clamp(19px,5.8%,51px);aspect-ratio:1;display:block;transform:translate(-50%,-50%) perspective(90px) rotateY(-12deg) skewY(7deg);mix-blend-mode:screen;opacity:.79;mask-image:linear-gradient(106deg,#000c 0%,#000 33%,#000b 57%,#000 76%,#000c 100%)}
 .msr-mvpp-portrait:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#10150d 0%,#10150de8 12%,#10150d30 49%,transparent 64%),linear-gradient(115deg,#20301549 5%,transparent 68%);pointer-events:none}
 .msr-mvpp-portrait .msr-mvpp-name h3{text-shadow:0 3px 20px #000}
 .msr-mvpp-name{display:grid;justify-items:center;text-align:center;gap:4px;min-width:0;overflow-wrap:anywhere}.msr-mvpp-name h3{margin:0;color:#cdff57;font-size:clamp(1.7rem,7vw,4.8rem);font-weight:950;font-style:italic;letter-spacing:-.035em;line-height:.98}.msr-mvpp-name strong{color:#fff;font-size:clamp(1.07rem,4vw,2.35rem);line-height:1.1;font-weight:900}.msr-mvpp-name small{color:#d6e0bf;font-size:clamp(.68rem,2.2vw,.9rem)}
@@ -4483,6 +4483,52 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           h('a', { class: 'msr-today-more', href: '#results' }, 'Бүх дүн →'))));
   }
 
+  function msrJerseyColor(data) {
+    var bins=new Float32Array(18), samples=new Uint8Array(54), eligible=0;
+    for(var i=0;i<data.length;i+=4){
+      var r=data[i],g=data[i+1],b=data[i+2], max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+      if(data[i+3]<128||max<70||d<38||d/max<.29) continue;
+      eligible++;
+      var hue=max===r?(g-b)/d:max===g?2+(b-r)/d:4+(r-g)/d;
+      var k=Math.floor(((hue+6)%6)*3);
+      var weight=d*max/255;
+      if(weight>bins[k]/5){samples[k*3]=r;samples[k*3+1]=g;samples[k*3+2]=b;}
+      bins[k]+=weight;
+    }
+    var best=bins.indexOf(Math.max.apply(null,bins));
+    if(eligible<data.length/4*.027||bins[best]<500||!(samples[best*3]||samples[best*3+1]||samples[best*3+2]))return '';
+    var c=Array.from(samples.slice(best*3,best*3+3)), gain=Math.max(1,168/Math.max.apply(null,c));
+    return 'rgb('+c.map(function(v){return Math.min(255,Math.round(v*gain));}).join(',')+')';
+  }
+  function msrJerseyInk(pixels,w,hgt) {
+    hgt=hgt||w;
+    var n=Math.min(w,hgt), values = new Uint8Array(w*hgt), edges = [], inner = [], transparent = 0;
+    for (var y=0;y<hgt;y++) for(var x=0;x<w;x++){
+      var i=y*w+x, p=i*4;
+      values[i]=Math.round(.2126*pixels[p]+.7152*pixels[p+1]+.0722*pixels[p+2]);
+      var d=Math.min(x,y,w-x-1,hgt-y-1);
+      if(d<n*.105){ edges.push(values[i]); if(pixels[p+3]<48) transparent++; }
+      else inner.push(values[i]);
+    }
+    function q(list,t){return list[Math.floor((list.length-1)*t)];}
+    edges.sort(function(a,b){return a-b;}); inner.sort(function(a,b){return a-b;});
+    var hasAlpha=transparent>edges.length*.22, brightBg=q(edges,.5)>145;
+    var border=brightBg?q(edges,.14):q(edges,.86);
+    var hi=brightBg?q(inner,.12):q(inner,.88);
+    var extent=Math.max(24,Math.abs(hi-border));
+    var threshold=Math.max(11,Math.min(36,extent*.16)), sum=0;
+    for(var y=0;y<hgt;y++) for(var x=0;x<w;x++){
+      var i=y*w+x, p=i*4, d=Math.min(x,y,w-x-1,hgt-y-1);
+      var contrast=brightBg?border-values[i]:values[i]-border;
+      var opacity=hasAlpha?pixels[p+3]/255:Math.max(0,Math.min(1,(contrast-threshold)/Math.max(24,extent*.62)));
+      var edge=Math.min(1,d/(n*.075));
+      var fold=.82+.18*Math.cos((x/w-.22)*9+y/hgt*2);
+      pixels[p]=208; pixels[p+1]=213; pixels[p+2]=197;
+      pixels[p+3]=Math.round(opacity*edge*fold*235);
+      sum+=pixels[p+3];
+    }
+    return sum>w*hgt*1.7;
+  }
   function msrRecentResultNews() {
     var api = window.MSR_RESULT_NEWS;
     var cards = api ? api.select(window.MSR_VERIFIED_RESULT_NEWS_ROWS,window.msrCalc) : [];
@@ -4505,16 +4551,46 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         h('span',{class:'msr-mvpp-scorebox'},code && T[code] ? crest(code,'md') : null,h('b',null,String(score))),
         h('span',null,name));
     }
+    function jerseyPrint(code) {
+      var src=code && T[code]?.img;
+      if(!src) return null;
+      var canvas=h('canvas',{class:'msr-mvpp-jersey',width:'96',height:'96','aria-hidden':'true'});
+      var picture=new Image();
+      picture.crossOrigin='anonymous';
+      picture.onload=function(){
+        try {
+          var n=96, ctx=canvas.getContext('2d'), work=document.createElement('canvas');
+          var factor=Math.min(n/picture.naturalWidth,n/picture.naturalHeight);
+          if(!ctx || !Number.isFinite(factor)) return;
+          var w=Math.max(1,Math.round(picture.naturalWidth*factor)), hgt=Math.max(1,Math.round(picture.naturalHeight*factor));
+          work.width=w; work.height=hgt;
+          var source=work.getContext('2d',{willReadFrequently:true});
+          if(!source) return;
+          source.drawImage(picture,0,0,w,hgt);
+          var pixels=source.getImageData(0,0,w,hgt), logoColor=msrJerseyColor(pixels.data);
+          if(logoColor && canvas.parentElement) canvas.parentElement.style.setProperty('--msr-jersey',logoColor);
+          if(msrJerseyInk(pixels.data,w,hgt)){
+            source.putImageData(pixels,0,0);
+            ctx.drawImage(work,(n-w)/2,(n-hgt)/2);
+          }
+        } catch(e) {}
+      };
+      picture.src=src;
+      return canvas;
+    }
     function rnMvp(r,p,stage) {
       var aWon = r.a_score > r.b_score;
       var jerseyTeam = window.msrRelTeamKeyPublic && window.msrRelTeamKeyPublic(r[p.side]);
+      var fallbackColor = jerseyTeam && T[jerseyTeam]?.c;
+      var jerseyColor = /^#[0-9a-f]{6}$/i.test(fallbackColor||'') ? fallbackColor : '#6a7265';
       return h('article',{class:'msr-mvpp','aria-label':'Match MVP: '+p.nick},
         h('header',{class:'msr-mvpp-head'},h('img',{src:'assets/msr-wordmark.png',alt:'MSR',width:'405',height:'120',loading:'lazy'}),
           h('span',null,stage)),
         h('div',{class:'msr-mvpp-portrait'},
-          h('div',{class:'msr-mvpp-art','aria-hidden':'true'},
+          h('div',{class:'msr-mvpp-art','aria-hidden':'true',style:'--msr-jersey:'+jerseyColor},
             h('img',{src:'assets/news/msr-match-mvp-silhouette.svg',alt:'',width:'1122',height:'1402',loading:'lazy',decoding:'async'}),
-            jerseyTeam && T[jerseyTeam] ? h('span',{class:'msr-mvpp-jersey'},crest(jerseyTeam,'md')) : null),
+            h('span',{class:'msr-mvpp-fabric'}),
+            jerseyPrint(jerseyTeam)),
           h('div',{class:'msr-mvpp-name'},h('h3',null,'MATCH MVP'),h('strong',null,p.nick),h('small',null,r[p.side]))),
         h('div',{class:'msr-mvpp-metrics'},stat('KILLS',p.k),stat('DEATHS',p.d),stat('ASSISTS',p.a),stat('RATING',p.rating.toFixed(2),true)),
         h('footer',{class:'msr-mvpp-foot'},h('h4',null,'FINAL SCORE · BO3'),
