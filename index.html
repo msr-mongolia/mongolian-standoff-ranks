@@ -4390,118 +4390,88 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     sides.forEach(function (x) { x.el.addEventListener('mouseenter', function () { paused = true; }); x.el.addEventListener('mouseleave', function () { paused = false; }); });
     if (!reduce) setInterval(function () { if (paused || document.hidden) return; sides.forEach(function (x) { x.el.setAttribute('data-i', x.el.getAttribute('data-i') === '0' ? '1' : '0'); }); }, 6000);
   })();
+  {const mdStyle=document.createElement('style');mdStyle.id='msr-matchday-style';mdStyle.textContent="\n.msr-matchday-home{--md-green:#a9fc76;display:grid;gap:12px;min-width:0;margin:3px 0 13px;color:#f2f6f4}\n.msr-md-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px}\n.msr-md-head small,.msr-md-meta span,.msr-md-score small{display:block;font-size:10px;letter-spacing:.13em;font-weight:850;color:var(--md-green)}\n.msr-md-head h2{margin:2px 0 0;font-size:clamp(27px,6vw,47px);line-height:.96;letter-spacing:-.055em;font-weight:950}\n.msr-matchday-home a{text-decoration:none}\n.msr-md-head a{color:#b6c9bd;font-size:12px;font-weight:750;white-space:nowrap;padding:4px 0}\n.msr-md-stage{min-width:0;position:relative;isolation:isolate;overflow:hidden;display:grid;gap:15px;padding:clamp(14px,3vw,25px);border:1px solid #345644;border-radius:16px;background:#131c18}\n.msr-md-stage:before{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(106deg,#111b17f5 1%,#14241bea 30%,#111b17a9 61%,#101814e8),var(--msr-md-map,none) center 56%/cover no-repeat}\n.msr-md-stage:after{content:\"\";position:absolute;top:0;left:18px;width:90px;height:3px;background:var(--md-green)}\n.msr-md-meta{display:flex;justify-content:space-between;align-items:center;gap:10px}\n.msr-md-meta time{font-size:11px;font-weight:750;color:#d1ded5;white-space:nowrap}\n.msr-md-versus{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,auto) minmax(0,1fr);align-items:center;gap:8px;text-align:center}\n.msr-md-team{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:100px}\n.msr-md-team b{max-width:100%;font-size:clamp(13px,3.6vw,21px);font-weight:900;line-height:1.14;overflow-wrap:anywhere}\n.msr-md-team small{font-size:10px;font-weight:750;letter-spacing:.08em;color:#a7c4b2}\n.msr-md-logo{width:clamp(49px,15vw,95px);aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:#121917;border:1px solid #4b695a;margin-bottom:3px}\n.msr-md-logo img{display:block;width:100%;height:100%;object-fit:contain}\n.msr-md-logo:has(img[hidden]){display:none}\n.msr-md-score small{color:#b8dac1;font-size:9px;letter-spacing:.08em;white-space:nowrap}\n.msr-md-score strong{display:block;color:#d7ffca;font-size:clamp(32px,8vw,68px);font-weight:950;letter-spacing:-.075em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}\n.msr-md-maps{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;list-style:none;margin:0;padding:0}\n.msr-md-maps li{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:750;border:1px solid #3d594b;border-radius:6px;padding:5px 7px;background:#182620}\n.msr-md-maps li span{font-size:8px;color:#a0bca9}.msr-md-maps li b{color:var(--md-green);font-variant-numeric:tabular-nums}\n.msr-md-actions{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}\n.msr-md-action,.msr-md-secondary{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border:1px solid #4c735d;border-radius:8px;font-size:12px;font-weight:900}\n.msr-md-action{background:var(--md-green);color:#111c13;border-color:transparent}.msr-md-secondary{background:#19261f;color:#f1f7f2}\n.msr-md-empty{justify-items:center}\n.msr-md-recent{display:grid;gap:1px;min-width:0;border:1px solid #2c4638;border-radius:12px;padding:8px 11px;background:#141e19}\n.msr-md-recent h3{font-size:12px;margin:0 0 3px;color:#a9c3b3}.msr-md-recent a{color:#edf5ef;font-size:12px;display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #263c2f;align-items:center}\n.msr-md-recent strong{flex:none;color:#c3ffab;font-variant-numeric:tabular-nums}\nbody:has(#app .msr-matchday-home) :is(#msr-ny-snow,#snow,.msr-ny-lights,.msr-ny-hat,.msr-ny-toggle){display:none!important}\n@media(max-width:420px){.msr-md-stage{gap:11px;padding-top:13px}.msr-md-meta span{font-size:9px;letter-spacing:.075em}.msr-md-meta time{font-size:10px}.msr-md-team{min-height:82px}.msr-md-head a{font-size:11px}.msr-md-maps li{padding-inline:5px}}\n";document.head.appendChild(mdStyle);}
   function msrTodayPanel(now) {
     const local = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Ulaanbaatar', year: 'numeric', month: '2-digit', day: '2-digit'
     }).formatToParts(now);
-    const part = type => local.find(entry => entry.type === type).value;
-    const month = part('month'), day = part('day'), year = Number(part('year'));
-    const date = Number(month + day);
-    const groups = window.MSR_SPS_GROUPS || {};
-    const rows = [];
-    const pairKey = (a, b) => [a, b].sort().join('/');
-    const results = typeof window.msrVoidAll === 'function'
-      ? window.msrVoidAll().filter(row => row.sps && row.date && Number.isFinite(row.as) && Number.isFinite(row.bs) && row.as !== row.bs)
+    const part = type => local.find(item => item.type === type).value;
+    const year = Number(part('year')), today = Number(part('month') + part('day'));
+    const dayISO = day => year + '-' + String(Math.floor(day / 100)).padStart(2,'0') + '-' + String(day % 100).padStart(2,'0');
+    const pairKey = (a,b) => [a,b].sort().join('/');
+    const canon = id => typeof msrCanonicalVipCode === 'function' ? msrCanonicalVipCode(id) : id;
+    const key = ident => String(ident || '').toLowerCase().replace(/[^a-z0-9]/g,'');
+    const alias = new Map();
+    function index(label,id){
+      const k=key(label);if(!k||!id||!T[id])return;
+      if(!alias.has(k))alias.set(k,new Set());
+      alias.get(k).add(id);
+    }
+    Object.values(window.MSR_SPS_GROUPS || {}).forEach(group => group.forEach(([label,codes])=>{
+      index(label,codes.map(canon).find(code=>T[code]));
+    }));
+    const teamId = label => {
+      const k=key(label), aliases=alias.get(k);
+      if(aliases)return aliases.size===1?[...aliases][0]:null;
+      const exact=canon(label);
+      if(T[exact])return exact;
+      const candidates=[...new Set(Object.keys(T).filter(id=>key(T[id].n)===k||key(T[id].tag)===k).map(canon).filter(id=>T[id]))];
+      return candidates.length===1?candidates[0]:null;
+    };
+    const results = typeof window.msrVoidAll === 'function' && year===2026
+      ? window.msrVoidAll().filter(r=>r.sps&&r.date&&r.date<=today&&Number.isFinite(r.as)&&Number.isFinite(r.bs)&&r.as!==r.bs&&T[canon(r.a)]&&T[canon(r.b)])
       : [];
-    const finished = new Map(results.map(row => [row.date + '/' + pairKey(row.a, row.b), row]));
-
-    if (year === 2026 && typeof window.msrSpsSched === 'function') {
-      for (const slots of Object.values(groups)) {
-        const teams = slots.map(slot => slot[1].find(code => T[code])).filter(Boolean);
-        for (let i = 0; i < teams.length; i++) {
-          for (const b of teams.slice(i + 1)) {
-            const a = teams[i], schedule = window.msrSpsSched(a, b);
-            if (!schedule || schedule.date !== date) continue;
-            const result = finished.get(date + '/' + pairKey(a, b));
-            const broadcast = MSR_LIVE_SCHEDULE.find(item =>
-              item.date === year + '-' + month + '-' + day &&
-              pairKey(msrLiveTeam(item.a), msrLiveTeam(item.b)) === pairKey(a, b) &&
-              /^https:\/\//i.test(item.stream || '')
-            );
-            rows.push({ a, b, schedule, result, broadcast });
-          }
-        }
-      }
+    const rank = new Map((window.MSR_VERIFIED_RESULT_NEWS_ROWS||[]).map(r=>[String(r.message_id),Date.parse(r.source_timestamp)||0]));
+    const sorted = results.slice().sort((a,b)=>b.date-a.date
+      || Number(Boolean(b.maps?.length))-Number(Boolean(a.maps?.length))
+      || (rank.get(b.sourceMessageId)||0)-(rank.get(a.sourceMessageId)||0)
+      || (b.round||0)-(a.round||0));
+    const finished = new Set(results.map(r=>r.date+'/'+pairKey(canon(r.a),canon(r.b))));
+    const fixtures = new Map();
+    const timeOf = (date,time) => /^\d{1,2}:\d{2}$/.test(time||'') ? Date.parse(dayISO(date)+'T'+time.padStart(5,'0')+':00+08:00') : NaN;
+    if(year===2026)(window.MSR_SPS_SCHEDULE||[]).forEach(sc=>{
+      const a=teamId(sc.a),b=teamId(sc.b),date=Number(sc.date),starts=timeOf(date,sc.time);
+      if(!a||!b||a===b||date<today||!Number.isFinite(starts)||starts<now.getTime()||finished.has(date+'/'+pairKey(a,b)))return;
+      const broadcast=(window.MSR_LIVE_SCHEDULE||[]).find(x=>x.date===dayISO(date)&&/^https:\/\//i.test(x.stream||'')&&pairKey(teamId(x.a),teamId(x.b))===pairKey(a,b));
+      const id=date+'/'+pairKey(a,b);
+      if(!fixtures.has(id))fixtures.set(id,{a,b,date,starts,time:sc.time,maps:Array.isArray(sc.maps)?sc.maps:[],broadcast});
+    });
+    const next=[...fixtures.values()].sort((a,b)=>a.starts-b.starts)[0];
+    const latest=sorted[0];
+    const feature=next|| (latest?{a:canon(latest.a),b:canon(latest.b),date:latest.date,result:latest,
+      maps:(latest.maps||[]).map(m=>m.map)}:null);
+    const href=(a,b,date)=>'#voidmatch/'+encodeURIComponent(a)+'/'+encodeURIComponent(b)+'/'+date+'/SPS%20Swiss';
+    const name=id=>T[id]?.n||id;
+    function team(id){
+      const t=T[id], valid=typeof t?.img==='string'&&/^(?:assets\/|https:\/\/msrmongolia\.com\/assets\/|https:\/\/gqepygqtgosvpfirahgd\.supabase\.co\/storage\/v1\/object\/public\/team-logos\/)/i.test(t.img);
+      return h('span',{class:'msr-md-team'},
+        valid?h('span',{class:'msr-md-logo'},h('img',{src:t.img,alt:'',width:96,height:96,decoding:'async',onerror:e=>{e.currentTarget.hidden=true;}})):null,
+        h('b',null,name(id)),t?.tag&&key(t.tag)!==key(name(id))?h('small',null,t.tag):null);
     }
-    rows.sort((a, b) => Number(Boolean(a.result)) - Number(Boolean(b.result))
-      || (a.schedule.time || '99:99').localeCompare(b.schedule.time || '99:99'));
-    const featured = rows.find(row => !row.result && row.broadcast) || rows[0];
-    const matchLink = row => '#spsmatch/' + row.a + '/' + row.b;
-    const name = code => T[code]?.n || code;
-    const team = code => h('span', { class: 'msr-today-team' }, crest(code, 'lg'), h('b', null, name(code)));
-    function matchScore(row) {
-      if (!row.result) return 'VS';
-      const result = row.result;
-      return result.a === row.a ? result.as + ' – ' + result.bs : result.bs + ' – ' + result.as;
+    const recent=sorted.filter(r=>r!==feature?.result).filter((row,i,all)=>all.findIndex(r=>r.date===row.date&&pairKey(canon(r.a),canon(r.b))===pairKey(canon(row.a),canon(row.b)))===i).slice(0,3);
+    let stage;
+    if(feature){
+      const bg=feature.maps.map(m=>(window.MSR_MAPART||{})[m]).find(Boolean);
+      const label=feature.result?'СҮҮЛИЙН БАТАЛГААТАЙ ДҮН':feature.date===today?'ӨНӨӨДРИЙН ОНЦЛОХ ТОГЛОЛТ':'ДАРААГИЙН ТОГЛОЛТ';
+      const fdate=String(Math.floor(feature.date/100)).padStart(2,'0')+'/'+String(feature.date%100).padStart(2,'0');
+      const dateText=fdate+(feature.result?' · Дууссан':' · '+feature.time+' УБ');
+      const result=feature.result;
+      stage=h('article',{class:'msr-md-stage',style:bg?'--msr-md-map:'+bg:null},
+        h('header',{class:'msr-md-meta'},h('span',null,label),h('time',{datetime:dayISO(feature.date)},dateText)),
+        h('div',{class:'msr-md-versus'},team(feature.a),
+          h('div',{class:'msr-md-score'},h('small',null,'SPS · BO3'),h('strong',null,result?result.as+' : '+result.bs:'VS')),team(feature.b)),
+        feature.maps.length?h('ul',{class:'msr-md-maps','aria-label':'Map сонголт'},
+          feature.maps.map((m,i)=>h('li',null,h('span',null,'0'+(i+1)),m,result?.maps?.[i]?h('b',null,result.maps[i].aScore+':'+result.maps[i].bScore):null))):null,
+        h('div',{class:'msr-md-actions'},
+          feature.broadcast?h('a',{class:'msr-md-action',href:feature.broadcast.stream,target:'_blank',rel:'noopener noreferrer'},'Дамжуулалт үзэх ↗'):null,
+          h('a',{class:feature.broadcast?'msr-md-secondary':'msr-md-action',href:result?href(feature.a,feature.b,feature.date):'#matches'},result?'Тоглолтын дүн →':'Хуваарь харах →')));
+    }else{
+      stage=h('div',{class:'msr-md-stage msr-md-empty'},h('b',null,'Одоогоор баталгаатай тоглолт алга.'),h('a',{class:'msr-md-action',href:'#matches'},'Хуваарь харах →'));
     }
-    const latest = year === 2026 ? results.filter(row => row.date <= date && T[row.a] && T[row.b])
-      .sort((a, b) => b.date - a.date).slice(0, 3) : [];
-    function featuredCard(featured) { return h('article', { class: 'msr-today-feature' },
-        h('div', { class: 'msr-today-meta' }, 'SPS · Group ' + featured.schedule.g + ' · BO3',
-          h('strong', null, featured.result ? 'Дууссан' : featured.schedule.time || 'Цаг зарлаагүй')),
-        h('div', { class: 'msr-today-versus' }, team(featured.a),
-          h('strong', { class: 'msr-today-score' }, matchScore(featured)), team(featured.b)),
-        featured.schedule.maps.length ? h('ul', { class: 'msr-today-maps', 'aria-label': 'Map сонголт' },
-          featured.schedule.maps.map((map, i) => h('li', null,
-            h('small', null, i === 2 ? 'Decider' : 'Map ' + (i + 1)), ' ', map))) : null,
-        h('div', { class: 'msr-today-actions' },
-          featured.broadcast && !featured.result ? h('a', { class: 'msr-today-primary', href: featured.broadcast.stream,
-            target: '_blank', rel: 'noopener noreferrer' }, 'Дамжуулалт үзэх') : null,
-          h('a', { class: featured.broadcast && !featured.result ? '' : 'msr-today-primary', href: matchLink(featured) },
-            featured.result ? 'Дүн харах' : 'Тоглолт харах'))); }
-    function todayCarousel() {
-      if (!featured) return h('p', { class: 'msr-today-empty' }, 'Өнөөдөр хуваарьт SPS тоглолт алга.');
-      const ordered = [featured, ...rows.filter(row => row !== featured)];
-      const track = h('div', { class: 'msr-today-track', 'aria-label': 'Today’s matches', tabindex: '0' }, ordered.map(featuredCard));
-      if (ordered.length === 1) return track;
-      let active = 0, lastInteraction = 0, paused = false;
-      const counter = h('span', { class: 'msr-today-count' }, '1 / ' + ordered.length);
-      const prev = h('button', { type: 'button', 'aria-label': 'Previous match' }, '‹');
-      const next = h('button', { type: 'button', 'aria-label': 'Next match' }, '›');
-      const controls = h('div', { class: 'msr-today-controls' }, prev, counter, next);
-      const panel = h('div', { class: 'msr-today-carousel' }, track, controls);
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      function show(i, manual) {
-        if (manual) lastInteraction = Date.now();
-        active = (i + ordered.length) % ordered.length;
-        const card = track.children[active];
-        track.scrollTo({ left: card.offsetLeft - track.children[0].offsetLeft, behavior: reduced ? 'instant' : 'smooth' });
-        counter.textContent = (active + 1) + ' / ' + ordered.length;
-      }
-      prev.addEventListener('click', () => show(active - 1, true));
-      next.addEventListener('click', () => show(active + 1, true));
-      track.addEventListener('pointerdown', () => { lastInteraction = Date.now(); }, { passive: true });
-      track.addEventListener('scroll', () => {
-        let best = 0, dist = Infinity;
-        Array.from(track.children).forEach((card, i) => { const d = Math.abs(card.offsetLeft - track.children[0].offsetLeft - track.scrollLeft); if (d < dist) { dist = d; best = i; } });
-        active = best; counter.textContent = (active + 1) + ' / ' + ordered.length;
-      }, { passive: true });
-      panel.addEventListener('mouseenter', () => { paused = true; });
-      panel.addEventListener('mouseleave', () => { paused = false; });
-      if (!reduced) {
-        const timer = setInterval(() => {
-          if (!panel.isConnected) { clearInterval(timer); return; }
-          if (paused || document.hidden || panel.matches(':focus-within') || Date.now() - lastInteraction < 10000) return;
-          const bounds = panel.getBoundingClientRect();
-          if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
-          show(active + 1, false);
-        }, 3000);
-      }
-      return panel;
-    }
-    return h('section', { class: 'msr-today', 'aria-labelledby': 'msr-today-title' },
-      h('header', { class: 'msr-today-head' },
-        h('h2', { id: 'msr-today-title' }, 'Өнөөдөр MSR дээр'),
-        h('time', { datetime: year + '-' + month + '-' + day }, month + '/' + day + ' · УБ цаг')),
-      todayCarousel(),
-      h('div', { class: 'msr-today-columns', style: 'grid-template-columns:1fr' },
-        h('div', null, h('h3', null, 'Сүүлийн SPS дүн'),
-          latest.map(row => h('a', { class: 'msr-today-row', href: matchLink(row) },
-            h('span', null, name(row.a) + ' vs ' + name(row.b),
-              row.maps?.length ? h('small', null, row.maps.map(map =>
-                map.map + ' ' + map.aScore + '–' + map.bScore).join(' · ')) : null),
-            h('strong', null, row.as + '–' + row.bs))),
-          h('a', { class: 'msr-today-more', href: '#results' }, 'Бүх дүн →'))));
+    return h('section',{class:'msr-matchday-home','aria-labelledby':'msr-today-title'},
+      h('header',{class:'msr-md-head'},h('div',null,h('small',null,'MONGOLIAN STANDOFF RANKS'),h('h2',{id:'msr-today-title'},'MATCHDAY')),
+        h('a',{href:'#matches'},'Бүх тоглолт →')),
+      stage,recent.length?h('div',{class:'msr-md-recent'},h('h3',null,'Сүүлийн дүн'),recent.map(row=>h('a',{href:href(canon(row.a),canon(row.b),row.date)},h('span',null,name(canon(row.a))+' vs '+name(canon(row.b))),h('strong',null,row.as+' : '+row.bs)))):null);
   }
 
   function msrJerseyInk(pixels,w,hgt) {
@@ -11205,17 +11175,22 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       Object.keys(T).forEach(function(code){if(isOmvTeam(code)){T[code].img='assets/omv_profile.webp';T[code].c='#ff344c';}});
       window.MSR_ROSTER_LOAD_STATE='ready';
       if (/^($|news|ranking|tpranking|mvps|team|players|player|freeagents|stats|event|events|matches|live|voidmatch|spsmatch|mslmatch)(\/|$)/.test(H)) route();
+      // These reads are independent. Start them together, but apply verified series before the fallback text feed.
+      var afterRoster={relResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_discord_rel_matches?select=team_a,team_b,time_label,picks,decider,bans,source_timestamp&order=source_timestamp.desc&limit=100',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
+        liveResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps,hidden,published_at,source_timestamp&tournament=eq.sps&hidden=eq.false&order=source_timestamp.desc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
+        fixResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=a,b,match_date,match_time,maps,info&tournament=eq.sps&order=match_date.asc,match_time.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
+        feedResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_sps_result_feed?select=message_id,content,source_timestamp&order=source_timestamp.asc&limit=300',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;})};
       try{
-        var relResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_discord_rel_matches?select=team_a,team_b,time_label,picks,decider,bans,source_timestamp&order=source_timestamp.desc&limit=100',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
-        if(relResponse.ok){var relRows=await relResponse.json();if(Array.isArray(relRows))MSR_REL_MATCHES=relRows.filter(function(row){return !/b2di|born\s*to\s*die/i.test(String(row.team_a||'')+' '+String(row.team_b||''));});}
+        var relResponse=await afterRoster.relResponse;
+        if(relResponse?.ok){var relRows=await relResponse.json();if(Array.isArray(relRows))MSR_REL_MATCHES=relRows.filter(function(row){return !/b2di|born\s*to\s*die/i.test(String(row.team_a||'')+' '+String(row.team_b||''));});}
       }catch(_relError){}
       /* Admin-supplied vetoes (given in chat) until the Discord veto sync delivers the same post. A synced row for the same pair that is at least as new replaces it. */
       try{(window.MSR_MANUAL_VETOS||[]).forEach(function(v){var k=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');},pr=[k(v.team_a),k(v.team_b)].sort().join('|');if(!MSR_REL_MATCHES.some(function(r){return [k(r.team_a),k(r.team_b)].sort().join('|')===pr&&String(r.source_timestamp)>=v.source_timestamp;}))MSR_REL_MATCHES.unshift(v);});}catch(_mv){}
       /* Results published by the server (edge function msr-results-ai reads the scoreboard screenshots, table msr_live_results).
          They need no commit: entries already hard-coded above (same sourceMessageId) win. */
       try{
-        var liveResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps,hidden,published_at,source_timestamp&tournament=eq.sps&hidden=eq.false&order=source_timestamp.desc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
-        if(liveResponse.ok){
+        var liveResponse=await afterRoster.liveResponse;
+        if(liveResponse?.ok){
           var liveRows=await liveResponse.json();
           if(Array.isArray(liveRows)){
             window.MSR_VERIFIED_RESULT_NEWS_ROWS=liveRows;
@@ -11230,8 +11205,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       /* Fixtures published by the server (edge function msr-fixtures-ai reads the sps-veto channel, table msr_live_schedule).
          They need no commit: a pair already listed on the same day in the hard-coded schedules wins. */
       try{
-        var fixResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=a,b,match_date,match_time,maps,info&tournament=eq.sps&order=match_date.asc,match_time.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
-        if(fixResponse.ok){
+        var fixResponse=await afterRoster.fixResponse;
+        if(fixResponse?.ok){
           var fixRows=await fixResponse.json();
           if(Array.isArray(fixRows)&&fixRows.length){
             var fk=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');},fpair=function(x,y){return [fk(x),fk(y)].sort().join('|');};
@@ -11248,8 +11223,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
          A post counts only when it names BOTH teams of a still-open game of the current Swiss round and gives a clear series
          score ("2:1", "2 : 0") or a whole-match auto win. Verified entries in MSR_SPS_SWISS (with maps / K/D/A) always win. */
       try{
-        var feedResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_sps_result_feed?select=message_id,content,source_timestamp&order=source_timestamp.asc&limit=300',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
-        if(feedResponse.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
+        var feedResponse=await afterRoster.feedResponse;
+        if(feedResponse?.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
       }catch(_feedError){}
       window.MSR_RESULTS_REVISION=(window.MSR_RESULTS_REVISION||0)+1;
       if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results)(\/|$)/.test(H)) route(/^results(?:\/|$)/.test(H));
@@ -13571,36 +13546,48 @@ html body .brand .nm::after{background:#b6ff2b;box-shadow:0 0 0 4px rgba(182,255
       var en=(document.documentElement.lang||'').indexOf('en')===0;
       bar.innerHTML='<span>🎄 <b>'+(en?'HAPPY NEW YEAR '+year:'ШИНЭ ОНЫ МЭНД '+year)+'</b> · MSR Mongolia</span><span class="msr-ny-cd" aria-live="off"></span><button class="msr-ny-x" type="button" aria-label="Close">×</button>';
       header.parentNode.insertBefore(bar,header);
-      var cd=bar.querySelector('.msr-ny-cd');
-      var tick=function(){var t=target-Date.now();
-        if(t<=0){cd.innerHTML='<span>🎆 '+(en?'Happy '+year+'!':year+' он ирлээ!')+'</span>';return;}
-        var dd=Math.floor(t/864e5),hh=Math.floor(t/36e5)%24,mm=Math.floor(t/6e4)%60,ss=Math.floor(t/1e3)%60,p=function(x){return(x<10?'0':'')+x;};
-        cd.innerHTML='<span>'+dd+'<small>'+(en?'d':'ө')+'</small></span><span>'+p(hh)+'<small>'+(en?'h':'ц')+'</small></span><span>'+p(mm)+'<small>'+(en?'m':'м')+'</small></span><span>'+p(ss)+'<small>'+(en?'s':'с')+'</small></span>';};
+      var cd=bar.querySelector('.msr-ny-cd'), digits=[];
+      [en?'d':'ө',en?'h':'ц',en?'m':'м',en?'s':'с'].forEach(function(unit){
+        var cell=document.createElement('span'),value=document.createTextNode('00'),caption=document.createElement('small');
+        caption.textContent=unit;cell.append(value,caption);cd.appendChild(cell);digits.push(value);
+      });
+      var tick=function(){
+        if(document.hidden)return;
+        var t=Math.max(0,target-Date.now());
+        if(!t){if(!cd.dataset.ended){cd.dataset.ended='1';cd.textContent='🎆 '+(en?'Happy '+year+'!':year+' он ирлээ!');}return;}
+        [Math.floor(t/864e5),Math.floor(t/36e5)%24,Math.floor(t/6e4)%60,Math.floor(t/1e3)%60].forEach(function(v,i){var value=String(v).padStart(2,'0');if(digits[i].data!==value)digits[i].data=value;});
+      };
       tick(); var iv=setInterval(tick,1000);
       bar.querySelector('.msr-ny-x').onclick=function(){clearInterval(iv);bar.remove();store.set(dayKey,'x');};
     }
-    // snowfall (toggle remembered; off for reduced motion)
+    // Keep seasonal snow opt-in, off on Matchday, and stop work when the tab is hidden.
     var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var cv=null,raf=0,flakes=[];
+    var cv=null,raf=0,flakes=[],resizeSnow=null;
+    var on=store.get('msrNySnow')==='on'&&!reduce;
+    function onHome(){return !location.hash||/^#news(?:\/|$)/i.test(location.hash);}
     function start(){
-      if(cv) return; cv=document.createElement('canvas'); cv.id='msr-ny-snow'; cv.setAttribute('aria-hidden','true'); document.body.appendChild(cv);
-      var ctx=cv.getContext('2d'), dpr=1, W,H;
-      function size(){W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';}
-      size(); addEventListener('resize',size);
-      var count=innerWidth<700?38:80; flakes=[];
-      for(var i=0;i<count;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*dpr,v:(Math.random()*.6+.35)*dpr,w:Math.random()*Math.PI*2,o:Math.random()*.5+.35});
-      var last=0;
-      (function loop(t){raf=requestAnimationFrame(loop); if(document.hidden||t-last<33) return; last=t;
+      if(cv||document.hidden||onHome())return;
+      cv=document.createElement('canvas');cv.id='msr-ny-snow';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+      var ctx=cv.getContext('2d'), W,H,last=0;
+      if(!ctx){stop();return;}
+      resizeSnow=function(){W=cv.width=innerWidth;H=cv.height=innerHeight;};
+      resizeSnow();addEventListener('resize',resizeSnow);
+      var count=innerWidth<700?24:54;flakes=[];
+      for(var i=0;i<count;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.8,v:Math.random()*.6+.35,w:Math.random()*Math.PI*2,o:Math.random()*.45+.32});
+      function loop(t){
+        if(!cv)return;
+        raf=requestAnimationFrame(loop);
+        if(window.__msrSnowPause||t-last<45)return;last=t;
         ctx.clearRect(0,0,W,H);
-        for(var i=0;i<flakes.length;i++){var f=flakes[i]; f.y+=f.v*1.6; f.w+=.02; f.x+=Math.sin(f.w)*.5*dpr;
-          if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}
-          ctx.beginPath(); ctx.fillStyle='rgba(255,255,255,'+f.o+')'; ctx.arc(f.x,f.y,f.r,0,6.283); ctx.fill();}
-      })(0);
+        for(var i=0;i<flakes.length;i++){var f=flakes[i];f.y+=f.v*1.6;f.w+=.02;f.x+=Math.sin(f.w)*.5;if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}ctx.beginPath();ctx.fillStyle='rgba(255,255,255,'+f.o+')';ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill();}
+      }
+      raf=requestAnimationFrame(loop);
     }
-    function stop(){if(!cv) return; cancelAnimationFrame(raf); cv.remove(); cv=null;}
-    var on=store.get('msrNySnow')!=='off'&&!reduce; if(on) start();
-    var btn=document.createElement('button'); btn.type='button'; btn.className='msr-ny-toggle'; btn.title='Snow on/off'; btn.setAttribute('aria-label','Toggle snow'); btn.textContent=on?'❄️':'🌨️';
-    btn.onclick=function(){on=!on; store.set('msrNySnow',on?'on':'off'); on?start():stop(); btn.textContent=on?'❄️':'🌨️';};
+    function stop(){if(!cv)return;cancelAnimationFrame(raf);if(resizeSnow)removeEventListener('resize',resizeSnow);resizeSnow=null;cv.remove();cv=null;}
+    function syncSnow(){if(on&&!document.hidden&&!onHome())start();else stop();}
+    syncSnow();addEventListener('hashchange',syncSnow);document.addEventListener('visibilitychange',syncSnow);
+    var btn=document.createElement('button');btn.type='button';btn.className='msr-ny-toggle';btn.title='Snow on/off';btn.setAttribute('aria-label','Toggle snow');btn.textContent=on?'❄️':'🌨️';
+    btn.onclick=function(){on=!on;store.set('msrNySnow',on?'on':'off');syncSnow();btn.textContent=on?'❄️':'🌨️';};
     document.body.appendChild(btn);
   });
 })();
