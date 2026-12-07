@@ -11214,7 +11214,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         var feedResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_sps_result_feed?select=message_id,content,source_timestamp&order=source_timestamp.asc&limit=300',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
         if(feedResponse.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
       }catch(_feedError){}
-      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results)(\/|$)/.test(H)) route();
+      window.MSR_RESULTS_REVISION=(window.MSR_RESULTS_REVISION||0)+1;
+      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results)(\/|$)/.test(H)) route(/^results(?:\/|$)/.test(H));
 
     } catch (e) { console.warn('MSR teams sync error',e); if(window.MSR_ROSTER_LOAD_STATE!=='ready'){window.MSR_ROSTER_LOAD_STATE='error';if(/^(ranking|tpranking|players|player)(\/|$)/.test(H))route();} }
   }
@@ -11784,18 +11785,22 @@ screenshotMatches.forEach(m=>{
  if(aw===bw)return;
  results.push({group:'',stage2:true,zone:m.zone,slot:m.slot,s2date:'NOV 12',a:m.a,b:m.b,winner:aw>bw?m.a:m.b,score:aw+'–'+bw,maps:[],screenshotMaps:[],auto:au});
 });
-// VOID Tournament results (own event: shown on Results under the VOID filter, ELO via the same chain).
-window.msrVoidAll().forEach(r=>{
+// Results start with the static ledger; live SPS rows arrive after this script runs.
+const baseResultCount=results.length;
+let resultRevision=-1,eloMatches=[];
+function syncVerifiedResultRows(){
+ const next=window.MSR_RESULTS_REVISION||0;
+ if(resultRevision===next)return;
+ resultRevision=next;
+ results.length=baseResultCount;
+ window.msrVoidAll().forEach(r=>{
  if(!r.ea||!r.eb||r.as===r.bs)return;
  results.push({group:'',void:true,sps:!!r.sps,spsLabel:r.spsLabel||'',round:r.round||1,vdate:r.date||1113,a:r.ea,b:r.eb,winner:r.as>r.bs?r.ea:r.eb,score:r.as+'–'+r.bs,maps:(r.maps||[]).map(x=>[x.map,x.aScore,x.bScore]),screenshotMaps:r.maps||[],pendingMap:r.pendingMap||null,pendingKda:r.pendingKda||null,auto:r.auto?{a:r.as,b:r.bs}:(r.autoMaps||{a:0,b:0})});
-});
-const verifiedStats={};
-const additionalMatchStats={};
-// MSR ELO v3: expected outcome by opponent pre-match ELO, round difference, map count and result.
-// All six confirmed matches began at 50 ELO. The per-match delta is not capped.
-const verifiedElo={};
-const runningElo=new Map();
-const eloMatches=results.map(match=>{
+ });
+ // Keep match cards and their ELO-detail indices aligned after the ledger refresh.
+ const verifiedElo={};
+ const runningElo=new Map();
+ eloMatches=results.map(match=>{
  if(match.pendingMap)return null; // Final scoreboard not yet available; do not treat a 2:1 as 2:0 for ELO.
  const au=match.auto||{a:0,b:0};
  const count=match.maps.length+(au.a||0)+(au.b||0);
@@ -11827,7 +11832,11 @@ const eloMatches=results.map(match=>{
   verifiedElo[team]={before:previous.before,after,change:after-previous.before,w:previous.w+w,l:previous.l+l};
  }
  return {a:match.a,b:match.b,roundDiff:diff,mapCount:count,aWins,bWins,aBefore:ra,bBefore:rb,aChange:aAfter-ra,bChange:bAfter-rb,aAfter,bAfter};
-}); // Preserve the index shared with results, including missing ELO rows.
+ }); // Preserve the index shared with results, including missing ELO rows.
+}
+syncVerifiedResultRows();
+const verifiedStats={};
+const additionalMatchStats={};
 // Historical MSR proxy without demo randomness; this is estimated ADR, not measured damage.
 const verifiedRounds={Rust:24,Province:20,Sandstone:23};
 const matchRounds={KngZz:{Dune:15,Rust:20},mpct:{Dune:15,Rust:20}};
@@ -12408,9 +12417,11 @@ function msrResultCoverage(match) {
  return { label: parts.join(' · '), pending: Boolean(match.pendingMap) || scored.length < expected || incomplete.length > 0 };
 }
 
+let resultsControls=null;
 function verifiedResultsDetail(){
  if(!/^#results(?:\/|$)/i.test(location.hash))return;
  const app=document.getElementById('app');if(!app||app.querySelector('.msr-finished-detail'))return;
+ syncVerifiedResultRows();
  const heading=[...app.querySelectorAll('h1,h2')].find(e=>/results/i.test(e.textContent.trim()))||app.querySelector('h1,h2')||app;
  const section=document.createElement('section');section.className='msr-finished-detail msr-click-to-expand';
  const intro=document.createElement('p');intro.className='msr-results-intro';intro.textContent='Finished matches · Tap a match to see maps, player stats and ELO';section.appendChild(intro);
@@ -12634,7 +12645,9 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
  {
   const dates=[...new Set([...section.querySelectorAll('.msr-match-expand')].map(e=>+e.dataset.day).filter(Boolean))].sort((a,b)=>a-b);
   if(dates.length){
-   const now=new Date(),todayD=now.getFullYear()===2026&&now.getMonth()>=10?1+(Date.UTC(2026,now.getMonth(),now.getDate())-Date.UTC(2026,10,1))/86400000:0;
+   const local=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ulaanbaatar',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date());
+   const today=Object.fromEntries(local.map(p=>[p.type,Number(p.value)]));
+   const todayD=1+(Date.UTC(today.year,today.month-1,today.day)-Date.UTC(2026,10,1))/86400000;
    const lastD=dates[dates.length-1],maxD=Math.max(lastD,todayD),minD=dates[0];
    // Newest day first, like the page intro says; open on the latest day that has results.
    {const cards=[...section.querySelectorAll('.msr-match-expand')],anchor=cards[0]?.previousSibling;const byDay=cards.map((e,i)=>[e,i]).sort((a,b)=>(+b[0].dataset.day||0)-(+a[0].dataset.day||0)||a[1]-b[1]);const host=cards[0]?.parentNode;if(host){const after=cards[cards.length-1].nextSibling;byDay.forEach(x=>host.insertBefore(x[0],after));}}
@@ -12642,24 +12655,27 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
    try { requestedKey = decodeURIComponent(location.hash.slice('#results/'.length)); } catch (_) {}
    const linked = [...section.querySelectorAll('.msr-match-expand')].find(card => card.dataset.shareKey === requestedKey);
    const linkedDay = Number(linked?.dataset.day);
-   let sel=linked ? linkedDay || 0 : dates.includes(todayD)?todayD:lastD,center=sel || lastD,evSel='all';
+   const saved=resultsControls&&resultsControls.hash===location.hash?resultsControls:null;
+    let sel=linked?linkedDay||0:saved?saved.sel:dates.includes(todayD)?todayD:lastD;
+    let center=saved&&!linked?saved.center:(sel||lastD),evSel=saved&&!linked?saved.evSel:'all';
+    const remember=()=>{resultsControls={hash:location.hash,sel,center,evSel};};
    if (linked) linked.open = true;
    const strip=document.createElement('div');strip.className='ap-days msr-res-days';
    // Event filter: MSL or VOID results (All = both).
    const evBar=document.createElement('div');evBar.className='msr-res-ev';evBar.setAttribute('role','tablist');
-   const evBtns=[['all','All'],['msl','MSL Major S2'],['void','VOID Tournament'],['sps','SPS']].map(([k,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.k=k;b.addEventListener('click',()=>{evSel=k;draw();});evBar.appendChild(b);return b;});
+   const evBtns=[['all','All'],['msl','MSL Major S2'],['void','VOID Tournament'],['sps','SPS']].map(([k,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.k=k;b.addEventListener('click',()=>{evSel=k;remember();draw();});evBar.appendChild(b);return b;});
    const draw=()=>{
     strip.textContent='';
     const mk=(txt,fn,cls,label)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;if(label)b.setAttribute('aria-label',label);b.addEventListener('click',fn);return b;};
-    strip.appendChild(mk('‹',()=>{center=Math.max(minD,center-1);draw();},'ap-arrow','Earlier'));
+    strip.appendChild(mk('‹',()=>{center=Math.max(minD,center-1);remember();draw();},'ap-arrow','Earlier'));
     [-2,-1,0,1,2].map(k=>center+k).forEach(n=>{
      const dd=new Date(2026,10,n),wd=['SUN','MON','TUE','WED','THU','FRI','SAT'][dd.getDay()];
      const b=document.createElement('button');b.type='button';b.className='ap-day'+(n===sel?' on':'');
      const bb=document.createElement('b');bb.textContent=('0'+dd.getDate()).slice(-2);const sp=document.createElement('span');sp.textContent=n===todayD?'Today':wd;if(n===todayD)b.classList.add('today');
      
-     b.append(bb,sp);b.addEventListener('click',()=>{sel=(sel===n)?0:n;center=n;draw();});strip.appendChild(b);
+     b.append(bb,sp);b.addEventListener('click',()=>{sel=(sel===n)?0:n;center=n;remember();draw();});strip.appendChild(b);
     });
-    strip.appendChild(mk('›',()=>{center=Math.min(maxD,center+1);draw();},'ap-arrow','Later'));
+    strip.appendChild(mk('›',()=>{center=Math.min(maxD,center+1);remember();draw();},'ap-arrow','Later'));
     evBtns.forEach(b=>{const on=b.dataset.k===evSel;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
     let shown=0;section.querySelectorAll('.msr-match-expand').forEach(e=>{const ok=(!sel||+e.dataset.day===sel)&&(evSel==='all'||e.dataset.ev===evSel);e.style.display=ok?'':'none';if(ok)shown++;});
     let empty=section.querySelector('.msr-res-empty');if(!empty){empty=document.createElement('p');empty.className='msr-results-intro msr-res-empty';empty.textContent='No finished matches on this day yet.';section.appendChild(empty);}
