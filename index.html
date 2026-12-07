@@ -3007,6 +3007,23 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
 #app .wc-swiss-outcome{padding:7px 8px;font-size:11px;color:#d2e6ef;border-top:1px solid #425667;display:flex;justify-content:space-between}
 #app .wc-swiss-outcome strong{color:inherit}
 </style>
+<style id="msr-winter-playoff-major">
+#app .wc-po-root{margin:0}
+#app .wc-po-space{position:relative;width:920px;height:445px;isolation:isolate}
+#app .wc-po-wire,#app .wc-po-wire svg{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#app .wc-po-title{position:absolute;top:10px;width:198px;text-align:center;font-size:11px;letter-spacing:.1em;font-weight:800;color:#b9ecff}
+#app .wc-po-title small{display:block;color:#95adbd;font-size:9px;margin-top:4px;letter-spacing:.07em}
+#app .wc-po-space .wc-po-game{position:absolute;display:block;width:198px;height:82px;padding:6px;box-sizing:border-box;text-decoration:none;color:#e4f4ff;overflow:hidden}
+#app .wc-po-space .wc-po-game:hover,#app .wc-po-space .wc-po-game:focus-visible{border-color:#83c7fa}
+#app .wc-po-space .wc-po-game .vd-po-player{min-height:23px;padding:2px 6px;border-radius:5px;box-sizing:border-box}
+#app .wc-po-space .wc-po-game .vd-po-player+.vd-po-player{margin-top:3px}
+#app .wc-po-space .wc-po-game .vd-po-game-label{font-size:9px;margin-bottom:3px;padding:0 2px}
+#app .wc-po-champion{position:absolute;left:701px;top:148px;width:198px;margin:0;padding:8px;box-sizing:border-box;text-align:center}
+#app .wc-po-champion .msr-winter-art{width:116px;margin:0 auto 5px}
+#app .wc-po-champion .vd-po-player{justify-content:center}
+#app .wc-po-qualifiers{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 3px}
+#app .wc-po-qualifiers span{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:7px;color:#bcd8ea;background:#213749;border:1px solid #3e697d;font-size:12px}
+</style>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><filter id="msr-remove-black" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 1 1 0 -0.14"/><feComponentTransfer><feFuncA type="linear" slope="3"/></feComponentTransfer></filter></defs></svg>
@@ -11992,14 +12009,34 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           h('p',{class:'msr-wc-note'},'Teams, time and match format are not confirmed.'),
           h('a',{class:'msr-winter-discord',href:href},'Back to playoff')));
       }
+      var xs=[11,241,471,701], ys=[[61,151,241,331],[106,286],[196]];
+      function wire(col,fromY,toY){
+        var a=xs[col]+198,b=xs[col+1],mid=(a+b)/2;
+        return '<path d="M'+a+' '+fromY+' H'+mid+' V'+toY+' H'+b+'" fill="none" stroke="#5d95ad" stroke-width="2.3" stroke-linejoin="round"/>';
+      }
+      var lines=[wire(0,102,147),wire(0,192,147),wire(0,282,327),wire(0,372,327),wire(1,147,237),wire(1,327,237),wire(2,237,237)];
+      var diagram=h('div',{class:'wc-po-space'},
+        h('div',{class:'wc-po-wire','aria-hidden':'true',svg:'<svg viewBox="0 0 920 445" xmlns="http://www.w3.org/2000/svg">'+lines.join('')+'</svg>'}),
+        [['QUARTERFINALS','4 MATCHES'],['SEMIFINALS','2 MATCHES'],['GRAND FINAL','1 MATCH'],['CHAMPION','WINNER']].map(function(x,i){
+          return h('div',{class:'wc-po-title',style:'left:'+xs[i]+'px'},x[0],h('small',null,x[1]));
+        }),
+        rounds.map(function(r,i){return r.matches.map(function(m,j){
+          return h('a',{class:'vd-po-game wc-po-game',href:href+'/'+m.id,style:'left:'+xs[i]+'px;top:'+ys[i][j]+'px','aria-label':m.label},
+            h('div',{class:'vd-po-game-label'},h('span',null,m.label),h('span',null,'TBD')),
+            m.slots.map(function(x){return h('div',{class:'vd-po-player tbd'},h('span',{class:'name'},x));}));
+        });}),
+        h('div',{class:'vd-po-champion wc-po-champion'},winterCupArt(WINTER_CUP),
+          h('div',{class:'vd-po-player tbd'},h('span',{class:'name'},'Winner of Grand Final'))));
       return bracketShell('playoff',h('section',{class:'msr-wc-bracket'},
         h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 3'),
         h('h1',null,'Playoff'),
-        h('p',{class:'msr-wc-note'},'8 teams qualify with 3 Swiss wins. Playoff seeding, match formats and start times are pending.'),
-        h('div',{class:'msr-wc-scroll wc-major-po',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup playoff bracket'},
-          rounds.map(function(r){return h('section',{class:'msr-wc-round','aria-label':r.label},h('h2',null,r.label),
-            r.matches.map(function(m){return h('a',{class:'msr-wc-match',href:href+'/'+m.id},h('small',null,m.label),
-              m.slots.map(function(x){return h('span',null,x);}));}));}))));
+        h('section',{class:'vd-po-card wc-po-root','aria-label':'Winter Cup single-elimination bracket'},
+          h('div',{class:'vd-po-title'},h('h3',null,'MSL WINTER CUP · PLAYOFFS'),h('span',{class:'vd-po-badge'},'● SINGLE ELIMINATION')),
+          h('p',{class:'vd-po-sub'},'8 Swiss qualifiers · Quarterfinals → Semifinals → Grand Final. Seeding, match formats and times are pending.'),
+          h('div',{class:'vd-po-scroll',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup playoff board'},diagram)),
+        h('div',{class:'wc-po-qualifiers','aria-label':'Eight playoff qualification slots'},Array.from({length:8},function(_,i){
+          return h('span',{title:'Swiss qualifier slot '+(i+1)},'?');
+        }))));
     }
     function winterBracket(path){
       var stage=path[2];
