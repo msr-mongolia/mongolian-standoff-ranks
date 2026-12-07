@@ -11621,7 +11621,7 @@ const eloMatches=results.map(match=>{
   verifiedElo[team]={before:previous.before,after,change:after-previous.before,w:previous.w+w,l:previous.l+l};
  }
  return {a:match.a,b:match.b,roundDiff:diff,mapCount:count,aWins,bWins,aBefore:ra,bBefore:rb,aChange:aAfter-ra,bChange:bAfter-rb,aAfter,bAfter};
-}).filter(Boolean);
+}); // Preserve the index shared with results, including missing ELO rows.
 // Historical MSR proxy without demo randomness; this is estimated ADR, not measured damage.
 const verifiedRounds={Rust:24,Province:20,Sandstone:23};
 const matchRounds={KngZz:{Dune:15,Rust:20},mpct:{Dune:15,Rust:20}};
@@ -12222,8 +12222,6 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
  matchPanel.dataset.shareKey = shareKey;
  const __build=()=>{
  const finishedDisplayName=(tag)=>window.msrDispName(tag);
- const title=document.createElement('h2');title.textContent=(match.sps?'SPS':match.void?'VOID':'MSL S2')+' · Finished match · '+finishedDisplayName(match.a)+' '+match.score+' '+finishedDisplayName(match.b);
- const subtitle=document.createElement('p');const em=eloMatches[matchIndex];subtitle.textContent='Verified map scores and player K/D/A · '+match.maps.map(m=>m[0]+' '+m[1]+'–'+m[2]).join(' · ')+(((match.auto||{}).a||0)+((match.auto||{}).b||0)?' · +'+(((match.auto||{}).a||0)+((match.auto||{}).b||0))+' auto-win map (no round score)':'')+' · RD '+(em.roundDiff>=0?'+':'')+em.roundDiff+' · '+em.mapCount+' maps · ELO '+finishedDisplayName(match.a)+' '+(em.aChange>=0?'+':'')+em.aChange+' / '+finishedDisplayName(match.b)+' '+(em.bChange>=0?'+':'')+em.bChange;
  const actions = document.createElement('div');
  actions.className = 'msr-result-share';
  const status = document.createElement('span');
@@ -12283,7 +12281,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
    const lg=document.createElement('img');lg.className='msr-finished-logo';lg.alt=name+' logo';lg.hidden=true;lg.onerror=()=>{lg.hidden=true;};
    const nm=document.createElement('b');nm.textContent=finishedDisplayName(name);
    const badge=document.createElement('em');badge.textContent=won?'WIN':(((match.auto||{}).a||0)+((match.auto||{}).b||0)?'AUTO':'LOSS');badge.className='msr-stamp '+(won?'msr-stamp-win':(badge.textContent==='AUTO'?'msr-stamp-auto':'msr-stamp-loss'));
-   const eloT=document.createElement('span');eloT.textContent='ELO '+after+' ('+(change>=0?'+':'')+change+')';
+   const eloT=document.createElement('span');eloT.textContent=Number.isFinite(change)&&Number.isFinite(after)?'ELO '+after+' ('+(change>=0?'+':'')+change+')':'ELO pending';
    t.append(lg,nm,badge,eloT);t.style.cursor='pointer';t.addEventListener('click',e=>{e.stopPropagation();location.hash=teamHash(name);});return t;
   };
   const mc=document.createElement('div');mc.className='mc';
@@ -12294,10 +12292,10 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
   const sb=document.createElement('span');sb.className=aWon?'l':'w';sb.textContent=sp[1];msc.append(sa,cl,sb);
   const mdt=document.createElement('div');mdt.className='mdt';mdt.textContent=sched?'Nov '+sched.date+', 2026':'Finished';
   mc.append(mst,msc,mdt);
-  mh.append(mkTeam(match.a,aWon,elo0.aChange,elo0.aAfter),mc,mkTeam(match.b,!aWon,elo0.bChange,elo0.bAfter));
+  mh.append(mkTeam(match.a,aWon,elo0?.aChange,elo0?.aAfter),mc,mkTeam(match.b,!aWon,elo0?.bChange,elo0?.bAfter));
   content.appendChild(mh);
   const mi2=document.createElement('div');mi2.className='mi2';
-  [['b','MSL Major S2'],['span',match.stage4?'Playoff · '+({qf:'Quarterfinal',sf:'Semifinal',final:'Final'}[match.round]||'Playoff')+(match.round==='final'?' · Bo5':' · Bo3'):match.stage3?'Stage 3 · Swiss · Round '+(match.round||1)+' · Bo3':match.stage2?'Stage 2 · Zone '+match.zone+' · Bo3':sched?'Group '+sched.group+' · Bo3':'Bo3'],['span',match.stage4&&match.round==='final'?'Best of 5':'Best of 3']].forEach(([tg,tx])=>{const e=document.createElement(tg);e.textContent=tx;mi2.appendChild(e);});
+  [['b',match.sps?'SPS':match.void?'VOID':'MSL Major S2'],['span',match.sps?(match.spsLabel||'SPS')+' · Bo3':match.stage4?'Playoff · '+({qf:'Quarterfinal',sf:'Semifinal',final:'Final'}[match.round]||'Playoff')+(match.round==='final'?' · Bo5':' · Bo3'):match.stage3?'Stage 3 · Swiss · Round '+(match.round||1)+' · Bo3':match.stage2?'Stage 2 · Zone '+match.zone+' · Bo3':sched?'Group '+sched.group+' · Bo3':'Bo3'],['span',match.stage4&&match.round==='final'?'Best of 5':'Best of 3']].forEach(([tg,tx])=>{const e=document.createElement(tg);e.textContent=tx;mi2.appendChild(e);});
   content.appendChild(mi2);
   const gh=text=>{const g=document.createElement('div');g.className='grp-h';g.textContent=text;return g;};
   content.appendChild(gh('Maps'));
@@ -12350,7 +12348,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
    byNick.forEach((p,key)=>candidates.push({...p,team,key,rating:Number(msrRating(p.k,p.d,p.a,p.rounds)||0)}));
   });
   candidates.sort((a,b)=>b.rating-a.rating||b.k-a.k||a.d-b.d);
-  const mvp=candidates[0];
+  const mvp=(tab.all&&coverage.pending)?null:candidates[0];
   [match.a,match.b].forEach(team=>{
    const totals=new Map();
    selected.forEach(m=>getPlayers(m,team).forEach(([nick,k,d,assists])=>{
@@ -13351,7 +13349,6 @@ html body .brand .nm::after{background:#b6ff2b;box-shadow:0 0 0 4px rgba(182,255
 <script src="assets/msr-live.js" defer></script>
 </body>
 </html>
-
 
 
 
