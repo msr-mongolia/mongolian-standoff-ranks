@@ -2902,6 +2902,13 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
 #app .msr-wc-match span{display:block;font-size:12px}
 #app .msr-wc-match span+span{border-top:1px solid #435668;padding-top:3px;margin-top:3px}
 #app .msr-wc-match-detail{max-width:650px}
+#app .msr-wc-stage-tabs a{flex:0 1 auto}
+#app .msr-wc-bracket>h2{font-size:17px;margin:8px 0;color:#cfefff}
+#app .msr-wc-slots{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 3px;padding:0;max-width:740px}
+#app .msr-wc-slots li{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid #384f60;border-radius:8px;background:#1a2937;padding:9px 12px;color:#c7ddeb;min-width:0;font-size:13px}
+#app .msr-wc-slots strong{color:#97b4c7;font-size:11px}
+@media(max-width:410px){#app .msr-wc-stage-tabs a{padding-inline:8px;font-size:12px}#app .msr-wc-slots li{padding-inline:8px}}
+
 #app .msr-wc-match-detail ul{margin:10px 0;padding-left:19px;color:#e1eef7}
 #app .msr-wc-match-detail li{padding:6px 0}
 @media(max-width:520px){#app .msr-wc-round{flex-basis:172px}#app .msr-wc-round-jump button{padding:0 9px;font-size:11px}}
@@ -11754,82 +11761,87 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   }
   (function () {
     var baseV=V.event;
-    function createBracket(){
-      var order=[1,2];
-      for(var size=4;size<=64;size*=2)order=order.flatMap(function(n){return [n,size+1-n];});
-      var stages=[
-        {id:'play-in',name:'Opening round',short:'Opening',games:[]},
-        {id:'r32',name:'Round of 32',short:'R32',games:[]},
-        {id:'r16',name:'Round of 16',short:'R16',games:[]},
-        {id:'qf',name:'Quarterfinals',short:'QF',games:[]},
-        {id:'sf',name:'Semifinals',short:'SF',games:[]},
-        {id:'final',name:'Grand Final',short:'Final',games:[]}
-      ];
-      function slot(n){return 'Slot '+n+' · TBD';}
-      function game(round,a,b){
-        var x={key:round.id+'-'+(round.games.length+1),round:round.name,roundId:round.id,num:round.games.length+1,sides:[a,b]};
-        round.games.push(x);
-        return 'Winner of '+round.short+' '+x.num;
-      }
-      var survivors=[];
-      for(var j=0;j<order.length;j+=2){
-        var a=order[j],b=order[j+1];
-        survivors.push(a>WINTER_CUP.teams?slot(b):b>WINTER_CUP.teams?slot(a):game(stages[0],slot(a),slot(b)));
-      }
-      stages.slice(1).forEach(function(round){
-        var next=[];
-        for(var i=0;i<survivors.length;i+=2)next.push(game(round,survivors[i],survivors[i+1]));
-        survivors=next;
-      });
-      return stages;
-    }
-    var previewBracket=createBracket(), bracketHref='#event/'+WINTER_CUP.id+'/bracket';
+    var bracketHref='#event/'+WINTER_CUP.id+'/bracket';
+    var groupNames=['A','B','C','D','E','F'];
     function bracketTabs(active){
       return h('nav',{class:'msr-wc-tabs','aria-label':'Winter Cup sections'},
         h('a',{href:'#event/'+WINTER_CUP.id,'aria-current':active==='overview'?'page':null},'Overview'),
         h('a',{href:bracketHref,'aria-current':active==='bracket'?'page':null},'Bracket'));
     }
     function allEvents(){return h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'});}
-    function matchName(g){return g.round==='Grand Final'?g.round:g.round+' · Match '+g.num;}
-    function winterBracket(matchId){
-      var e=WINTER_CUP;
-      var m=matchId?previewBracket.flatMap(function(r){return r.games;}).find(function(g){return g.key===matchId;}):null;
-      if(m||matchId){
-        return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('bracket'),
-          h('section',{class:'msr-wc-bracket msr-wc-match-detail'},
-            h('span',{class:'msr-winter-kicker'},e.n+' · Bracket preview'),
-            h('h1',null,m?matchName(m):'Match not found'),
-            m?h('ul',{'aria-label':'Match slots'},m.sides.map(function(x){return h('li',null,x);})):null,
-            h('p',{class:'msr-wc-note'},m?'Teams, time, format and results are not confirmed.':'Choose a match from the bracket.'),
-            h('a',{class:'msr-winter-discord',href:bracketHref},'Back to bracket')));
+    function stageTabs(active){
+      return h('nav',{class:'msr-wc-tabs msr-wc-stage-tabs','aria-label':'Winter Cup stages'},
+        [['groups','1 · Groups'],['swiss','2 · Swiss'],['playoff','3 · Playoff']].map(function(p){
+          return h('a',{href:bracketHref+'/'+p[0],'aria-current':active===p[0]?'page':null},p[1]);
+        }));
+    }
+    function bracketShell(stage, content){
+      return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('bracket'),stageTabs(stage),content);
+    }
+    function teamSlots(count,label){
+      return h('ol',{class:'msr-wc-slots','aria-label':label},
+        Array.from({length:count},function(_,i){
+          return h('li',null,h('span',null,'Slot '+(i+1)),h('strong',null,'TBD'));
+        }));
+    }
+    function groupsPage(group){
+      var letter=String(group||'a').toUpperCase();
+      if(groupNames.indexOf(letter)<0)letter='A';
+      return bracketShell('groups',h('section',{class:'msr-wc-bracket'},
+        h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 1'),
+        h('h1',null,'Group stage'),
+        h('p',{class:'msr-wc-note'},'48 teams · 6 groups of 8 · 16 teams advance to Swiss. Group draw and qualification rules are not yet confirmed.'),
+        h('nav',{class:'msr-wc-tabs','aria-label':'Select a group'},
+          groupNames.map(function(x){return h('a',{href:bracketHref+'/groups/'+x.toLowerCase(),'aria-current':x===letter?'page':null},'Group '+x);})),
+        h('h2',null,'Group '+letter+' · 8 teams'),teamSlots(8,'Group '+letter+' team slots')));
+    }
+    function swissPage(){
+      return bracketShell('swiss',h('section',{class:'msr-wc-bracket'},
+        h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 2'),
+        h('h1',null,'16-team Swiss'),
+        h('p',{class:'msr-wc-note'},'The 16 qualifiers from the group stage enter Swiss. Pairings, round rules and match times are pending.'),
+        teamSlots(16,'Swiss qualification slots')));
+    }
+    function playoffGames(){
+      return [
+        {id:'qf',label:'Quarterfinals',matches:[[1,8],[4,5],[2,7],[3,6]].map(function(x,i){
+          return {id:'qf-'+(i+1),label:'Quarterfinal '+(i+1),slots:x.map(function(n){return 'Playoff slot '+n+' · TBD';})};
+        })},
+        {id:'sf',label:'Semifinals',matches:[{id:'sf-1',label:'Semifinal 1',slots:['Winner of QF 1','Winner of QF 2']},{id:'sf-2',label:'Semifinal 2',slots:['Winner of QF 3','Winner of QF 4']}]},
+        {id:'final',label:'Grand Final',matches:[{id:'final-1',label:'Grand Final',slots:['Winner of SF 1','Winner of SF 2']}]}
+      ];
+    }
+    function playoffPage(matchId){
+      var rounds=playoffGames(), href=bracketHref+'/playoff';
+      if(matchId){
+        var m=rounds.flatMap(function(x){return x.matches;}).find(function(x){return x.id===matchId;});
+        return bracketShell('playoff',h('section',{class:'msr-wc-bracket msr-wc-match-detail'},
+          h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Playoff preview'),
+          h('h1',null,m?m.label:'Match not found'),
+          m?h('ul',{'aria-label':'Match slots'},m.slots.map(function(x){return h('li',null,x);})):null,
+          h('p',{class:'msr-wc-note'},'Teams, time and match format are not confirmed.'),
+          h('a',{class:'msr-winter-discord',href:href},'Back to playoff')));
       }
-      var scroller=h('div',{class:'msr-wc-scroll',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup bracket'});
-      var buttons=h('div',{class:'msr-wc-round-jump','aria-label':'Jump to round'});
-      previewBracket.forEach(function(r,index){
-        var col=h('section',{class:'msr-wc-round','aria-label':r.name},
-          h('h2',null,r.name,h('small',null,r.games.length+(r.games.length===1?' match':' matches'))),
-          r.games.map(function(g){return h('a',{class:'msr-wc-match',href:bracketHref+'/'+g.key},
-            h('small',null,matchName(g)),g.sides.map(function(s){return h('span',null,s);}));}));
-        scroller.appendChild(col);
-        buttons.appendChild(h('button',{type:'button','aria-current':index===0?'true':null,onclick:function(){
-          var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          var nextLeft=col.getBoundingClientRect().left-scroller.getBoundingClientRect().left+scroller.scrollLeft;
-          scroller.scrollTo({left:nextLeft,behavior:reduce?'auto':'smooth'});
-          Array.from(buttons.children).forEach(function(b){b.removeAttribute('aria-current');});
-          this.setAttribute('aria-current','true');
-        }},r.short));
-      });
-      return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('bracket'),
-        h('section',{class:'msr-wc-bracket'},
-          h('span',{class:'msr-winter-kicker'},e.n+' · Bracket preview'),
-          h('h1',null,'48-team bracket'),
-          h('p',{class:'msr-wc-note'},'Example: single elimination · 16 opening matches · 16 byes. Official format, teams and match times are not confirmed.'),
-          buttons,scroller));
+      return bracketShell('playoff',h('section',{class:'msr-wc-bracket'},
+        h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 3'),
+        h('h1',null,'Playoff'),
+        h('p',{class:'msr-wc-note'},'8-team example bracket. The number of playoff qualifiers and final format are not yet confirmed.'),
+        h('div',{class:'msr-wc-scroll',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup playoff bracket'},
+          rounds.map(function(r){return h('section',{class:'msr-wc-round','aria-label':r.label},h('h2',null,r.label),
+            r.matches.map(function(m){return h('a',{class:'msr-wc-match',href:href+'/'+m.id},h('small',null,m.label),
+              m.slots.map(function(x){return h('span',null,x);}));}));}))));
+    }
+    function winterBracket(path){
+      var stage=path[2];
+      if(stage==='swiss')return swissPage();
+      if(stage==='playoff')return playoffPage(path[3]);
+      if(stage&&/^((qf|sf|final)-\d+)$/.test(stage))return playoffPage(stage);
+      return groupsPage(stage==='groups'?path[3]:null);
     }
     V.event=function(arg){
       var path=String(arg||'').split('/');
       if(path[0]!==WINTER_CUP.id)return baseV.apply(this,arguments);
-      if(path[1]==='bracket')return winterBracket(path[2]);
+      if(path[1]==='bracket')return winterBracket(path);
       var e=WINTER_CUP;
       return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('overview'),
         h('section',{class:'msr-winter-showcase','aria-label':e.n},
