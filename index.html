@@ -4533,14 +4533,31 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     return sum>w*hgt*1.7;
   }
+  // News is a rolling display; the Results ledger and Discord are not changed.
+  var msrNewsExpiryTimer=0;
+  var MSR_NEWS_POST_LIFETIME_MS=7*24*60*60*1000;
+  function msrNewsPostExpiresAt(row){
+    var published=Date.parse(row&&row.published_at);
+    return Number.isFinite(published)?published+MSR_NEWS_POST_LIFETIME_MS:NaN;
+  }
+  function msrNewsPostIsCurrent(row,now){
+    var expiry=msrNewsPostExpiresAt(row);
+    return Number.isFinite(expiry)&&expiry-MSR_NEWS_POST_LIFETIME_MS<=now&&now<expiry;
+  }
   function msrRecentResultNews() {
     var api = window.MSR_RESULT_NEWS;
     var now=Date.now(), rows=window.MSR_VERIFIED_RESULT_NEWS_ROWS;
     var vipRows=Array.isArray(rows)?rows.filter(function(row){
-      return row&&(msrVipTeamActive(msrVipCodeForLabel(row.a),now)||msrVipTeamActive(msrVipCodeForLabel(row.b),now));
+      return msrNewsPostIsCurrent(row,now)&&(msrVipTeamActive(msrVipCodeForLabel(row.a),now)||msrVipTeamActive(msrVipCodeForLabel(row.b),now));
     }):[];
     var cards = api ? api.select(vipRows,window.msrCalc) : [];
+    clearTimeout(msrNewsExpiryTimer);
+    msrNewsExpiryTimer=0;
     if (!cards.length) return null;
+    var expires=Math.min.apply(null,cards.map(function(item){return msrNewsPostExpiresAt(item.row);}));
+    msrNewsExpiryTimer=setTimeout(function(){
+      if(/^($|news)(\/|$)/.test(H))route(true);
+    },Math.max(0,expires-Date.now()));
     function newsIdentity(label){
       var raw=String(label||'').trim(),key=__msrNk(raw);
       if(!key)return {name:raw,src:null};
