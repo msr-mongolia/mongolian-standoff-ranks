@@ -11977,7 +11977,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     function anvexGroupRoundRobin(letter,e){
       var group=ANVEX_GROUP_DATA[letter], size=16, rounds=size-1;
       var stats=Object.create(null);
-      group.teams.forEach(function(code){if(T[code])stats[code]={played:0,w:0,l:0,p:0,scored:0};});
+      group.teams.forEach(function(code){if(T[code])stats[code]={played:0,w:0,l:0,p:0,scored:0,rd:0,roundsKnown:0};});
       var counted=new Set();
       Object.values(group.rounds).forEach(function(rows){rows.forEach(function(r){
         if(!r||!stats[r.a]||!stats[r.b]||r.a===r.b||!Number.isInteger(r.as)||!Number.isInteger(r.bs)||r.as<0||r.bs<0||r.as===r.bs)return;
@@ -11986,6 +11986,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         if(r.as>r.bs){a.w++;b.l++;}else{b.w++;a.l++;}
         if(Number.isInteger(r.ap)){a.p+=r.ap;a.scored++;}
         if(Number.isInteger(r.bp)){b.p+=r.bp;b.scored++;}
+        var maps=r.maps;
+        if(Array.isArray(maps)&&maps.length===r.as+r.bs&&maps.every(function(m){
+          return m&&Number.isInteger(m.aScore)&&Number.isInteger(m.bScore)&&m.aScore>=0&&m.bScore>=0&&m.aScore!==m.bScore;
+        })&&maps.filter(function(m){return m.aScore>m.bScore;}).length===r.as){
+          var diff=maps.reduce(function(total,m){return total+m.aScore-m.bScore;},0);
+          a.rd+=diff;b.rd-=diff;a.roundsKnown++;b.roundsKnown++;
+        }
       });});
       function squad(code,fallback){
         return code&&T[code]?h('a',{class:'wc-major-team',href:teamHref(code)},crest(code,'sm'),h('span',null,T[code].n)):
@@ -11994,11 +12001,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var heading='Group '+letter+' standings';
       var table=h('div',{class:'wc-major-standings'},h('h3',null,heading.toUpperCase()),
         h('div',{class:'wc-major-table-scroll'},h('table',{class:'wc-major-table','aria-label':heading},
-          h('thead',null,h('tr',null,['#','TEAM','MP','W','L','PTS'].map(function(text){return h('th',{scope:'col'},text);}))),
+          h('thead',null,h('tr',null,['#','TEAM','MP','W','L','PTS','RD'].map(function(text){return h('th',{scope:'col',title:text==='RD'?'Round difference (rounds won minus rounds lost)':null},text);}))),
           h('tbody',null,Array.from({length:size},function(_,i){
             var code=group.teams[i], st=stats[code];
             return h('tr',null,h('td',null,String(i+1)),h('td',null,squad(code,'Team slot '+(i+1))),
-              [st?st.played:'-',st?st.w:'-',st?st.l:'-',st&&st.played&&st.played===st.scored?st.p:'-'].map(function(n){return h('td',null,String(n));}));
+              [st?st.played:'-',st?st.w:'-',st?st.l:'-'].map(function(n){return h('td',null,String(n));}),
+              h('td',null,st&&st.played&&st.played===st.scored?String(st.p):'-'),
+              h('td',{class:'msr-anv-rd'+(st&&st.played&&st.roundsKnown===st.played?(st.rd>0?' pos':st.rd<0?' neg':''):'')},
+                st&&st.played&&st.roundsKnown===st.played?(st.rd>0?'+'+st.rd:String(st.rd)):'-'));
           })))));
       var fixtures=h('div',{class:'msr-anv-rr-fixtures','aria-live':'polite'});
       function paintRound(n){
@@ -12018,7 +12028,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           h('aside',{class:'wc-major-rules'},
             h('h3',null,'ROUND ROBIN'),
             h('div',{class:'wc-major-facts'},[['3','GROUPS'],['16','PER GROUP'],['15','ROUNDS'],['120','MATCHES / GROUP']].map(function(row){return h('div',null,h('b',null,row[0]),h('small',null,row[1]));})),
-            h('p',null,'Each team plays every other team in its group once. Swiss qualification slots are not yet confirmed.'),
+            h('p',null,'Each team plays every other team in its group once. RD = rounds won minus rounds lost; shown when round scores are complete. Swiss qualification slots are not yet confirmed.'),
             h('div',{class:'wc-major-schedule'},h('h3',null,'MATCH SCHEDULE'),roundSelect,
               h('p',null,'Official pairings and start times are pending.'),fixtures))));
     }
@@ -14409,6 +14419,7 @@ html body #app .msr-desk-result-list .msr-result-stable-side .msr-hltv-summary-l
 html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="true"] strong{text-shadow:0 1px 3px #000,0 0 3px #000}
 </style>
 <style id="msr-anvex-event">
+#app .msr-anv-rd{font-weight:800;font-variant-numeric:tabular-nums}#app .msr-anv-rd.pos{color:#69e5a4}#app .msr-anv-rd.neg{color:#ff788e}
 .msr-anv-out{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:7px 0;color:#ff999f;background:#3b232a;border:1px solid #79404b;border-radius:8px;font-size:12px}
 .msr-anv-out span{color:#e4b7bd}.msr-anv-out-logos{display:flex;gap:5px;flex-wrap:wrap}
 .msr-anv-swiss,.msr-anv-swiss-scroll{min-width:0;max-width:100%;overflow-x:auto}
