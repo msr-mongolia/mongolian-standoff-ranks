@@ -2965,6 +2965,21 @@ window.MSR_SPONSORS=window.MSR_SPONSORS||[
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 
 <script src="assets/msr-match-engine.js"></script>
+<script src="assets/msr-result-news.js"></script>
+<style>
+.msr-rn{display:grid;gap:12px;margin:12px 0 21px}
+.msr-rn>h2{font-size:1.1rem;margin:0}
+.msr-rn-card{display:grid;gap:13px;padding:clamp(12px,2.5vw,23px);overflow:hidden;border:1px solid #32485b;border-radius:16px;background:radial-gradient(ellipse at 18% 0,#293358,transparent 60%),radial-gradient(ellipse at 95% 75%,#132f36,transparent 55%),#0c1520;color:#f1f7ff}
+.msr-rn-stage{color:#b9c9db;font-size:.73rem;letter-spacing:.095em;font-weight:750;text-transform:uppercase}
+.msr-rn-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:8px}
+.msr-rn-team{min-width:0;display:grid;justify-items:center;gap:6px;font-weight:800;overflow-wrap:anywhere;text-wrap:balance}
+.msr-rn-score strong{font-variant-numeric:tabular-nums;font-size:clamp(28px,6vw,62px);line-height:1;color:#fff;white-space:nowrap}
+.msr-rn-maps{display:flex;flex-wrap:wrap;gap:6px;text-align:center!important}
+.msr-rn-maps span{flex:1 0 91px;padding:6px;background:#18263a;border:1px solid #33445b;border-radius:6px;color:#eaf3ff;font-size:.77rem}
+.msr-rn-mvp{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:10px;border-left:3px solid #a1ec73;background:#162d2b;border-radius:4px;overflow-wrap:anywhere}
+.msr-rn-mvp b{letter-spacing:.08em;font-size:.75rem;color:#a1ec73}
+.msr-rn-mvp span{font-size:.81rem;color:#d9eee6}
+</style>
 <script>
 /* Verified screenshot transcriptions; K,D,A are ordered as displayed in MSR. */
 // Partial map screenshots are retained separately; do not award match ELO until winner is confirmed.
@@ -4453,6 +4468,26 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           h('a', { class: 'msr-today-more', href: '#results' }, 'Бүх дүн →'))));
   }
 
+  function msrRecentResultNews() {
+    var api = window.MSR_RESULT_NEWS;
+    var cards = api ? api.select(window.MSR_VERIFIED_RESULT_NEWS_ROWS,window.msrCalc) : [];
+    if (!cards.length) return null;
+    function rnTeam(name) {
+      var code = window.msrRelTeamKeyPublic && window.msrRelTeamKeyPublic(name);
+      return h('span',{class:'msr-rn-team'},code && T[code] ? crest(code,'sm') : null,name);
+    }
+    return h('section',{class:'msr-rn','aria-label':'Match results news'},
+      h('h2',null,'Match results'),
+      cards.map(function(item) {
+        var r = item.row, p = item.mvp;
+        return h('article',{class:'msr-rn-card'},
+          h('span',{class:'msr-rn-stage'},'SPS · Swiss Round '+r.swiss_round+' · FINAL SCORE'),
+          h('div',{class:'msr-rn-score'},rnTeam(r.a),h('strong',null,r.a_score+' : '+r.b_score),rnTeam(r.b)),
+          h('div',{class:'msr-rn-maps'},r.maps.map(function(m){ return h('span',null,m.map+' '+m.aScore+'–'+m.bScore); })),
+          h('div',{class:'msr-rn-mvp'},h('b',null,'MATCH MVP'), h('strong',null,p.nick),
+            h('span',null,r[p.side]+' · '+p.k+'/'+p.d+'/'+p.a+' K/D/A · '+p.rating.toFixed(2)+' Rating')));
+      }));
+  }
   V.news = function () {
     function msrPost(n, label){
       return n ? h('article', { class:'msr-about-post' },
@@ -4500,6 +4535,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     return h('div', { class: 'msr-post-feed' },
       msrTodayPanel(new Date()),
       featured,
+      msrRecentResultNews(),
       nwFeed,
       h('article', { class: 'msr-about-post' },
         h('header', { class: 'msr-post-author' },
@@ -10935,12 +10971,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       /* Results published by the server (edge function msr-results-ai reads the scoreboard screenshots, table msr_live_results).
          They need no commit: entries already hard-coded above (same sourceMessageId) win. */
       try{
-        var liveResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps&tournament=eq.sps&order=source_timestamp.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
+        var liveResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps,hidden,published_at,source_timestamp&tournament=eq.sps&hidden=eq.false&order=source_timestamp.desc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
         if(liveResponse.ok){
           var liveRows=await liveResponse.json();
           if(Array.isArray(liveRows)){
+            window.MSR_VERIFIED_RESULT_NEWS_ROWS=liveRows;
             window.MSR_SPS_SWISS=window.MSR_SPS_SWISS||[];
-            liveRows.forEach(function(r){
+            liveRows.slice().reverse().forEach(function(r){
               if(window.MSR_SPS_SWISS.some(function(x){return x.sourceMessageId===r.message_id;}))return;
               window.MSR_SPS_SWISS.push({ga:r.ga,gb:r.gb,a:r.a,b:r.b,as:r.a_score,bs:r.b_score,swissRound:r.swiss_round,date:r.match_date,sourceMessageId:r.message_id,maps:r.maps||[]});
             });
@@ -10971,7 +11008,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         var feedResponse=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_sps_result_feed?select=message_id,content,source_timestamp&order=source_timestamp.asc&limit=300',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)});
         if(feedResponse.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
       }catch(_feedError){}
-      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch)(\/|$)/.test(H)) route();
+      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results)(\/|$)/.test(H)) route();
 
     } catch (e) { console.warn('MSR teams sync error',e); if(window.MSR_ROSTER_LOAD_STATE!=='ready'){window.MSR_ROSTER_LOAD_STATE='error';if(/^(ranking|tpranking|players|player)(\/|$)/.test(H))route();} }
   }
@@ -13314,7 +13351,6 @@ html body .brand .nm::after{background:#b6ff2b;box-shadow:0 0 0 4px rgba(182,255
 <script src="assets/msr-live.js" defer></script>
 </body>
 </html>
-
 
 
 
