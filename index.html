@@ -11539,7 +11539,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       // These reads are independent. Start them together, but apply verified series before the fallback text feed.
       var afterRoster={relResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_discord_rel_matches?select=team_a,team_b,time_label,picks,decider,bans,source_timestamp&order=source_timestamp.desc&limit=100',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
         liveResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps,hidden,published_at,source_timestamp&tournament=eq.sps&hidden=eq.false&order=source_timestamp.desc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
-        fixResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=a,b,match_date,match_time,maps,info&tournament=eq.sps&order=match_date.asc,match_time.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
+        fixResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=a,b,match_date,match_time,maps,info&tournament=eq.sps&hidden=eq.false&order=match_date.asc,match_time.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
         feedResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_sps_result_feed?select=message_id,content,source_timestamp&order=source_timestamp.asc&limit=300',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;})};
       try{
         var relResponse=await afterRoster.relResponse;
@@ -11569,6 +11569,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         var fixResponse=await afterRoster.fixResponse;
         if(fixResponse?.ok){
           var fixRows=await fixResponse.json();
+          if(Array.isArray(fixRows))window.MSR_SPS_OFFICIAL_FIXTURES=fixRows.filter(function(r){return r&&r.a&&r.b&&r.match_date;});
           if(Array.isArray(fixRows)&&fixRows.length){
             var fk=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');},fpair=function(x,y){return [fk(x),fk(y)].sort().join('|');};
             window.MSR_SPS_SCHEDULE=window.MSR_SPS_SCHEDULE||[];window.MSR_LIVE_SCHEDULE=window.MSR_LIVE_SCHEDULE||[];
@@ -12524,7 +12525,7 @@ function syncVerifiedResultRows(){
  results.length=baseResultCount;
  window.msrVoidAll().forEach(r=>{
  if(!r.ea||!r.eb||r.as===r.bs)return;
- results.push({group:'',void:true,sps:!!r.sps,spsLabel:r.spsLabel||'',round:r.round||1,vdate:r.date||1113,a:r.ea,b:r.eb,winner:r.as>r.bs?r.ea:r.eb,score:r.as+'–'+r.bs,maps:(r.maps||[]).map(x=>[x.map,x.aScore,x.bScore]),screenshotMaps:r.maps||[],pendingMap:r.pendingMap||null,pendingKda:r.pendingKda||null,auto:r.auto?{a:r.as,b:r.bs}:(r.autoMaps||{a:0,b:0})});
+ results.push({group:'',void:true,sps:!!r.sps,spsLabel:r.spsLabel||'',round:r.round||1,vdate:r.date||1113,a:r.ea,b:r.eb,resultTeamA:r.a,resultTeamB:r.b,winner:r.as>r.bs?r.ea:r.eb,score:r.as+'–'+r.bs,maps:(r.maps||[]).map(x=>[x.map,x.aScore,x.bScore]),screenshotMaps:r.maps||[],pendingMap:r.pendingMap||null,pendingKda:r.pendingKda||null,auto:r.auto?{a:r.as,b:r.bs}:(r.autoMaps||{a:0,b:0})});
  });
  // Keep match cards and their ELO-detail indices aligned after the ledger refresh.
  const verifiedElo={};
@@ -12916,6 +12917,7 @@ function msrQAMemo(sel){
  return msrQAMemoCache[sel];
 }
 function updateFinishedClanMedia(side){
+ if(side.classList.contains('msr-result-stable-side'))return;
  const normKey=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const key=normKey(side.dataset.team);
  // A bare PCDx tag cannot identify one of the two teams.
@@ -13011,8 +13013,8 @@ function updateFinishedClanMedia(side){
    const matchPanel=side.closest('.msr-match-expand');
    const position=[...side.parentElement.children].indexOf(side)===0?'a':'b';
    const summaryImg=matchPanel?.querySelector('.msr-hltv-summary-'+position+' .msr-hltv-summary-logo');
-   if(summaryImg){summaryImg.src=url;summaryImg.hidden=false;summaryImg.onerror=()=>{summaryImg.hidden=true;};}
-   img.onerror=()=>{img.hidden=true;if(summaryImg)summaryImg.hidden=true;};
+   if(summaryImg&&!summaryImg.closest('.msr-result-stable-side')){summaryImg.src=url;summaryImg.hidden=false;summaryImg.onerror=()=>{summaryImg.hidden=true;};}
+   img.onerror=()=>{img.hidden=true;if(summaryImg&&!summaryImg.closest('.msr-result-stable-side'))summaryImg.hidden=true;};
   }
  }
  // Use each clan's own stored BACK1, never another team's logo.
@@ -13147,6 +13149,42 @@ function msrResultCoverage(match) {
 }
 
 let resultsControls=null;
+// Resolve display dates from the exact SPS Swiss fixture; never rewrite the result ledger.
+function msrSpsResultDisplayDates(items,fixtures,resolve){
+ const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const side=(code,name)=>resolve(code||name)||norm(name||code);
+ const pair=(a,b)=>[a,b].sort().join('|');
+ const validDate=d=>Number.isInteger(d)&&d>=101&&d<=1231&&d%100>=1&&d%100<=31;
+ const Swiss=s=>Number(/(?:round\s*|\br\s*)([1-5])\b/i.exec(s||'')?.[1]||0);
+ const daysByFixture=new Map(), reserved=new Map(), occurrences=new Map(), out=new Map();
+ function collect(map,k,v){if(!map.has(k))map.set(k,new Set());map.get(k).add(v);}
+ for(const f of fixtures||[]){
+   const round=Swiss(f.info), ymd=/^2026-(\d\d)-(\d\d)$/.exec(String(f.match_date||''));
+   if(!round||!ymd)continue;
+   const date=+ymd[1]*100+ +ymd[2], a=side(null,f.a),b=side(null,f.b);
+   if(!validDate(date)||!a||!b||a===b)continue;
+   const id=round+'|'+pair(a,b);
+   collect(daysByFixture,id,date);collect(reserved,date+'|'+a,id);collect(reserved,date+'|'+b,id);
+ }
+ for(const m of items){
+   const round=Swiss(m.spsLabel);
+   if(!m.sps||!round)continue;
+   const a=side(m.resultTeamA,m.a),b=side(m.resultTeamB,m.b);
+   if(!a||!b||a===b)continue;
+   const id=round+'|'+pair(a,b), candidates=daysByFixture.get(id);
+   const confirmed=candidates?.size===1,date=confirmed?[...candidates][0]:Number(m.vdate);
+   if(!validDate(date))continue;
+   const entry={id,a,b,date,confirmed,uncertain:candidates?.size>1,conflict:false};
+   out.set(m,entry);
+   collect(occurrences,date+'|'+a,id);collect(occurrences,date+'|'+b,id);
+ }
+ for(const e of out.values()){
+   const conflict=[e.a,e.b].some(t=>[...(reserved.get(e.date+'|'+t)||[]),...(occurrences.get(e.date+'|'+t)||[])].some(id=>id!==e.id));
+   if(e.confirmed){e.conflict=[e.a,e.b].some(t=>[...(reserved.get(e.date+'|'+t)||[])].some(id=>id!==e.id));}
+   else if(conflict)e.uncertain=true;
+ }
+ return out;
+}
 function verifiedResultsDetail(){
  if(!/^#results(?:\/|$)/i.test(location.hash))return;
  const app=document.getElementById('app');if(!app||app.querySelector('.msr-finished-detail'))return;
@@ -13155,14 +13193,18 @@ function verifiedResultsDetail(){
  const section=document.createElement('section');section.className='msr-finished-detail msr-click-to-expand';
  const intro=document.createElement('p');intro.className='msr-results-intro';intro.textContent='Finished matches · Tap a match to see maps, player stats and ELO';section.appendChild(intro);
  const msrMatchSchedule=window.msrMatchSchedule;
+ const resolveTeam=id=>window.msrTagToCode?.(id)||null;
+ const spsDates=msrSpsResultDisplayDates(results,window.MSR_SPS_OFFICIAL_FIXTURES,id=>resolveTeam(id)||window.msrRelTeamKeyPublic?.(id)||null);
  results.forEach((match,matchIndex)=>{
- const matchPanel=document.createElement('details');matchPanel.className='msr-match-expand';section.appendChild(matchPanel);const _sd=match.stage3?null:msrMatchSchedule(match.a,match.b);matchPanel.dataset.ev=match.sps?'sps':match.void?'void':'msl';matchPanel.dataset.day=match.sps?String(1+(Date.UTC(2026,Math.floor(match.vdate/100)-1,match.vdate%100)-Date.UTC(2026,10,1))/86400000):match.void?String(match.vdate-1100):match.stage3?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,17])[1])):match.stage2?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,12])[1])):_sd?String(_sd.date):'';
- const summary=document.createElement('summary');summary.className='msr-match-expand-head';summary.innerHTML='';const topA=document.createElement('strong');topA.textContent=match.a;const topScore=document.createElement('b');topScore.className='msr-hltv-result-score';(function(){const sp=String(match.score).split('–');const aWin=match.winner===match.a;const x=document.createElement('span'),v=document.createElement('span'),y=document.createElement('span');x.textContent=sp[0];y.textContent=sp[1];v.textContent=' vs ';v.className='msr-vs';x.className=aWin?'msr-s-win':'msr-s-loss';y.className=aWin?'msr-s-loss':'msr-s-win';topScore.append(x,v,y);})();const topB=document.createElement('strong');topB.textContent=match.b==='SIXP'?'6LC Purple':match.b;const event=document.createElement('small');const sched=match.stage3?null:msrMatchSchedule(match.a,match.b);event.textContent=match.sps?'SPS · '+String(match.spsLabel||'').toUpperCase()+' · '+new Date(2026,Math.floor(match.vdate/100)-1,match.vdate%100).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()+' · BO3':match.void?'VOID TOURNAMENT · SWISS · ROUND '+match.round+' · NOV '+(match.vdate-1100):match.stage4?'MSL MAJOR S2 · PLAYOFF · '+({qf:'QUARTERFINAL',sf:'SEMIFINAL',final:'FINAL'}[match.round]||'PLAYOFF')+' · '+(match.s2date||'NOV 24')+(match.round==='final'?' · BO5':' · BO3'):match.stage3?'MSL MAJOR S2 · STAGE 3 · SWISS · ROUND '+(match.round||1)+' · '+(match.s2date||'NOV 17')+' · BO3':match.stage2?'MSL MAJOR S2 · STAGE 2 · ZONE '+match.zone+' · '+(match.s2date||'NOV 13')+' · BO3':(sched?'MSL MAJOR · GROUP '+sched.group+' · NOV '+sched.date+' · ':'MSL MAJOR · ')+'BO3';if(sched)event.title='Group '+sched.group+' · played Nov '+sched.date;const summaryLogo=(team,position)=>{
- const wrap=document.createElement('span');wrap.className='msr-hltv-summary-team msr-hltv-summary-'+position;
- wrap.dataset.team=team;wrap.dataset.back1Label=window.msrDispName(team);
- let tint=0;for(const ch of team)tint=(tint*31+ch.charCodeAt(0))>>>0;
- wrap.style.setProperty('--msr-back1-hue',String(tint%360));
- const logo=document.createElement('img');logo.className='msr-hltv-summary-logo';logo.alt=team+' logo';logo.hidden=true;
+ const spsDate=spsDates.get(match),shownVdate=spsDate?.date||match.vdate;
+ const matchPanel=document.createElement('details');matchPanel.className='msr-match-expand';section.appendChild(matchPanel);const _sd=match.stage3?null:msrMatchSchedule(match.a,match.b);matchPanel.dataset.ev=match.sps?'sps':match.void?'void':'msl';matchPanel.dataset.day=match.sps?(spsDate?.uncertain?'0':String(1+(Date.UTC(2026,Math.floor(shownVdate/100)-1,shownVdate%100)-Date.UTC(2026,10,1))/86400000)):match.void?String(match.vdate-1100):match.stage3?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,17])[1])):match.stage2?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,12])[1])):_sd?String(_sd.date):'';
+ const summary=document.createElement('summary');summary.className='msr-match-expand-head';summary.innerHTML='';const topA=document.createElement('strong');topA.textContent=match.a;const topScore=document.createElement('b');topScore.className='msr-hltv-result-score';(function(){const sp=String(match.score).split('–');const aWin=match.winner===match.a;const x=document.createElement('span'),v=document.createElement('span'),y=document.createElement('span');x.textContent=sp[0];y.textContent=sp[1];v.textContent=' vs ';v.className='msr-vs';x.className=aWin?'msr-s-win':'msr-s-loss';y.className=aWin?'msr-s-loss':'msr-s-win';topScore.append(x,v,y);})();const topB=document.createElement('strong');topB.textContent=match.b==='SIXP'?'6LC Purple':match.b;const event=document.createElement('small');const sched=match.stage3?null:msrMatchSchedule(match.a,match.b);event.textContent=match.sps?'SPS · '+String(match.spsLabel||'').toUpperCase()+' · '+(spsDate?.uncertain?'DATE UNCONFIRMED':new Date(2026,Math.floor(shownVdate/100)-1,shownVdate%100).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase())+(spsDate?.conflict?' · SCHEDULE CONFLICT':'')+' · BO3':match.void?'VOID TOURNAMENT · SWISS · ROUND '+match.round+' · NOV '+(match.vdate-1100):match.stage4?'MSL MAJOR S2 · PLAYOFF · '+({qf:'QUARTERFINAL',sf:'SEMIFINAL',final:'FINAL'}[match.round]||'PLAYOFF')+' · '+(match.s2date||'NOV 24')+(match.round==='final'?' · BO5':' · BO3'):match.stage3?'MSL MAJOR S2 · STAGE 3 · SWISS · ROUND '+(match.round||1)+' · '+(match.s2date||'NOV 17')+' · BO3':match.stage2?'MSL MAJOR S2 · STAGE 2 · ZONE '+match.zone+' · '+(match.s2date||'NOV 13')+' · BO3':(sched?'MSL MAJOR · GROUP '+sched.group+' · NOV '+sched.date+' · ':'MSL MAJOR · ')+'BO3';if(sched)event.title='Group '+sched.group+' · played Nov '+sched.date;const summaryLogo=(team,position)=>{
+ const code=resolveTeam((position==='a'?match.resultTeamA:match.resultTeamB)||team)||team;
+ const wrap=document.createElement('span');wrap.className='msr-result-stable-side msr-hltv-summary-team msr-hltv-summary-'+position;
+ wrap.dataset.team=code;wrap.dataset.back1Label=window.msrDispName(team);
+ const logo=document.createElement('img');logo.className='msr-hltv-summary-logo';logo.alt='';logo.hidden=true;logo.loading='lazy';logo.decoding='async';
+ const src=window.msrTeamLogo?.(code);
+ if(src){logo.src=src;logo.hidden=false;logo.onerror=()=>{logo.hidden=true;};}
  const title=document.createElement('strong');title.textContent=window.msrDispName(team);title.dataset.tc=team;
  const won=match.winner===team;wrap.classList.add(won?'msr-team-won':'msr-team-lost');const stamp=document.createElement('em');stamp.textContent=won?'WIN':(((match.auto||{}).a||0)+((match.auto||{}).b||0)?'AUTO':'LOSS');stamp.className='msr-stamp '+(won?'msr-stamp-win':(stamp.textContent==='AUTO'?'msr-stamp-auto':'msr-stamp-loss'));
  wrap.append(logo,title,stamp);return wrap;
@@ -13216,7 +13258,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
   const nameEl=document.createElement('a');nameEl.className='msr-hltv-team-link';nameEl.href='#team/'+encodeURIComponent(name==='8MNA'?'MANAI':name==='1NFYx'?'INFYX':name);nameEl.textContent=finishedDisplayName(name);nameEl.addEventListener('click',e=>e.stopPropagation());nameWrap.appendChild(nameEl);logo.style.cursor='pointer';logo.addEventListener('click',()=>{location.hash=nameEl.href.split('#')[1]?'#'+nameEl.href.split('#')[1]:nameEl.href;});side.appendChild(nameWrap);
   // Logos are stored in the existing public team-logos bucket; keep the correct clan mapping.
   const clanLogos={'warkz':'https://gqepygqtgosvpfirahgd.supabase.co/storage/v1/object/public/team-logos/ds_458bacb8c3562ea7529ea5bb.jpg','4zi':'https://gqepygqtgosvpfirahgd.supabase.co/storage/v1/object/public/team-logos/ds_61daaa17e019d824782900de.jpg'};
-  const logoUrl=name==='SIXP'?"assets/img/839729bc6bd4.jpg":clanLogos[name.toLowerCase()];if(logoUrl){logo.src=logoUrl;logo.hidden=false;const summaryLogo=matchPanel.querySelector('.msr-hltv-summary-'+(name===match.a?'a':'b')+' .msr-hltv-summary-logo');if(summaryLogo){summaryLogo.src=logoUrl;summaryLogo.hidden=false;summaryLogo.onerror=()=>{summaryLogo.hidden=true;};}}else{const aliases={RESKK:['asterisk','reskk']};const keys=(aliases[name]||[name]).map(norm);const match=[...document.querySelectorAll('img')].find(img=>img!==logo&&img.src&&!img.src.includes('placeholder')&&keys.some(key=>norm(img.alt||'')===key||norm(img.closest('[data-team],[data-clan]')?.dataset.team||img.closest('[data-team],[data-clan]')?.dataset.clan)===key));if(match){logo.src=match.src;logo.hidden=false;}}
+  const logoUrl=name==='SIXP'?"assets/img/839729bc6bd4.jpg":clanLogos[name.toLowerCase()];if(logoUrl){logo.src=logoUrl;logo.hidden=false;const summaryLogo=matchPanel.querySelector('.msr-hltv-summary-'+(name===match.a?'a':'b')+' .msr-hltv-summary-logo');if(summaryLogo&&!summaryLogo.closest('.msr-result-stable-side')){summaryLogo.src=logoUrl;summaryLogo.hidden=false;summaryLogo.onerror=()=>{summaryLogo.hidden=true;};}}else{const aliases={RESKK:['asterisk','reskk']};const keys=(aliases[name]||[name]).map(norm);const match=[...document.querySelectorAll('img')].find(img=>img!==logo&&img.src&&!img.src.includes('placeholder')&&keys.some(key=>norm(img.alt||'')===key||norm(img.closest('[data-team],[data-clan]')?.dataset.team||img.closest('[data-team],[data-clan]')?.dataset.clan)===key));if(match){logo.src=match.src;logo.hidden=false;}}
   const score=document.createElement('span');score.textContent=status;side.appendChild(score);card.appendChild(side);updateFinishedClanMedia(side);
  });card.hidden=true;card.style.setProperty('display','none','important');content.appendChild(card);
  {
@@ -13394,7 +13436,10 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
    // Event filter: MSL or VOID results (All = both).
    const evBar=document.createElement('div');evBar.className='msr-res-ev';evBar.setAttribute('role','tablist');
    const evBtns=[['all','All'],['msl','MSL Major S2'],['void','VOID Tournament'],['sps','SPS']].map(([k,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.k=k;b.addEventListener('click',()=>{evSel=k;remember();draw();});evBar.appendChild(b);return b;});
+   const allDates=document.createElement('button');allDates.type='button';allDates.className='msr-results-all-dates';allDates.textContent='All dates';
+   allDates.addEventListener('click',()=>{sel=0;remember();draw();});
    const draw=()=>{
+    allDates.setAttribute('aria-pressed',String(sel===0));
     strip.textContent='';
     const mk=(txt,fn,cls,label)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;if(label)b.setAttribute('aria-label',label);b.addEventListener('click',fn);return b;};
     strip.appendChild(mk('‹',()=>{center=Math.max(minD,center-1);remember();draw();},'ap-arrow','Earlier'));
@@ -13417,7 +13462,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
    const controls=document.createElement('aside');
    controls.className='msr-desk-controls msr-desk-results-controls';controls.setAttribute('aria-label','Result filters');
    const controlsTitle=document.createElement('h2');controlsTitle.className='msr-desk-subhead';controlsTitle.textContent='Result filters';
-   controls.append(controlsTitle,strip,evBar);
+   controls.append(controlsTitle,strip,allDates,evBar);
    const grid=document.createElement('div');grid.className='msr-desk-result-grid';
    const list=document.createElement('div');list.className='msr-desk-result-list';
    const rowsByDay=new Map();
@@ -13426,7 +13471,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
      if(!rowsByDay.has(day)){
        const group=document.createElement('section');group.className='msr-coverage-result-day';
        const caption=document.createElement('h2');caption.className='msr-desk-subhead';
-       caption.textContent=day?new Date(2026,10,day).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'Match results';
+       caption.textContent=day?new Date(2026,10,day).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) :'Date unconfirmed';
        group.appendChild(caption);rowsByDay.set(day,group);list.appendChild(group);
      }
      rowsByDay.get(day).appendChild(result);
@@ -14898,6 +14943,20 @@ html body #app .msr-desk-event-page .ap-chip i,.msr-desk-event-page .ap-chip i s
  html body #app .msr-ranking-view-tabs a.on{background:#355742!important;border-color:#567c63!important}
 }
 
+</style>
+<style id="msr-verified-result-dates-and-emblems">
+html body #app .msr-desk-result-list .msr-result-stable-side{background:transparent!important;min-height:29px!important;padding:2px 3px!important}
+html body #app .msr-desk-result-list .msr-result-stable-side::before,html body #app .msr-desk-result-list .msr-result-stable-side::after{display:none!important}
+html body #app .msr-desk-result-list .msr-result-stable-side img{object-fit:contain}
+html body #app .msr-desk-result-list .msr-match-expand-head{gap:4px!important}
+html body #app .msr-results-all-dates{display:block;width:100%;min-height:34px;background:var(--surface);color:var(--text);border:0;border-top:1px solid var(--line);cursor:pointer}
+html body #app .msr-results-all-dates[aria-pressed="true"]{background:var(--raised);color:var(--tracer)}
+@media(max-width:760px){
+ html body #app .msr-desk-result-list .msr-match-expand-head{min-height:0!important;padding:5px 7px!important;border-radius:0!important}
+ html body #app .msr-desk-result-list :is(.msr-match-expand,.msr-desk-result-meta){border-radius:0!important}
+ html body #app .msr-desk-result-list .msr-result-coverage{padding:0!important;border:0!important;background:none!important}
+ html body #app .msr-desk-result-list .msr-desk-result-meta{display:flex;flex-wrap:wrap;gap:2px 6px}
+}
 </style>
 </body>
 </html>
