@@ -11975,7 +11975,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     // Fill only with verified Anvex seeds (MSR team codes) and winner indexes (0 or 1).
     var ANVEX_BOARD_DATA={A:{seeds:{},winners:{}},B:{seeds:{},winners:{}},C:{seeds:{},winners:{}},final:{seeds:{},winners:{}}};
     function triplePlan(group,data){
-      var lanes=[[],[],[]], waves=[], pairSeeds=[1,16,8,9,4,13,5,12,2,15,7,10,3,14,6,11];
+      var lanes=[[],[],[]], waves=[], eliminated=[], pairSeeds=[1,16,8,9,4,13,5,12,2,15,7,10,3,14,6,11];
       function output(entry,from,won,verified){
         return {label:(won?'Winner ':'Loser ')+from,from:from,won:won,team:verified?(entry.team||''):'',w:entry.w+(won?1:0),l:entry.l+(won?0:1)};
       }
@@ -11990,13 +11990,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             drawn.push({code:code,inputs:[one,two],winner:verified?winner:null,losses:losses});
             next[losses].push(output(winSlot,code,true,verified));
             if(losses<2)next[losses+1].push(output(loseSlot,code,false,verified));
+            else if(verified)eliminated.push(output(loseSlot,code,false,true));
           }
           if(queue.length%2)next[losses].push(queue[queue.length-1]);
         });
         waves.push(drawn);
         lanes=next;
       }
-      return {waves:waves,finalists:lanes.map(function(q){return q[0];})};
+      return {waves:waves,eliminated:eliminated,finalists:lanes.map(function(q){return q[0];})};
     }
     function bracketDrawing(group){
       var data=ANVEX_BOARD_DATA[group||'final'], plan=triplePlan(group,data), W=plan.waves.length*94+12, H=532, coords={}, targets=[];
@@ -12047,11 +12048,60 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       region.appendChild(board);
       return h('div',{class:'msr-anv-record'},
         h('p',{class:'msr-anv-rule'},'16 teams. Eliminated after 3 losses.'),
+        eliminationSummary(plan.eliminated.map(function(e){return e.team;})),
         h('div',{class:'msr-anv-record-key'},h('span',{class:'win'},'Win path'),h('span',{class:'loss'},'Loss path'),h('span',null,'Swipe for more rounds')),
         region,info,
         h('p',{class:'msr-anv-board-note'},Object.keys(data.seeds).length?'Only confirmed teams and results are shown.':'Official team logos will appear once the draw is confirmed.'),
         h('details',{class:'msr-anv-board-end'},h('summary',null,group?'Stage 2 qualification':'Finals'),
           h('p',null,group?'Advancement slots are to be announced.':'Losses carry through the finals. A team is eliminated only on its third loss.')));
+    }
+    function eliminationSummary(teams){
+      return h('section',{class:'msr-anv-out','aria-label':'Eliminated teams'},
+        h('strong',null,'Eliminated'),h('span',null,teams.length?teams.length+' teams':'No verified eliminations yet'),
+        teams.length?h('div',{class:'msr-anv-out-logos'},teams.map(function(code){return T[code]?
+          h('a',{href:teamHref(code),title:T[code].n,'aria-label':T[code].n},crest(code,'sm')):null;})):null);
+    }
+    // Swiss team codes and scores are filled only from verified Anvex fixtures, never from SPS.
+    var ANVEX_SWISS_BOARD={records:{},outcomes:{}};
+    function anvexSwissBoard(){
+      var data=ANVEX_SWISS_BOARD, count={'0:0':8,'1:0':4,'0:1':4,'2:0':2,'1:1':4,'0:2':2,'2:1':3,'1:2':3,'2:2':3};
+      function slot(code){
+        return code&&T[code]?h('a',{class:'sw-t',href:teamHref(code),title:T[code].n,'aria-label':T[code].n},crest(code,'md')):h('span',{class:'sw-q','aria-label':'Team TBD'},'?');
+      }
+      function cluster(record){
+        var w=+record[0],l=+record[2];
+        return h('div',{class:'sw-g c-'+(!w&&!l?'blue':w&&!l?'green':l===2?'red':'yellow')},
+          h('div',{class:'sw-gh'},h('b',null,record)),
+          Array.from({length:count[record]},function(_,i){
+            var row=(data.records[record]||[])[i]||{}, a=slot(row.a), b=slot(row.b);
+            var scored=Number.isInteger(row.as)&&Number.isInteger(row.bs)&&row.as!==row.bs;
+            if(scored){(row.as>row.bs?a:b).classList.add('sw-win','msr-lg-win');(row.as>row.bs?b:a).classList.add('sw-lose','msr-lg-loss');}
+            return h('div',{class:'sw-m'+(scored?' done':'')},a,h('span',{class:'sw-vs'},scored?row.as+':'+row.bs:'VS'),b);
+          }));
+      }
+      function outcome(record,n,ok){
+        var teams=data.outcomes[record]||[];
+        return h('div',{class:'sw-list c-list '+(ok?'ok':'no')},
+          h('h4',null,record+(ok?' - ADVANCED':' - ELIMINATED')),
+          h('div',{class:'sl'},Array.from({length:n},function(_,i){return slot(teams[i]);})));
+      }
+      function col(title,items){return h('div',{class:'sw-col'},h('div',{class:'sw-ch'},title),h('div',{class:'sw-body'},items));}
+      var board=h('div',{class:'msr-anv-swiss-scroll sw-wrap',role:'region',tabindex:'0','aria-label':'Anvex Swiss rounds'},
+        h('div',{class:'sw'},
+          col('Round 1',[cluster('0:0')]),
+          col('Round 2',[cluster('1:0'),cluster('0:1')]),
+          col('Round 3',[cluster('2:0'),cluster('1:1'),cluster('0:2')]),
+          col('Round 4',[outcome('3:0',2,true),cluster('2:1'),cluster('1:2'),outcome('0:3',2,false)]),
+          col('Round 5',[outcome('3:1',3,true),cluster('2:2'),outcome('1:3',3,false)]),
+          col('Results',[outcome('3:2',3,true),outcome('2:3',3,false)])));
+      var tools=h('div',{class:'msr-anv-swiss-jump','aria-label':'Swiss round shortcuts'},
+        ['R1','R2','R3','R4','R5','Results'].map(function(label,i){return h('button',{type:'button',onclick:function(){
+          var columns=board.querySelectorAll('.sw-col');board.scrollLeft=columns[i].getBoundingClientRect().left-columns[0].getBoundingClientRect().left;
+        }},label);}));
+      return h('section',{class:'sw2-wrap s3b msr-anv-swiss'},
+        h('div',{class:'sw2-zh'},h('b',null,'16-team Swiss'),h('span',null,'3 wins advance. 3 losses eliminate.')),
+        eliminationSummary(['0:3','1:3','2:3'].flatMap(function(key){return data.outcomes[key]||[];})),
+        tools,board,h('p',{class:'msr-anv-board-note'},'Teams and logos appear after official pairings are confirmed.'));
     }
     V.event=function(arg){
       var path=String(arg||'').split('/');
@@ -12077,8 +12127,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           h('a',{href:rootHref,'aria-current':!isBracket?'page':null},'Stage 1: Groups'),
           h('a',{href:rootHref+'/bracket','aria-current':isBracket?'page':null},'Stage 2: Bracket')),
         h('section',{'aria-labelledby':'anvex-active-stage'},
-          h('h2',{id:'anvex-active-stage'},isBracket?'Stage 2: Triple Elimination':'Stage 1: Group Stage'),
-          isBracket?bracketDrawing():groups));
+          h('h2',{id:'anvex-active-stage'},isBracket?'Stage 2: Swiss':'Stage 1: Group Stage'),
+          isBracket?anvexSwissBoard():groups));
     };
   })();
 
@@ -14394,6 +14444,12 @@ html body #app .msr-desk-result-list .msr-result-stable-side .msr-hltv-summary-l
 html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="true"] strong{text-shadow:0 1px 3px #000,0 0 3px #000}
 </style>
 <style id="msr-anvex-event">
+.msr-anv-out{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:7px 0;color:#ff999f;background:#3b232a;border:1px solid #79404b;border-radius:8px;font-size:12px}
+.msr-anv-out span{color:#e4b7bd}.msr-anv-out-logos{display:flex;gap:5px;flex-wrap:wrap}
+.msr-anv-swiss,.msr-anv-swiss-scroll{min-width:0;max-width:100%;overflow-x:auto}
+.msr-anv-swiss-jump{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.msr-anv-swiss-jump button{padding:5px 8px;min-height:34px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;font-size:12px;cursor:pointer}
+.msr-anv-swiss-scroll .sw{display:grid;grid-template-columns:repeat(6,minmax(145px,1fr));min-width:910px}
 .msr-anv-group-section{min-width:0}.msr-anv-group-section>h3{margin-top:12px}
 #app .msr-anv-compact-groups{grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px}
 .msr-anv-record{min-width:0}
