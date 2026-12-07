@@ -5807,7 +5807,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       { id: 'vipplus', n: 'VIP+ Clan', for: 'Баг', m: 25000, y: 250000, color: '#c084fc',
         f: ['VIP Clan-ийн бүх эрх', 'Алтан, гэрэлтсэн 👑 VIP+ тэмдэг', 'Хөдөлгөөнт back1 (видео)', 'Алтан / мөнгөн sticker', 'Ranking-д алтан онцолсон мөр', 'Тоглолтын постерт алтан хүрээ', 'Нүүр хуудсанд «Featured team»', 'Discord-д VIP+ role'] }
     ],
-    host: { base: 50000, perTeam: 5000, max: 200000 },
+    host: { base: 50000, max: 200000, minTeams: 16, maxTeams: 64, teamStep: 4, priceStep: 5000 },
     cast: { price: 25000, unit: '/тоглолт', caster: '1nact1ve', vod: 'https://www.youtube.com/watch?v=WgDwsk0kp3o' },
     ads: [
       { n: 'Сайтын banner', p: 150000, u: '/сар', d: 'Ranking, Matches, Live хуудсанд' },
@@ -5873,20 +5873,22 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     tg.appendChild(h('button', { type: 'button', 'aria-pressed': String(yearly), onclick: function () { setY(true); } }, 'Жилээр', h('em', null, '−17%')));
     drawPlans();
     // hosting calculator
-    var H = P.host, st = { n: 16 };
+    var H = P.host, st = { n: H.minTeams };
+    function hostPrice(teamCount){
+      var fraction=(Math.min(H.maxTeams,Math.max(H.minTeams,teamCount))-H.minTeams)/(H.maxTeams-H.minTeams);
+      return H.base+Math.round((H.max-H.base)*fraction/H.priceStep)*H.priceStep;
+    }
     var nOut = h('div', { class: 'pr-n' }), sum = h('div', { class: 'pr-sum' });
     var calc = function () {
       nOut.innerHTML = ''; nOut.appendChild(document.createTextNode(String(st.n))); nOut.appendChild(h('small', null, 'баг'));
-      var rawTeamFee = st.n * H.perTeam;
-      var max = Number.isFinite(H.max) ? H.max : 200000;
-      var tot = Math.min(H.base + rawTeamFee, max), teamFee = tot - H.base;
+      var tot = hostPrice(st.n), teamFee = tot - H.base;
       sum.innerHTML = '';
-      [['Суурь үнэ', f(H.base)], [teamFee < rawTeamFee ? 'Багийн хэсэг · дээд хязгаар' : st.n + ' баг × ' + f(H.perTeam), f(teamFee)]]
+      [['Суурь багц · ' + H.minTeams + ' баг', f(H.base)], ['Нэмэлт ' + (st.n - H.minTeams) + ' баг', f(teamFee)]]
         .forEach(function (r) { sum.appendChild(h('div', { class: 'pr-row' }, h('span', null, r[0]), h('b', null, r[1]))); });
       sum.appendChild(h('div', { class: 'pr-row pr-total' }, h('span', null, 'Багцын нийт үнэ'), h('b', null, f(tot))));
       sum.appendChild(h('ul', { class: 'pr-inc' }, h('li', null, 'Сайтад тэмцээний хуудас, bracket, үр дүн, KDA, ELO'), h('li', null, 'Discord category + veto / results / caster сувгууд'), h('li', null, 'Тоглолт бүрийн автомат постер + @everyone')));
     };
-    var range = h('input', { type: 'range', min: '8', max: '64', step: '4', value: String(st.n), 'aria-label': 'Number of teams' });
+    var range = h('input', { type: 'range', min: String(H.minTeams), max: String(H.maxTeams), step: String(H.teamStep), value: String(st.n), 'aria-label': 'Оролцох багийн тоо' });
     range.addEventListener('input', function () { st.n = Number(range.value); calc(); });
     var chk = function (key, label) { var c = h('input', { type: 'checkbox' }); c.checked = st[key]; c.addEventListener('change', function () { st[key] = c.checked; calc(); }); return h('label', { class: 'pr-opt' }, c, label); };
     calc();
@@ -5894,7 +5896,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       h('div', { class: 'pr-hero' }, h('h1', null, 'MSR VIP & Үнийн мэдээлэл'),
         h('p', null, 'Баг, тоглогчийн VIP эрх, тэмцээн зохион байгуулах үйлчилгээ, сурталчилгааны байр. Сараар эсвэл жилээр — жилээр авбал 2 сар үнэгүй.'), tg),
       grid,
-      h('div', { class: 'pr-sec' }, h('h2', null, '🏆 Тэмцээн зохион байгуулах'), h('span', null, '64 хүртэл баг · багцын дээд үнэ ' + f(H.max || 200000))),
+      h('div', { class: 'pr-sec' }, h('h2', null, '🏆 Тэмцээн зохион байгуулах'), h('span', null, H.minTeams + '–' + H.maxTeams + ' баг · ' + f(H.base) + '–' + f(H.max))),
       h('div', { class: 'pr-host' },
         h('div', null, h('label', null, 'Оролцох багийн тоо'), nOut, range,
           h('p', { style: 'color:#aab6c5;font-size:13px;margin:12px 0 0' }, '\ud83c\udf99 Cast + OBS overlay-тэй стрим нэмэх бол тоглолт бүрт ' + f(P.cast.price) + ' (доорх Cast хэсгийг үз).'),
