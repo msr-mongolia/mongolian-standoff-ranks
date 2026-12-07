@@ -13212,8 +13212,23 @@ function verifiedResultsDetail(){
  const wrap=document.createElement('span');wrap.className='msr-result-stable-side msr-hltv-summary-team msr-hltv-summary-'+position;
  wrap.dataset.team=code;wrap.dataset.back1Label=window.msrDispName(team);
  const logo=document.createElement('img');logo.className='msr-hltv-summary-logo';logo.alt='';logo.hidden=true;logo.loading='lazy';logo.decoding='async';
+ function syncCrestWatermark(){
+  const src=logo.currentSrc||logo.getAttribute('src');
+  if(!src)return;
+  try{
+   const u=new URL(src,location.href);
+   if(u.protocol!=='https:'&&u.origin!==location.origin)return;
+   wrap.style.setProperty('--msr-result-crest-url','url("'+u.href.replace(/["\\]/g,'')+'")');
+   wrap.dataset.hasCrest='true';
+  }catch(_){}
+ }
+ logo.addEventListener('load',syncCrestWatermark);
+ logo.addEventListener('error',function(){
+  wrap.style.removeProperty('--msr-result-crest-url');
+  delete wrap.dataset.hasCrest;
+ });
  const src=window.msrTeamLogo?.(code);
- if(src){logo.src=src;logo.hidden=false;logo.onerror=()=>{logo.hidden=true;};}
+ if(src){logo.src=src;logo.hidden=false;logo.onerror=()=>{logo.hidden=true;};syncCrestWatermark();}
  const title=document.createElement('strong');title.textContent=window.msrDispName(team);title.dataset.tc=team;
  const won=match.winner===team;wrap.classList.add(won?'msr-team-won':'msr-team-lost');const stamp=document.createElement('em');stamp.textContent=won?'WIN':(((match.auto||{}).a||0)+((match.auto||{}).b||0)?'AUTO':'LOSS');stamp.className='msr-stamp '+(won?'msr-stamp-win':(stamp.textContent==='AUTO'?'msr-stamp-auto':'msr-stamp-loss'));
  wrap.append(logo,title,stamp);return wrap;
@@ -14972,6 +14987,20 @@ html body #app .msr-results-all-dates[aria-pressed="true"]{background:var(--rais
  html body #app .msr-desk-result-list .msr-result-coverage{padding:0!important;border:0!important;background:none!important}
  html body #app .msr-desk-result-list .msr-desk-result-meta{display:flex;flex-wrap:wrap;gap:2px 6px}
 }
+</style>
+<style id="msr-results-canonical-crest-watermark">
+html body #app .msr-desk-result-list .msr-result-stable-side{position:relative;isolation:isolate;overflow:hidden}
+html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="true"]:not([data-has-back1="true"])::before{
+ content:"";display:block!important;position:absolute;inset:0;z-index:0;
+ background-image:linear-gradient(90deg,#14212721,#121c2399),var(--msr-result-crest-url);
+ background-repeat:no-repeat;background-position:center,center;background-size:cover,auto 116%;
+ opacity:.78;pointer-events:none;
+}
+html body #app .msr-desk-result-list .msr-result-stable-side .msr-hltv-summary-logo:not([hidden]){
+ width:26px!important;height:26px!important;min-width:26px!important;object-fit:contain;
+ filter:drop-shadow(0 1px 3px #000a);
+}
+html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="true"] strong{text-shadow:0 1px 3px #000,0 0 3px #000}
 </style>
 </body>
 </html>
