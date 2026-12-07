@@ -2849,6 +2849,31 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
   border-radius: 0;
 }
 </style>
+<style id="msr-winter-trophy-css">
+#app .msr-winter-card{display:grid!important;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:13px;max-width:1100px;margin:0 auto 14px;padding:10px 16px;min-height:108px;box-sizing:border-box;border:1px solid #344e60;border-radius:15px;background:radial-gradient(ellipse at 10% 45%,#253b50,transparent 55%),#151e28;color:#eefaff;text-decoration:none}
+#app .msr-winter-card:hover,#app .msr-winter-card:focus-visible{border-color:#80c6e6;outline-offset:2px}
+#app .msr-winter-art{display:block;min-width:0}
+#app .msr-winter-art svg{display:block;width:100%;height:auto}
+#app .msr-winter-card h2{margin:3px 0 4px;font-size:21px!important;line-height:1.12;color:#f4fbff;overflow-wrap:anywhere}
+#app .msr-winter-card p{margin:0;color:#adc5d8;font-size:12px}
+#app .msr-winter-kicker{display:block;color:#96d9ed;font:700 10px/1.3 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+#app .msr-winter-arrow{color:#aadec8;font-size:24px}
+#app .msr-winter-page{max-width:1020px;margin:0 auto}
+#app .msr-winter-showcase{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px;padding:22px clamp(14px,4vw,42px);border:1px solid #344e60;border-radius:18px;background:radial-gradient(ellipse at 23% 55%,#233e58,transparent 52%),#111923;color:#ebf8ff}
+#app .msr-winter-showcase .msr-winter-art{max-width:285px;width:100%;margin:auto}
+#app .msr-winter-showcase h1{margin:7px 0 8px;font-size:clamp(27px,4vw,46px)!important;color:#eef9ff}
+#app .msr-winter-showcase p{font-size:14px!important;color:#b9ccdc!important;margin:0 0 12px}
+#app .msr-winter-info{margin:0;padding:0}
+#app .msr-winter-info div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid #324250;font-size:13px}
+#app .msr-winter-info dt{color:#b6c9d9}
+#app .msr-winter-info dd{margin:0;text-align:right;font-weight:700;color:#edf8ff}
+@media(max-width:520px){
+ #app .msr-winter-card{grid-template-columns:64px minmax(0,1fr) auto;min-height:86px;padding:7px 11px;gap:9px}
+ #app .msr-winter-card h2{font-size:17px!important}
+ #app .msr-winter-showcase{grid-template-columns:1fr;gap:3px;padding:12px}
+ #app .msr-winter-showcase .msr-winter-art{width:158px}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><filter id="msr-remove-black" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 1 1 0 -0.14"/><feComponentTransfer><feFuncA type="linear" slope="3"/></feComponentTransfer></filter></defs></svg>
@@ -11680,6 +11705,38 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var ref = m.querySelector('a[href="#freeagents"]') || m.querySelector('#msr-language-switch');
       m.insertBefore(g, ref);
     } catch (e) {}
+  })();
+
+  (function () {
+    var baseV=V.event;
+    var art="<svg viewBox=\"0 0 260 256\" role=\"img\" aria-label=\"Faceted ice trophy with a blue and silver pedestal\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n <linearGradient id=\"wc-rim\" x2=\"1\" y2=\"1\"><stop stop-color=\"#eefcff\"/><stop offset=\".31\" stop-color=\"#95e4ff\"/><stop offset=\".69\" stop-color=\"#266499\"/><stop offset=\"1\" stop-color=\"#a1e6ff\"/></linearGradient>\n <linearGradient id=\"wc-core\" x1=\"0\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e6faff\"/><stop offset=\".41\" stop-color=\"#76caef\"/><stop offset=\"1\" stop-color=\"#123a63\"/></linearGradient>\n <linearGradient id=\"wc-metal\" x2=\"0\" y2=\"1\"><stop stop-color=\"#6c8ea9\"/><stop offset=\".39\" stop-color=\"#223c57\"/><stop offset=\"1\" stop-color=\"#0b1e36\"/></linearGradient>\n <radialGradient id=\"wc-glow\"><stop stop-color=\"#71c9ff\" stop-opacity=\".4\"/><stop offset=\"1\" stop-color=\"#71c9ff\" stop-opacity=\"0\"/></radialGradient>\n</defs>\n<circle cx=\"130\" cy=\"121\" r=\"112\" fill=\"url(#wc-glow)\"/>\n<circle cx=\"130\" cy=\"116\" r=\"99\" fill=\"none\" stroke=\"#8bbad4\" stroke-opacity=\".25\" stroke-width=\"1\" stroke-dasharray=\"3 7\"/>\n<path d=\"M19 132h18m186 0h18M130 10v12M130 207v14\" stroke=\"#9cdaef\" stroke-opacity=\".43\" stroke-width=\"2\"/>\n<ellipse cx=\"130\" cy=\"228\" rx=\"94\" ry=\"16\" fill=\"#061321\" opacity=\".75\"/>\n<path d=\"M58 191 83 178h94l25 13v31l-15 10H73l-15-10z\" fill=\"url(#wc-metal)\" stroke=\"#7eafc9\" stroke-width=\"2\"/>\n<path d=\"M58 192h144l-16 13H74z\" fill=\"#3b6988\" stroke=\"#91bfd2\" stroke-width=\"1\"/>\n<path d=\"M76 210h108v11H76z\" fill=\"#1a3651\" stroke=\"#688cac\" stroke-width=\"1\"/>\n<path d=\"M102 209h56\" stroke=\"#e8ab70\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n<path d=\"M46 58l61 34 23-65 23 65 61-34-13 71-71 62-71-62z\" fill=\"url(#wc-core)\" stroke=\"url(#wc-rim)\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n<path d=\"M46 58l37 56 24-22 23-65 23 65 24 22 37-56-13 71-71 62-71-62z\" fill=\"none\" stroke=\"#cbf4ff\" stroke-width=\"1\" stroke-opacity=\".61\"/>\n<path d=\"M130 27l-5 91-42-4 47 77-71-62-13-71 61 34z\" fill=\"#d3f5ff\" opacity=\".26\"/>\n<path d=\"M130 27l5 91 42-4-47 77 71-62 13-71-61 34z\" fill=\"#0e3c67\" opacity=\".49\"/>\n<path d=\"M83 114l47 77 47-77-47 24z\" fill=\"#4e97c4\" opacity=\".64\"/>\n<path d=\"M130 66l23 61-23 33-23-33z\" fill=\"#295f88\" stroke=\"#c9f4ff\" stroke-opacity=\".75\"/>\n<path d=\"M130 91l10 30-10 17-10-17z\" fill=\"#e7fbff\" opacity=\".84\"/>\n<path d=\"M39 87v10m-5-5h10m172 63v10m-5-5h10m-23-124v8m-4-4h8\" stroke=\"#d1f5ff\" stroke-opacity=\".8\" stroke-linecap=\"round\"/>\n</svg>";
+    function trophy(){return h('span',{class:'msr-winter-art',svg:art});}
+    V.event=function(arg){
+      if(arg!=='winter-cup')return baseV.apply(this,arguments);
+      return h('div',{class:'msr-winter-page'},
+        h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
+        h('section',{class:'msr-winter-showcase','aria-label':'MSL Winter Cup'},
+          trophy(),
+          h('div',null,
+            h('span',{class:'msr-winter-kicker'},'Digital Trophy'),
+            h('h1',null,'MSL Winter Cup'),
+            h('p',null,'Championship trophy · Winner to be determined'),
+            h('dl',{class:'msr-winter-info'},[
+              ['Registration opens',h('time',{datetime:'2026-12-15'},'Dec 15, 2026')],
+              ['Tournament starts',h('time',{datetime:'2027-01-05'},'Jan 5, 2027')],
+              ['Team slots','32 teams'],
+              ['Entry fee','MNT 30,000 / team']
+            ].map(function(row){return h('div',null,h('dt',null,row[0]),h('dd',null,row[1]));})))));
+    };
+    var baseEvents=V.events;
+    V.events=function(){
+      var node=baseEvents.apply(this,arguments),list=node.querySelector('.ap-sub');
+      if(list)node.insertBefore(h('a',{class:'msr-winter-card',href:'#event/winter-cup'},
+        trophy(),
+        h('div',null,h('span',{class:'msr-winter-kicker'},'Digital Trophy'),h('h2',null,'MSL Winter Cup'),h('p',null,'Dec 15 registration · Jan 5 kickoff')),
+        h('span',{class:'msr-winter-arrow','aria-hidden':'true'},'›')),list);
+      return node;
+    };
   })();
 
   route();
