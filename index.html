@@ -3433,7 +3433,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   if (Date.now() >= Date.UTC(2026, 10, 23, 16, 0, 0)) { EVENTS[1].st = 'past'; EVENTS[1].locked = true; }
   // MSL Major S2 finished Nov 28 (final 0kz 3-1 EknZ): shown LOCKED on Events like VOID (admin, Nov 29).
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
-  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-championship.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; } }); // admin Dec 5: ANVEX is the next upcoming event
+  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-championship.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; } }); // admin Dec 5: ANVEX is the next upcoming event
   // Accel League Major S2: international (Asia) Standoff 2 tournament with Mongolian teams. Admin Dec 6: add it; registered teams go in MSR_ACCEL_TEAMS (team codes).
   window.MSR_ACCEL_TEAMS = window.MSR_ACCEL_TEAMS || [];
   EVENTS.splice(EVENTS.findIndex(function (e) { return e.n === 'Anvex'; }) + 1, 0, { id: 'accel', n: 'Accel League Major S2', st: 'soon', dt: 'Coming soon', loc: 'Online · Asia', teams: 24, prize: '20 000 Gold', dist: ['🥇 10 000 Gold', '🥈 6 000 Gold', '🥉 4 000 Gold'], notes: ['👑 King of the Hill', '💰 Paid in Standoff 2 Gold'], tier: 'A', intl: true, img: 'assets/accel_logo.png?v=1', discord: 'https://discord.gg/R7nuKx8d' }); // official Accel League Discord (admin Dec 6)
