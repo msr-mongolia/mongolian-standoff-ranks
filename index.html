@@ -5807,7 +5807,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       { id: 'vipplus', n: 'VIP+ Clan', for: 'Баг', m: 25000, y: 250000, color: '#c084fc',
         f: ['VIP Clan-ийн бүх эрх', 'Алтан, гэрэлтсэн 👑 VIP+ тэмдэг', 'Хөдөлгөөнт back1 (видео)', 'Алтан / мөнгөн sticker', 'Ranking-д алтан онцолсон мөр', 'Тоглолтын постерт алтан хүрээ', 'Нүүр хуудсанд «Featured team»', 'Discord-д VIP+ role'] }
     ],
-    host: { base: 50000, perTeam: 5000 },
+    host: { base: 50000, perTeam: 5000, max: 200000 },
     cast: { price: 25000, unit: '/тоглолт', caster: '1nact1ve', vod: 'https://www.youtube.com/watch?v=WgDwsk0kp3o' },
     ads: [
       { n: 'Сайтын banner', p: 150000, u: '/сар', d: 'Ranking, Matches, Live хуудсанд' },
@@ -5832,23 +5832,39 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       + '@media(max-width:820px){.pr-cast-grid{grid-template-columns:1fr}.pr-cast-price{text-align:left}.pr-grid,.pr-host,.pr-how{grid-template-columns:1fr}.pr-ads{grid-template-columns:1fr 1fr}.pr-hero h1{font-size:27px}}';
     pcss.textContent += 'tr.msr-vipplus-row td{background:linear-gradient(90deg,rgba(233,172,56,.13),rgba(233,172,56,.02) 70%)!important}tr.msr-vipplus-row td:first-child{box-shadow:inset 3px 0 0 #e9ac38}.ap-rk:has(.msr-vip-plus){background:linear-gradient(90deg,rgba(233,172,56,.16),rgba(233,172,56,.02) 75%)!important;box-shadow:inset 3px 0 0 #e9ac38}'
       + '.msr-featured-team{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border:1px solid rgba(233,172,56,.5);border-radius:16px;background:linear-gradient(120deg,rgba(105,69,20,.55),rgba(20,18,14,.9));text-decoration:none;color:inherit;box-shadow:0 0 18px rgba(233,172,56,.12)}.msr-featured-team .ft-k{width:100%;color:#ffda70;font-size:11px;font-weight:900;letter-spacing:.12em}.msr-featured-team .ft-b{display:flex;align-items:center;gap:12px}.msr-featured-team b{display:block;font-size:18px}.msr-featured-team small{color:#c9b07a}.msr-featured-team .ft-go{color:#ffda70;font-weight:800;font-size:13px}';
+    pcss.textContent += "body:has(#app .pr-plan-grid) #snow,body:has(#app .pr-plan-grid) #msr-ny-snow{display:none!important}\n.pr-plan-grid{--plan-line:#283344;gap:14px;align-items:start;margin:20px 0 30px}\n.pr-plan-grid .pr-plan{border:1px solid var(--plan-line);border-top:2px solid var(--pc);border-radius:14px;padding:18px;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--pc) 7%,transparent),transparent 78%),#141b24;box-shadow:none;min-width:0;min-height:216px}\n.pr-plan-grid .pr-plan.pop{border-color:#675432;border-top-color:var(--pc);background:radial-gradient(ellipse at 10% 0,#292318,transparent 86%),#181c23}\n.pr-plan-grid .pr-plan-top{display:flex;flex-direction:column;gap:12px;justify-content:space-between}\n.pr-plan-kicker{display:flex;align-items:center;gap:7px}\n.pr-plan-index{font-size:10px;font-weight:850;letter-spacing:.05em;color:var(--pc);border:1px solid color-mix(in srgb,var(--pc) 30%,transparent);border-radius:5px;padding:2px 4px}\n.pr-plan-grid .pr-plan-kicker small{font-size:10px;color:#aab8c8;letter-spacing:.06em}\n.pr-plan-grid .pr-plan h3{margin:6px 0 0;font-size:clamp(17px,2vw,23px);color:#f2f5fb;line-height:1.15;font-weight:800;letter-spacing:-.025em}\n.pr-plan-grid .pr-plan .pr-price{font-size:clamp(22px,3.1vw,34px);line-height:1.1;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--pc)}\n.pr-plan-grid .pr-plan .pr-price span{font-size:11px;letter-spacing:0;color:#a9b7c8;margin-left:4px}\n.pr-plan-grid .pr-plan .pr-save{min-height:0;margin:4px 0 0;font-size:10px;line-height:1.15;color:#81ddb5;font-weight:700}\n.pr-plan-overview{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:12px 0 10px}\n.pr-plan-overview p{margin:0;font-size:12px;line-height:1.4;color:#b8c5d4}\n.pr-plan-pick{flex:none;color:#ebc979;background:#2d2518;border:1px solid #564429;border-radius:5px;padding:3px 5px;font-size:9px;font-weight:800;line-height:1;white-space:nowrap}\n.pr-plan-actions{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;border-top:1px solid #293342;padding-top:9px;margin-top:auto}\n.pr-plan-actions .pr-btn{display:flex;justify-content:center;align-items:center;gap:9px;min-width:84px;min-height:44px;padding:0 12px;border-radius:8px;font-size:13px}\n.pr-plan-actions .pr-btn span{font-size:14px}\n.pr-plan-details{min-width:0}\n.pr-plan-details summary{display:flex;align-items:center;gap:7px;min-height:44px;list-style:none;cursor:pointer;color:#dce4ef;font-size:12px;font-weight:750;width:fit-content}\n.pr-plan-details summary::-webkit-details-marker{display:none}\n.pr-detail-icon{display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 0 0 3px}\n.pr-plan-details[open] .pr-detail-icon{transform:rotate(225deg);margin-top:3px}\n.pr-plan-grid .pr-plan-details ul{margin:3px 0 0;padding:0;display:grid;gap:5px}\n.pr-plan-grid .pr-plan-details li{border:0;font-size:12px;line-height:1.4;padding:0 0 0 16px;color:#bac7d7}\n.pr-plan-grid .pr-plan-details li::before{left:0}\n.pr-plan-grid .pr-plan-actions :is(summary,a):focus-visible{outline:2px solid #eef4fc;outline-offset:3px}\n@media(max-width:820px){.pr-plan-grid{gap:10px;margin-top:15px}.pr-plan-grid .pr-plan{min-height:0;padding:13px 14px 10px}.pr-plan-grid .pr-plan-top{flex-direction:row;align-items:center;gap:7px}.pr-plan-billing{text-align:right}.pr-plan-grid .pr-plan .pr-price{font-size:clamp(19px,6vw,27px)}.pr-plan-grid .pr-plan h3{font-size:clamp(17px,5vw,22px);overflow-wrap:anywhere}.pr-plan-overview{margin:8px 0}.pr-plan-actions{padding-top:5px}}\n@media(max-width:360px){.pr-plan-grid .pr-plan{padding-inline:10px}.pr-plan-overview p{font-size:11px}.pr-plan-pick{font-size:8px}.pr-plan-grid .pr-plan .pr-price span{font-size:10px}}";
     document.head.appendChild(pcss);
   }
   V.vip = function () {
     var P = window.MSR_PRICING, yearly = !!window.MSR_PR_YEARLY;
     var f = function (n) { return Number(n).toLocaleString('en-US').replace(/,/g, ' ') + '₮'; };
-    var grid = h('div', { class: 'pr-grid' });
+    var grid = h('div', { class: 'pr-grid pr-plan-grid' });
+    var expandedPlans = new Set();
+    var planInfo = {
+      player: ['Профайл, хувийн banner, тоглогчийн онцлох байрлал', '01'],
+      vip: ['Багийн VIP тэмдэг, banner, 300-аас дээш ELO', '02'],
+      vipplus: ['VIP Clan + хөдөлгөөнт Back1, тусгай стикер', '03']
+    };
     var drawPlans = function () {
-      grid.innerHTML = '';
+      grid.replaceChildren();
       P.plans.forEach(function (pl) {
-        var price = yearly ? pl.y : pl.m, save = pl.m * 12 - pl.y;
-        grid.appendChild(h('div', { class: 'pr-card' + (pl.pop ? ' pop' : ''), style: '--pc:' + pl.color },
-          pl.pop ? h('div', { class: 'pr-badge' }, 'ХАМГИЙН ИХ СОНГОДОГ') : null,
-          h('small', null, pl.for), h('h3', { style: 'color:' + pl.color }, pl.n),
-          h('div', { class: 'pr-price' }, f(price), h('span', null, yearly ? '/жил' : '/сар')),
-          h('div', { class: 'pr-save' }, yearly && save > 0 ? f(save) + ' хэмнэнэ (2 сар үнэгүй)' : yearly ? '' : 'эсвэл ' + f(pl.y) + '/жил'),
-          h('ul', null, pl.f.map(function (x) { return h('li', null, x); })),
-          h('a', { class: 'pr-btn', href: P.contact, target: '_blank', rel: 'noopener noreferrer' }, 'Авах')));
+        var price = yearly ? pl.y : pl.m, save = pl.m * 12 - pl.y, info = planInfo[pl.id] || [pl.f[0], ''];
+        var list = h('details', { class: 'pr-plan-details' },
+          h('summary', null, 'Дэлгэрэнгүй', h('span', { 'aria-hidden': 'true', class: 'pr-detail-icon' })),
+          h('ul', null, pl.f.map(function (x) { return h('li', null, x); })));
+        list.open = expandedPlans.has(pl.id);
+        list.addEventListener('toggle', function () { if (list.isConnected) { if (list.open) expandedPlans.add(pl.id); else expandedPlans.delete(pl.id); } });
+        grid.appendChild(h('article', { class: 'pr-card pr-plan' + (pl.pop ? ' pop' : ''), style: '--pc:' + pl.color, 'data-plan': pl.id, 'aria-labelledby': 'msr-plan-' + pl.id },
+          h('div', { class: 'pr-plan-top' },
+            h('div', { class: 'pr-plan-name' },
+              h('div', { class: 'pr-plan-kicker' }, h('span', { 'aria-hidden': 'true', class: 'pr-plan-index' }, info[1]), h('small', null, pl.for)),
+              h('h3', { id: 'msr-plan-' + pl.id }, pl.n)),
+            h('div', { class: 'pr-plan-billing' },
+              h('div', { class: 'pr-price' }, f(price), h('span', null, yearly ? '/жил' : '/сар')),
+              yearly && save > 0 ? h('div', { class: 'pr-save' }, f(save) + ' хэмнэнэ') : null)),
+          h('div', { class: 'pr-plan-overview' }, h('p', null, info[0]), pl.pop ? h('span', { class: 'pr-plan-pick' }, 'Санал болгох') : null),
+          h('div', { class: 'pr-plan-actions' }, list,
+            h('a', { class: 'pr-btn', href: P.contact, target: '_blank', rel: 'noopener noreferrer', 'aria-label': pl.n + ' авах' }, 'Авах', h('span', { 'aria-hidden': 'true' }, '↗')))));
       });
     };
     var tg = h('div', { class: 'pr-toggle', role: 'group', 'aria-label': 'Billing period' });
@@ -5861,11 +5877,13 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var nOut = h('div', { class: 'pr-n' }), sum = h('div', { class: 'pr-sum' });
     var calc = function () {
       nOut.innerHTML = ''; nOut.appendChild(document.createTextNode(String(st.n))); nOut.appendChild(h('small', null, 'баг'));
-      var teams = st.n * H.perTeam, tot = H.base + teams;
+      var rawTeamFee = st.n * H.perTeam;
+      var max = Number.isFinite(H.max) ? H.max : 200000;
+      var tot = Math.min(H.base + rawTeamFee, max), teamFee = tot - H.base;
       sum.innerHTML = '';
-      [['Суурь үнэ', f(H.base)], [st.n + ' баг × ' + f(H.perTeam), f(teams)]]
+      [['Суурь үнэ', f(H.base)], [teamFee < rawTeamFee ? 'Багийн хэсэг · дээд хязгаар' : st.n + ' баг × ' + f(H.perTeam), f(teamFee)]]
         .forEach(function (r) { sum.appendChild(h('div', { class: 'pr-row' }, h('span', null, r[0]), h('b', null, r[1]))); });
-      sum.appendChild(h('div', { class: 'pr-row pr-total' }, h('span', null, 'Нийт'), h('b', null, f(tot))));
+      sum.appendChild(h('div', { class: 'pr-row pr-total' }, h('span', null, 'Багцын нийт үнэ'), h('b', null, f(tot))));
       sum.appendChild(h('ul', { class: 'pr-inc' }, h('li', null, 'Сайтад тэмцээний хуудас, bracket, үр дүн, KDA, ELO'), h('li', null, 'Discord category + veto / results / caster сувгууд'), h('li', null, 'Тоглолт бүрийн автомат постер + @everyone')));
     };
     var range = h('input', { type: 'range', min: '8', max: '64', step: '4', value: String(st.n), 'aria-label': 'Number of teams' });
@@ -5876,7 +5894,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       h('div', { class: 'pr-hero' }, h('h1', null, 'MSR VIP & Үнийн мэдээлэл'),
         h('p', null, 'Баг, тоглогчийн VIP эрх, тэмцээн зохион байгуулах үйлчилгээ, сурталчилгааны байр. Сараар эсвэл жилээр — жилээр авбал 2 сар үнэгүй.'), tg),
       grid,
-      h('div', { class: 'pr-sec' }, h('h2', null, '🏆 Тэмцээн зохион байгуулах'), h('span', null, 'Үнэ нь оролцох багийн тооноос хамаарна')),
+      h('div', { class: 'pr-sec' }, h('h2', null, '🏆 Тэмцээн зохион байгуулах'), h('span', null, '64 хүртэл баг · багцын дээд үнэ ' + f(H.max || 200000))),
       h('div', { class: 'pr-host' },
         h('div', null, h('label', null, 'Оролцох багийн тоо'), nOut, range,
           h('p', { style: 'color:#aab6c5;font-size:13px;margin:12px 0 0' }, '\ud83c\udf99 Cast + OBS overlay-тэй стрим нэмэх бол тоглолт бүрт ' + f(P.cast.price) + ' (доорх Cast хэсгийг үз).'),
