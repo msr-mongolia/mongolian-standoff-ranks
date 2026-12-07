@@ -3011,6 +3011,10 @@ window.MSR_SPONSORS=window.MSR_SPONSORS||[
 .msr-sig-team{display:grid;justify-items:center;gap:3px;min-width:0;color:#e8f2f4;font-size:clamp(.61rem,2.2vw,1rem);font-weight:850;overflow-wrap:anywhere;line-height:1.07}
 .msr-sig-team .crest{width:clamp(24px,6vw,43px);height:auto;aspect-ratio:1}
 .msr-sig-team.is-winner{color:var(--sig-accent)}.msr-sig-final>strong{font:900 clamp(1.7rem,7.1vw,4.5rem)/.95 var(--sig-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.msr-news-team-logo{display:block;height:auto;aspect-ratio:1;object-fit:contain}.msr-news-team-logo[hidden]{display:none}
+.msr-rn-tile .msr-news-team-logo{width:75%;max-height:75%;border-radius:7px}.msr-rn-tile:has(.msr-news-team-logo[hidden]){display:none}
+.msr-ath-team .msr-news-team-logo{width:clamp(15px,3vw,23px);flex:none;border-radius:50%}
+.msr-sig-team .msr-news-team-logo{width:clamp(24px,6vw,43px);border-radius:5px}
 </style>
 <script>
 /* Verified screenshot transcriptions; K,D,A are ordered as displayed in MSR. */
@@ -4537,9 +4541,35 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }):[];
     var cards = api ? api.select(vipRows,window.msrCalc) : [];
     if (!cards.length) return null;
+    function newsIdentity(label){
+      var raw=String(label||'').trim(),key=__msrNk(raw);
+      if(!key)return {name:raw,src:null};
+      var draw=[];
+      Object.values(window.MSR_SPS_GROUPS||{}).forEach(function(group){
+        (group||[]).forEach(function(slot){
+          if(__msrNk(slot[0])!==key||!Array.isArray(slot[1]))return;
+          // SPS draw stores the organizer's explicit team label and ordered registered IDs.
+          var code=slot[1].map(msrCanonicalVipCode).find(function(k){return !!T[k];});
+          if(code)draw.push(code);
+        });
+      });
+      var exactId=msrCanonicalVipCode(raw), direct=T[exactId]?exactId:null;
+      var codes=Object.keys(T), uniq=function(list){return Array.from(new Set(list.map(msrCanonicalVipCode).filter(function(k){return !!T[k];})));};
+      var known=uniq(draw), names=uniq(codes.filter(function(k){return __msrNk(T[k].n)===key;})), tags=uniq(codes.filter(function(k){return __msrNk(T[k].tag)===key;}));
+      var code=known.length===1?known[0]:known.length?null:direct||(names.length===1?names[0]:names.length?null:tags.length===1?tags[0]:null);
+      var t=code&&T[code], src=t?.img;
+      // No initials, guessed partner logos, or generated placeholder artwork in a result poster.
+      if(typeof src!=='string'||!/^(?:assets\/|https:\/\/msrmongolia\.com\/assets\/|https:\/\/gqepygqtgosvpfirahgd\.supabase\.co\/storage\/v1\/object\/public\/team-logos\/)/i.test(src))src=null;
+      return {name:t?.n||raw,src:src};
+    }
+    function newsLogo(info){
+      return info.src?h('img',{class:'msr-news-team-logo',src:info.src,alt:'',loading:'lazy',decoding:'async',onerror:function(e){ e.currentTarget.hidden=true; }}):null;
+    }
     function rnTeam(name,won) {
-      var code = window.msrRelTeamKeyPublic && window.msrRelTeamKeyPublic(name);
-      return h('span',{class:'msr-rn-team'+(won?' is-winner':'')},h('span',{class:'msr-rn-tile','aria-hidden':'true'},code && T[code] ? crest(code,'lg') : String(name).slice(0,3)),name);
+      var info=newsIdentity(name);
+      return h('span',{class:'msr-rn-team'+(won?' is-winner':'')},
+        info.src?h('span',{class:'msr-rn-tile','aria-hidden':'true'},newsLogo(info)):null,
+        info.name);
     }
     function rnMap(m) {
       var art = Object.prototype.hasOwnProperty.call(MAPART,m.map) ? MAPART[m.map] : null;
@@ -4550,13 +4580,12 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       return h('span',{class:'msr-sig-stat'+(rating?' is-rating':'')},h('b',null,String(value)),h('small',null,label));
     }
     function signalTeam(name,won){
-      var code=msrVipCodeForLabel(name)||window.msrRelTeamKeyPublic?.(name);
-      return h('span',{class:'msr-sig-team'+(won?' is-winner':'')},
-        code&&T[code]?crest(code,'md'):null,h('b',null,name));
+      var info=newsIdentity(name);
+      return h('span',{class:'msr-sig-team'+(won?' is-winner':'')},newsLogo(info),h('b',null,info.name));
     }
 
-    function athleteCrest(code){
-      var src=code&&T[code]?.img;if(!src)return null;
+    function athleteCrest(src){
+      if(!src)return null;
       var output=h('canvas',{class:'msr-ath-chest',width:'96',height:'96','aria-hidden':'true'});
       var pic=new Image();pic.crossOrigin='anonymous';
       pic.onload=function(){
@@ -4573,16 +4602,16 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     function rnMvp(r,p,stage){
       var aWon=r.a_score>r.b_score, team=r[p.side];
-      var code=msrVipCodeForLabel(team)||window.msrRelTeamKeyPublic?.(team);
+      var info=newsIdentity(team);
       return h('article',{class:'msr-mvpp','aria-label':'Match MVP: '+p.nick},
         h('header',{class:'msr-sig-head'},h('img',{src:'assets/msr-wordmark.png',alt:'MSR',width:'405',height:'120',loading:'lazy'}),h('span',null,stage)),
         h('div',{class:'msr-ath-field'},
           h('div',{class:'msr-ath-copy'},
             h('span',{class:'msr-ath-caption'},'Player performance'),
             h('h3',{class:'msr-ath-title'},h('small',null,'MATCH'),' ',h('b',null,'MVP')),
-            h('div',{class:'msr-ath-player'},h('strong',null,p.nick),h('span',{class:'msr-ath-team'},code&&T[code]?crest(code,'md'):null,team))),
+            h('div',{class:'msr-ath-player'},h('strong',null,p.nick),h('span',{class:'msr-ath-team'},newsLogo(info),info.name))),
           h('div',{class:'msr-ath-art','aria-hidden':'true'},
-            h('div',{class:'msr-ath-figure'},h('img',{class:'msr-ath-cutout',src:'assets/news/msr-night-circuit-athlete.svg',alt:'',loading:'lazy',decoding:'async'}),athleteCrest(code)))),
+            h('div',{class:'msr-ath-figure'},h('img',{class:'msr-ath-cutout',src:'assets/news/msr-night-circuit-athlete.svg',alt:'',loading:'lazy',decoding:'async'}),athleteCrest(info.src)))),
         h('div',{class:'msr-sig-stats','aria-label':'Player stats'},
           signalStat('KILLS',p.k),signalStat('DEATHS',p.d),signalStat('ASSISTS',p.a),signalStat('RATING',p.rating.toFixed(2),true)),
         h('footer',{class:'msr-sig-foot'},h('h4',null,'FINAL SCORE'),
