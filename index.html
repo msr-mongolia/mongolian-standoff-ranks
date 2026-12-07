@@ -4541,7 +4541,11 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   }
   function msrRecentResultNews() {
     var api = window.MSR_RESULT_NEWS;
-    var cards = api ? api.select(window.MSR_VERIFIED_RESULT_NEWS_ROWS,window.msrCalc) : [];
+    var now=Date.now(), rows=window.MSR_VERIFIED_RESULT_NEWS_ROWS;
+    var vipRows=Array.isArray(rows)?rows.filter(function(row){
+      return row&&(msrVipTeamActive(msrVipCodeForLabel(row.a),now)||msrVipTeamActive(msrVipCodeForLabel(row.b),now));
+    }):[];
+    var cards = api ? api.select(vipRows,window.msrCalc) : [];
     if (!cards.length) return null;
     function rnTeam(name,won) {
       var code = window.msrRelTeamKeyPublic && window.msrRelTeamKeyPublic(name);
@@ -5430,7 +5434,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           var mv = r[2] > 0 ? ['up', '▲ ' + r[2]] : r[2] < 0 ? ['dn', '▼ ' + Math.abs(r[2])] : ['eq', '—'];
           return h('tr', { class: 'clk msr-podium-row-' + (i < 3 ? i + 1 : 0) + (window.msrVipPlus && window.msrVipPlus(r[0]) ? ' msr-vipplus-row' : ''), onclick: go(teamHref(r[0])) },
             h('td', { class: 'pos msr-medal-' + (i < 3 ? i + 1 : 0) }, i + 1),
-            h('td', null, h('div', { class: 'tcell' }, crest(r[0], 'md'), h('div', null, h('a', { class: 'tl', href: teamHref(r[0]) }, tagEl(r[0]), h('b', null, T[r[0]].n)), (T[r[0]].vipExpiresAt && Date.parse(T[r[0]].vipExpiresAt) > Date.now()) ? h('span', { class: 'msr-ranking-vip-badge '+(msrVipPlus(r[0])?'msr-vip-plus':'msr-vip-standard'), title: 'VIP CLAN · Valid until '+new Date(T[r[0]].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(r[0])?'👑 VIP+':'👑 VIP') : null, h('span', { class: 's' }, T[r[0]].city)))),
+            h('td', null, h('div', { class: 'tcell' }, crest(r[0], 'md'), h('div', null, h('a', { class: 'tl', href: teamHref(r[0]) }, tagEl(r[0]), h('b', null, T[r[0]].n)), msrVipTeamActive(r[0]) ? h('span', { class: 'msr-ranking-vip-badge '+(msrVipPlus(r[0])?'msr-vip-plus':'msr-vip-standard'), title: 'VIP CLAN · Valid until '+new Date(T[msrCanonicalVipCode(r[0])].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(r[0])?'👑 VIP+':'👑 VIP') : null, h('span', { class: 's' }, T[r[0]].city)))),
             h('td', { class: 'n' }, h('span', { class: 'pts' }, fmt(r[1]))),
             h('td', { class: 'n' }, h('span', { class: 'mv ' + mv[0] }, mv[1])),
             h('td', { class: 'n' }, r[3] + '–' + r[4]),
@@ -7525,11 +7529,12 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   function isW2990White(code){return code==='W2990'||/^2990\s+white$/i.test(String((T[code]||{}).n||'').trim());}
   function isSixlBlue(code){return code==='DS_3B58BC4EF94967967F5DEE31'||/^six\s+lence$/i.test(String((T[code]||{}).n||'').trim());}
   function isSixpPurple(code){return code==='DS_1EBA48558E161139234422F7'||/^six\s+lence\s+purple$/i.test((T[code]||{}).n||'');}
-  function hasPeacedaVipStyle(code){return code==='ANLVL' && Date.parse(T[code].vipExpiresAt)>Date.now();}
+  function hasPeacedaVipStyle(code){return code==='ANLVL' && msrVipTeamActive(code);}
   function teamGoldStickerSrc(code){return hasPeacedaVipStyle(code)?'assets/pcdx_gold_sticker.webp?v=1':code==='DS_5E67C1B8721D736CA5B5A960'?'assets/dxiii_gold_sticker.webp?v=1':isOkz(code)?'assets/okz_gold_sticker.webp?v=2':isP2990(code)?'assets/p2990_blue_sticker.webp?v=1':isVampTeamCode(code)?'assets/vamp_gold_sticker.webp?v=2':isKgtss(code)?'assets/kgtss_gold_sticker.webp?v=1':isW2990White(code)?'assets/w2990_gold_sticker.webp?v=1':isSixlBlue(code)?'assets/sixl_gold_sticker.webp?v=1':isSixpPurple(code)?'assets/sixp_gold_sticker.webp?v=1':isXvrnDivine(code)?'assets/xvrn_gold_sticker.webp?v=20261106-3':isOmvTeam(code)?'assets/omv_gold_sticker.webp?v=transparent-1':code==='ETXEN'?'assets/etxen_gold_sticker.webp':code==='DS_D1764CAF48B74A2D0B7B3E59'?'assets/rvurz_gold_sticker.webp?v=3':'assets/lunaris_gold_sticker.webp';}
   function isOmvTeam(code){return code==='DS_02454733FB68AAB2875350A0'||/^omnis\s+over$/i.test((T[code]||{}).n||'');}
   // Golden stickers must contain only the gold cutout with transparent alpha; never add a background.
   function openTeamGoldSticker(code){
+    if(!msrVipTeamActive(code))return;
     var sticker=teamGoldStickerSrc(code);
     var label=hasPeacedaVipStyle(code)?'Peaceda VIP sticker':isOkz(code)?'Omega ForceZ golden sticker':isP2990(code)?'2990 Purple golden sticker':isVampTeamCode(code)?'VAMP EMPIRE golden sticker':isKgtss(code)?'KnightSS golden sticker':isW2990White(code)?'2990 white golden sticker':isSixlBlue(code)?'Six Lence golden sticker':isSixpPurple(code)?'Six Lence Purple golden sticker':isXvrnDivine(code)?'Xiverion DIVINE golden sticker':isOmvTeam(code)?'Omnis Over golden sticker':code==='ETXEN'?'ETXEN golden sticker':code==='DS_D1764CAF48B74A2D0B7B3E59'?'Rvurz golden sticker':isXvrnDivine(code)?'Xiverion DIVINE golden sticker':'Team Lunaris golden sticker';
     var dialog=document.createElement('dialog');dialog.className='msr-gold-sticker-dialog';dialog.setAttribute('aria-label',label);
@@ -7601,7 +7606,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     Object.keys(place).forEach(function (c) { P[c] = (P[c] || 0) + window.msrTpAward('MSL Major S2', place[c]); });
   })();
   window.msrTP = function (code) {
-    var raw = Number((window.MSR_TOURNAMENT_POINTS || {})[code] || 0), vip = !!(T[code] && Date.parse(T[code].vipExpiresAt) > Date.now());
+    var raw = Number((window.MSR_TOURNAMENT_POINTS || {})[code] || 0), vip = msrVipTeamActive(code);
     var pts = Math.max(0, vip ? raw : Math.min(500, raw));
     return { pts: pts, vip: vip, cap: vip ? null : 500 };
   };
@@ -7621,13 +7626,14 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   // VIP+ (admin Dec 6): a separate paid tier. Team codes in window.MSR_VIP_PLUS are VIP+; a VIP longer than 6 months also stays VIP+ (legacy rule).
   window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || [];
   function msrVipPlus(code){
+    code=msrCanonicalVipCode(code);
     var t=T[code]||{},end=Date.parse(t.vipExpiresAt),start=Date.parse(t.vipStartedAt);
-    if(!(Number.isFinite(end)&&end>Date.now()))return false;
+    if(!msrVipTeamActive(code))return false;
     if(window.MSR_VIP_PLUS.map(function(c){return String(c).toUpperCase();}).indexOf(String(code).toUpperCase())>=0)return true;
     return end-(Number.isFinite(start)?start:Date.now())>180*86400000;
   }
   window.msrVipPlus = msrVipPlus;
-  V.team = function (code) {
+  function msrCanonicalVipCode(code) {
     code = String(code || '').toUpperCase();
     // Confirmed Discord duplicates resolve to the existing team profile.
     var aliases = {
@@ -7638,7 +7644,34 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       DS_34794A02BAC83461450702BC: 'ANLVL',
       DS_A4289CFC970FFF77FD62A0CF: 'DS_45CE87E719BF421295A5516B'
     };
-    if (Object.prototype.hasOwnProperty.call(aliases, code)) code = aliases[code];
+    return Object.prototype.hasOwnProperty.call(aliases, code) ? aliases[code] : code;
+  }
+  function msrVipTeamActive(code, now) {
+    var t=T[msrCanonicalVipCode(code)], end=t&&Date.parse(t.vipExpiresAt);
+    return Number.isFinite(end) && end>(now==null?Date.now():now);
+  }
+  window.msrVipTeamActive=msrVipTeamActive;
+  function msrVipCodeForLabel(label) {
+    var raw=String(label||'').trim(), rawCode=msrCanonicalVipCode(raw);
+    if(T[rawCode])return rawCode;
+    var key=__msrNk(raw), codes=Object.keys(T), unique=function(list){
+      return Array.from(new Set(list.map(msrCanonicalVipCode).filter(function(k){return !!T[k];})));
+    };
+    if(!key)return null;
+    var byName=unique(codes.filter(function(k){return __msrNk(T[k].n)===key;}));
+    if(byName.length)return byName.length===1?byName[0]:null;
+    // Known score labels with shared game tags must resolve to the right squad.
+    if(key==='2990')return window.msrTagToCode?.('2990')||null; // score shorthand specifically means 2990 RED
+    if(key==='6lc'&&T.SIXL)return 'SIXL';
+    var byTag=unique(codes.filter(function(k){return __msrNk(T[k].tag)===key;}));
+    if(byTag.length)return byTag.length===1?byTag[0]:null;
+    var alias=window.msrTagToCode?.(raw)||window.msrRelTeamKeyPublic?.(raw);
+    return alias&&T[msrCanonicalVipCode(alias)]?msrCanonicalVipCode(alias):null;
+  }
+  window.msrVipCodeForLabel=msrVipCodeForLabel;
+  V.team = function (code) {
+    code = msrCanonicalVipCode(code);
+    var vipCosmetics=msrVipTeamActive(code);
     if (!T[code]) return V.ranking();
     var r = RANK.filter(function (x) { return x[0] === code; })[0] || [code, 0, 0, 0, 0, ''], pos = rankOf(code), wp = (r[3] + r[4]) ? Math.round(r[3] / (r[3] + r[4]) * 100) : 0;
     var msrNk = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]/g, ''); };
@@ -7656,7 +7689,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var g = agg((PROWS[p.nick] || []).filter(function (row) { return row.team === p.team; }));
         // Verified totals without per-map rows (e.g. confirmed Stage 1 totals): estimate ADR / KAST from the totals.
         if (!(g.adr > 0) && p.rounds > 0 && window.msrCalc) { var mc = window.msrCalc(p.kills || 0, p.deaths || 0, p.assists || 0, p.rounds); g = { adr: mc.adr, kast: mc.kast }; }
-        return h('tr', { class: 'clk', onclick: go(playerHref(p.nick, p.team)) }, h('td', null, h('div', { class: 'tcell' }, h('span', { class: 'bigav sg' + tc(p) + (code === 'ETXEN' ? ' msr-etxen-member-hat' : ''), style: 'width:30px;height:30px', 'aria-hidden': 'true' }, sig(p.nick, 30)),
+        return h('tr', { class: 'clk', onclick: go(playerHref(p.nick, p.team)) }, h('td', null, h('div', { class: 'tcell' }, h('span', { class: 'bigav sg' + tc(p) + (vipCosmetics && code === 'ETXEN' ? ' msr-etxen-member-hat' : ''), style: 'width:30px;height:30px', 'aria-hidden': 'true' }, sig(p.nick, 30)),
           h('div', null, h('a', { class: 'tl', href: playerHref(p.nick, p.team) }, h('b', null, (function () { var nick = String(p.nick || '').replace(/^\s*ign\s*:\s*/i, '').trim(); if (p.team === 'COR') nick = nick.replace(/\s*\(.*$/s, '').replace(/\s*:\s*.*$/s, '').trim(); return nick; })()))))),
           h('td', { class: 'n' }, p.maps), h('td', { class: 'n' }, p.kd.toFixed(2)), h('td', { class: 'n' }, g.adr.toFixed(1)), h('td', { class: 'n' }, g.kast.toFixed(1) + '%'), h('td', { class: 'n' }, rt(p.rating)));
       }))));
@@ -7681,9 +7714,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
 
     return h('div', null,
       h('a', { class: 'back', href: '#ranking', svg: ICON.back + '<span>Ranking</span>' }),
-      h('div', { class: 'prof' + (hasPeacedaVipStyle(code) ? ' msr-peaceda-vip' : '') + (isSixpPurple(code) ? ' msr-sixp-sticker' : '') + (isSixlBlue(code) ? ' msr-sixl-sticker' : '') + ((isW2990White(code) || isP2990(code) || isOkz(code)) ? ' msr-w2990-sticker' : '') + (isKgtss(code) ? ' msr-kgtss-sticker' : '') + (isOkz(code) ? ' msr-okz-sticker' : '') + (isVampTeamCode(code) ? ' msr-vamp-sticker' : '') + (code === 'DS_D1764CAF48B74A2D0B7B3E59' ? ' msr-rvurz-sticker' : '') + (code === 'ETXEN' ? ' msr-etxen-winter' : '') + (code === 'TLNRS' ? ' msr-lunaris-clean' : '') + (isOmvTeam(code)?' msr-omv-profile':'') + (isXvrnDivine(code)?' msr-xvrn-profile':'') }, crest(code, 'xl'),
-        (hasPeacedaVipStyle(code) || isOkz(code) || isP2990(code) || code === 'TLNRS' || code === 'ETXEN' || code === 'DS_5E67C1B8721D736CA5B5A960' || code === 'DS_D1764CAF48B74A2D0B7B3E59' || isOmvTeam(code) || isXvrnDivine(code) || isSixpPurple(code) || isSixlBlue(code) || isW2990White(code) || isKgtss(code) || isVampTeamCode(code)) ? h('button', {type:'button',class:'msr-team-gold-sticker'+(code==='DS_5E67C1B8721D736CA5B5A960'?' msr-dxiii-sticker':''),'aria-label':hasPeacedaVipStyle(code)?'Enlarge Peaceda VIP sticker':code==='DS_5E67C1B8721D736CA5B5A960'?'Enlarge Dxvil13 golden sticker':isOkz(code)?'Enlarge Omega ForceZ golden sticker':isP2990(code)?'Enlarge 2990 Purple golden sticker':isKgtss(code)?'Enlarge KnightSS golden sticker':isW2990White(code)?'Enlarge 2990 white golden sticker':isSixlBlue(code)?'Enlarge Six Lence golden sticker':isSixpPurple(code)?'Enlarge Six Lence Purple golden sticker':isOmvTeam(code)?'Enlarge Omnis Over golden sticker':code==='ETXEN'?'Enlarge ETXEN golden sticker':code==='DS_D1764CAF48B74A2D0B7B3E59'?'Enlarge Rvurz golden sticker':isXvrnDivine(code)?'Enlarge Xiverion DIVINE golden sticker':'Enlarge Team Lunaris golden sticker',onclick:function(){openTeamGoldSticker(code);}},h('img',{src:teamGoldStickerSrc(code),alt:hasPeacedaVipStyle(code)?'Peaceda VIP sticker':code==='DS_5E67C1B8721D736CA5B5A960'?'Dxvil13 golden sticker':isOkz(code)?'Omega ForceZ golden sticker':isP2990(code)?'2990 Purple golden sticker':isKgtss(code)?'KnightSS golden sticker':isW2990White(code)?'2990 white golden sticker':isSixlBlue(code)?'Six Lence golden sticker':isOmvTeam(code)?'Omnis Over golden sticker':code==='ETXEN'?'ETXEN golden sticker':code==='DS_D1764CAF48B74A2D0B7B3E59'?'Rvurz golden sticker':isXvrnDivine(code)?'Xiverion DIVINE golden sticker':'Team Lunaris golden sticker'})) : null,
-        h('div', null, h('h1', null, tagEl(code), String(T[code].n||'').replace(/\b(?:clan|team)\s*name\s*:\s*/gi,'').replace(/^\s*["']|["']\s*$/g,'').replace(/^\s*\[\s*\]\s*/,'').trim()), h('div', { class: 'psub' }, h('span', null, withFlag(T[code].city)), '·', h('b', null, 'Rank #' + pos), titles.length ? h('span', { class: 'tag gold' }, titles.length + ' titles') : null, (T[code].vipExpiresAt && Date.parse(T[code].vipExpiresAt) > Date.now()) ? h('span', { class: 'tag '+(msrVipPlus(code)?'msr-vip-plus':'msr-vip-standard'), title: 'VIP until '+new Date(T[code].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(code)?'👑 VIP+':'👑 VIP') : null, (isXvrnDivine(code) ? h('a', { class: 'ap-dc', href: 'https://discord.com/invite/xvrn', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Team Discord', style: 'margin:0;padding:4px 10px;font-size:12px', svg: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.8a13.7 13.7 0 0 0-.63 1.3 18.4 18.4 0 0 0-5.5 0 13 13 0 0 0-.64-1.3 19.7 19.7 0 0 0-4.92 1.53C.6 9.05-.24 13.6.18 18.1a19.9 19.9 0 0 0 6.03 3.05c.49-.67.92-1.38 1.3-2.12a12.9 12.9 0 0 1-2.04-.98l.5-.39a14.2 14.2 0 0 0 12.16 0l.5.4c-.65.38-1.33.71-2.05.98.38.74.82 1.45 1.3 2.11a19.8 19.8 0 0 0 6.04-3.05c.5-5.22-.84-9.73-3.6-13.73ZM8.02 15.33c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.95 2.42-2.15 2.42Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.94 2.42-2.15 2.42Z"/></svg><span>Discord</span>' }) : null), (function () { var dc = (window.MSR_TEAM_DISCORD || {})[code]; if (!dc || isXvrnDivine(code)) return null; return h('a', { class: 'ap-dc' + (dc.theme ? ' msr-dc-' + dc.theme : ''), href: dc.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Team Discord', style: 'margin:0;padding:4px 10px;font-size:12px', svg: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.8a13.7 13.7 0 0 0-.63 1.3 18.4 18.4 0 0 0-5.5 0 13 13 0 0 0-.64-1.3 19.7 19.7 0 0 0-4.92 1.53C.6 9.05-.24 13.6.18 18.1a19.9 19.9 0 0 0 6.03 3.05c.49-.67.92-1.38 1.3-2.12a12.9 12.9 0 0 1-2.04-.98l.5-.39a14.2 14.2 0 0 0 12.16 0l.5.4c-.65.38-1.33.71-2.05.98.38.74.82 1.45 1.3 2.11a19.8 19.8 0 0 0 6.04-3.05c.5-5.22-.84-9.73-3.6-13.73ZM8.02 15.33c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.95 2.42-2.15 2.42Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.94 2.42-2.15 2.42Z"/></svg><span>Discord</span>' }); })()))),
+      h('div', { class: 'prof' + (vipCosmetics ? ((hasPeacedaVipStyle(code) ? ' msr-peaceda-vip' : '') + (isSixpPurple(code) ? ' msr-sixp-sticker' : '') + (isSixlBlue(code) ? ' msr-sixl-sticker' : '') + ((isW2990White(code) || isP2990(code) || isOkz(code)) ? ' msr-w2990-sticker' : '') + (isKgtss(code) ? ' msr-kgtss-sticker' : '') + (isOkz(code) ? ' msr-okz-sticker' : '') + (isVampTeamCode(code) ? ' msr-vamp-sticker' : '') + (code === 'DS_D1764CAF48B74A2D0B7B3E59' ? ' msr-rvurz-sticker' : '') + (code === 'ETXEN' ? ' msr-etxen-winter' : '') + (code === 'TLNRS' ? ' msr-lunaris-clean' : '') + (isOmvTeam(code)?' msr-omv-profile':'') + (isXvrnDivine(code)?' msr-xvrn-profile':'')) : '') }, crest(code, 'xl'),
+        (vipCosmetics && (hasPeacedaVipStyle(code) || isOkz(code) || isP2990(code) || code === 'TLNRS' || code === 'ETXEN' || code === 'DS_5E67C1B8721D736CA5B5A960' || code === 'DS_D1764CAF48B74A2D0B7B3E59' || isOmvTeam(code) || isXvrnDivine(code) || isSixpPurple(code) || isSixlBlue(code) || isW2990White(code) || isKgtss(code) || isVampTeamCode(code))) ? h('button', {type:'button',class:'msr-team-gold-sticker'+(code==='DS_5E67C1B8721D736CA5B5A960'?' msr-dxiii-sticker':''),'aria-label':hasPeacedaVipStyle(code)?'Enlarge Peaceda VIP sticker':code==='DS_5E67C1B8721D736CA5B5A960'?'Enlarge Dxvil13 golden sticker':isOkz(code)?'Enlarge Omega ForceZ golden sticker':isP2990(code)?'Enlarge 2990 Purple golden sticker':isKgtss(code)?'Enlarge KnightSS golden sticker':isW2990White(code)?'Enlarge 2990 white golden sticker':isSixlBlue(code)?'Enlarge Six Lence golden sticker':isSixpPurple(code)?'Enlarge Six Lence Purple golden sticker':isOmvTeam(code)?'Enlarge Omnis Over golden sticker':code==='ETXEN'?'Enlarge ETXEN golden sticker':code==='DS_D1764CAF48B74A2D0B7B3E59'?'Enlarge Rvurz golden sticker':isXvrnDivine(code)?'Enlarge Xiverion DIVINE golden sticker':'Enlarge Team Lunaris golden sticker',onclick:function(){openTeamGoldSticker(code);}},h('img',{src:teamGoldStickerSrc(code),alt:hasPeacedaVipStyle(code)?'Peaceda VIP sticker':code==='DS_5E67C1B8721D736CA5B5A960'?'Dxvil13 golden sticker':isOkz(code)?'Omega ForceZ golden sticker':isP2990(code)?'2990 Purple golden sticker':isKgtss(code)?'KnightSS golden sticker':isW2990White(code)?'2990 white golden sticker':isSixlBlue(code)?'Six Lence golden sticker':isOmvTeam(code)?'Omnis Over golden sticker':code==='ETXEN'?'ETXEN golden sticker':code==='DS_D1764CAF48B74A2D0B7B3E59'?'Rvurz golden sticker':isXvrnDivine(code)?'Xiverion DIVINE golden sticker':'Team Lunaris golden sticker'})) : null,
+        h('div', null, h('h1', null, tagEl(code), String(T[code].n||'').replace(/\b(?:clan|team)\s*name\s*:\s*/gi,'').replace(/^\s*["']|["']\s*$/g,'').replace(/^\s*\[\s*\]\s*/,'').trim()), h('div', { class: 'psub' }, h('span', null, withFlag(T[code].city)), '·', h('b', null, 'Rank #' + pos), titles.length ? h('span', { class: 'tag gold' }, titles.length + ' titles') : null, msrVipTeamActive(code) ? h('span', { class: 'tag '+(msrVipPlus(code)?'msr-vip-plus':'msr-vip-standard'), title: 'VIP until '+new Date(T[msrCanonicalVipCode(code)].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(code)?'👑 VIP+':'👑 VIP') : null, (isXvrnDivine(code) ? h('a', { class: 'ap-dc', href: 'https://discord.com/invite/xvrn', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Team Discord', style: 'margin:0;padding:4px 10px;font-size:12px', svg: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.8a13.7 13.7 0 0 0-.63 1.3 18.4 18.4 0 0 0-5.5 0 13 13 0 0 0-.64-1.3 19.7 19.7 0 0 0-4.92 1.53C.6 9.05-.24 13.6.18 18.1a19.9 19.9 0 0 0 6.03 3.05c.49-.67.92-1.38 1.3-2.12a12.9 12.9 0 0 1-2.04-.98l.5-.39a14.2 14.2 0 0 0 12.16 0l.5.4c-.65.38-1.33.71-2.05.98.38.74.82 1.45 1.3 2.11a19.8 19.8 0 0 0 6.04-3.05c.5-5.22-.84-9.73-3.6-13.73ZM8.02 15.33c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.95 2.42-2.15 2.42Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.94 2.42-2.15 2.42Z"/></svg><span>Discord</span>' }) : null), (function () { var dc = (window.MSR_TEAM_DISCORD || {})[code]; if (!dc || isXvrnDivine(code)) return null; return h('a', { class: 'ap-dc' + (dc.theme ? ' msr-dc-' + dc.theme : ''), href: dc.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Team Discord', style: 'margin:0;padding:4px 10px;font-size:12px', svg: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.8a13.7 13.7 0 0 0-.63 1.3 18.4 18.4 0 0 0-5.5 0 13 13 0 0 0-.64-1.3 19.7 19.7 0 0 0-4.92 1.53C.6 9.05-.24 13.6.18 18.1a19.9 19.9 0 0 0 6.03 3.05c.49-.67.92-1.38 1.3-2.12a12.9 12.9 0 0 1-2.04-.98l.5-.39a14.2 14.2 0 0 0 12.16 0l.5.4c-.65.38-1.33.71-2.05.98.38.74.82 1.45 1.3 2.11a19.8 19.8 0 0 0 6.04-3.05c.5-5.22-.84-9.73-3.6-13.73ZM8.02 15.33c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.95 2.42-2.15 2.42Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.2 0 2.17 1.1 2.15 2.42 0 1.34-.94 2.42-2.15 2.42Z"/></svg><span>Discord</span>' }); })()))),
       h('section', { class:'msr-team-stats', 'aria-label':'Team stats' },
         h('div',{class:'msr-team-stats-heading'},h('span',{svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16"/></svg>'}),h('h2',null,'Team stats')),
         h('div',{class:'msr-team-stat-grid'},
@@ -7734,7 +7767,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         return box;
       })(),
       (function(){var tp=window.msrTP(code);return h('div',{class:'msr-tp-line',style:'margin:10px 0;padding:9px 14px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'},h('span',null,'🏆 Tournament points'),h('b',null,fmt(tp.pts)+(tp.cap?' / '+tp.cap:' · no cap (VIP)')));})(),
-      (Number(r[1])>=250&&!(Date.parse(T[code].vipExpiresAt)>Date.now()))?h('div',{class:'msr-vip-nudge',style:'margin:12px 0;padding:10px 14px;border:1px solid rgba(245,195,73,.55);border-radius:8px;background:rgba(245,195,73,.08);color:#e7bf68;font-size:13px;font-weight:700'},Number(r[1])>=300?'ELO 300 хязгаарт хүрсэн: үнэгүй эрхээр дээш өсөхгүй. VIP CLAN авбал ELO хязгааргүй өснө.':'ELO '+fmt(r[1])+' — 300 хязгаарт ойртож байна. 300-аас дээш өсөхөд VIP CLAN шаардлагатай.'):null,
+      (Number(r[1])>=250&&!msrVipTeamActive(code))?h('div',{class:'msr-vip-nudge',style:'margin:12px 0;padding:10px 14px;border:1px solid rgba(245,195,73,.55);border-radius:8px;background:rgba(245,195,73,.08);color:#e7bf68;font-size:13px;font-weight:700'},Number(r[1])>=300?'ELO 300 хязгаарт хүрсэн: үнэгүй эрхээр дээш өсөхгүй. VIP CLAN авбал ELO хязгааргүй өснө.':'ELO '+fmt(r[1])+' — 300 хязгаарт ойртож байна. 300-аас дээш өсөхөд VIP CLAN шаардлагатай.'):null,
       h('div', { class: 'grp-h' }, 'Form (last 5)'),
       h('div', { class: 'form left', 'aria-label': 'Last 5: ' + r[5] }, r[5].split('').map(function (c) { return h('i', { class: c }, c === 'w' ? 'W' : 'L'); })),
       h('div', { class: 'prof-grid', style: 'margin-top:18px' }, h('div', { class: 'box' }, panelHead('Lineup', 'Click a player to see their stats'), rosterTbl), mapBox),
@@ -7832,7 +7865,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     draw();
     return h('div', null,
       h('a', { class: 'back', href: '#players', svg: ICON.back + '<span>Players</span>' }),
-      h('div', { class: 'hl-head' + (team === 'TLNRS' ? ' msr-lunaris-back1-player' : team === 'ETXEN' ? ' msr-etxen-back1-player' : isOmvTeam(team) ? ' msr-omv-back1-player' : '') },
+      h('div', { class: 'hl-head' + (msrVipTeamActive(team) ? (team === 'TLNRS' ? ' msr-lunaris-back1-player' : team === 'ETXEN' ? ' msr-etxen-back1-player' : isOmvTeam(team) ? ' msr-omv-back1-player' : '') : '') },
         h('div', { class: 'hl-card' },
           h('div', { class: 'hl-top' }, avFrame(team, h('span', { class: 'bigav sg hl' + tc(p) + (team==='KNGZZ' && /^r1sk$/i.test(p.nick)?' msr-risk-mongol-sticker':'') , 'aria-hidden': 'true' }, team==='KNGZZ' && /^r1sk$/i.test(p.nick) ? h('span',{class:'msr-risk-vertical-script',lang:'mn-Mong'},'ᠷᠢᠰᠻᠦ᠋ᠯ') : sig(p.nick, 120))), h('h1', null, p.freeAgent ? null : tagEl(team), p.nick), p.freeAgent&&p.gameId?h('small',{class:'game-id'},'ID: '+p.gameId):gameIdEl(p.nick, team)),
           h('ul', { class: 'hl-list' }, li('Team', p.freeAgent ? h('span',null,'Free agent · ex-'+((T[team]||{}).n||team||p.previousTeam||'—')) : h('a', { class: 'tl', href: teamHref(team) }, crest(team), h('b', null, (T[team] || {n:'Free agent'}).n))), li('Country', withFlag(playerCountry(p.nick, (T[team] && T[team].country) || 'Mongolia'))), li('Rating rank', (rrank > 0 ? '#' + rrank : 'Unranked') + ' of ' + ranked.length))),
@@ -8089,7 +8122,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       var lastAuto=false;try{var _L=window.MSR_SCREENSHOT_MATCHES||[];for(var _i=_L.length-1;_i>=0;_i--){var _e=_L[_i];if(window.msrTagToCode(_e.a)===code||window.msrTagToCode(_e.b)===code){lastAuto=!(_e.maps&&_e.maps.length);break;}}}catch(_x){}
       var btn = h('button', { type: 'button', class: 'ap-rk' + (String(T[code].tag || '').toUpperCase() === 'ETXEN' || /^ETXEN\b/i.test(T[code].n || '') ? ' msr-etxen-clean' : ''), 'aria-expanded': i === open ? 'true' : 'false' },
         h('span', { class: 'no' }, i + 1), crest(code, 'md'),
-        h('span', { class: 'nm' }, h('b', null, T[code].n, (T[code].vipExpiresAt && Date.parse(T[code].vipExpiresAt) > Date.now()) ? h('span', { class:'msr-rank-vip-inline '+(msrVipPlus(code)?'msr-vip-plus':'msr-vip-standard'), title:'VIP CLAN · '+new Date(T[code].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(code)?'👑 VIP+':'👑 VIP') : null, isFav(code) ? h('i', { class: 'fv', svg: starSvg(true).replace('width="22" height="22"', 'width="14" height="14"') }) : null), h('small', null, fmt(r[1]) + ' points' + (window.msrTP(code).pts ? ' · 🏆 ' + fmt(window.msrTP(code).pts) + ' TP' : ''))),
+        h('span', { class: 'nm' }, h('b', null, T[code].n, msrVipTeamActive(code) ? h('span', { class:'msr-rank-vip-inline '+(msrVipPlus(code)?'msr-vip-plus':'msr-vip-standard'), title:'VIP CLAN · '+new Date(T[msrCanonicalVipCode(code)].vipExpiresAt).toLocaleDateString('mn-MN') }, msrVipPlus(code)?'👑 VIP+':'👑 VIP') : null, isFav(code) ? h('i', { class: 'fv', svg: starSvg(true).replace('width="22" height="22"', 'width="14" height="14"') }) : null), h('small', null, fmt(r[1]) + ' points' + (window.msrTP(code).pts ? ' · 🏆 ' + fmt(window.msrTP(code).pts) + ' TP' : ''))),
         h('span', { class: 'mv ' + (moved > 0 ? 'up' : moved < 0 ? 'dn' : 'eq') }, h('span', { class: 'msr-mv-pts' + (lastAuto && ptsChg > 0 ? ' auto' : (ptsChg > 0 ? ' pos' : ptsChg < 0 ? ' neg' : '')) }, mvPts), h('span', { class: 'msr-mv-row' }, h('span', { class: 'msr-mv-badge' }, '#' + (i + 1)), h('span', { class: 'msr-mv-d' }, mvDelta))));
       // Speed: the lineup panel (8 avatars) is built only when the card is opened, not for every team up front.
       var mkBody = function () { return h('div', { class: 'ap-body' + (String(T[code].tag || '').toUpperCase() === 'ETXEN' || /^ETXEN\b/i.test(T[code].n || '') ? ' msr-etxen-clean' : '') }, h('div', { class: 'msr-ba' }, h('div', null, h('span', { class: 'lbl' }, 'BEFORE'), h('span', { class: 'big' }, fmt(beforePts) + 'pt'), h('span', { class: 'msr-mv-badge' }, '#' + beforePos)), h('div', { class: 'res ' + (moved > 0 ? 'up' : moved < 0 ? 'dn' : 'eq') }, h('span', { class: 'lbl' }, 'RESULT'), h('span', { class: 'big' + (lastAuto && ptsChg > 0 ? ' auto' : (ptsChg > 0 ? ' pos' : ptsChg < 0 ? ' neg' : '')) }, mvPts), h('span', { class: 'msr-mv-row' }, h('span', { class: 'msr-mv-badge' }, '#' + (i + 1)), h('span', { class: 'msr-mv-d' }, mvDelta)))), h('div', { class: 'ap-pls' }, captainFirstRoster(code).map(function (n) { return plAv(n, code); })), h('div', { class: 'ap-acts' }, h('a', { class: 'ap-btn', href: teamHref(code) }, 'Go to teampage'), (function () {
@@ -10004,6 +10037,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var _found=Object.keys(T).find(function(k){return _want&&(_nk(k)===_want||_nk(T[k].tag)===_want||_nk(T[k].n)===_want);})||(T[_pt]?_pt:'');
         if(_found)clanCode=_found;
       }
+      clanCode=msrCanonicalVipCode(clanCode);
       var clan = T[clanCode];
       if (clan) {
         var palette=['#45d98b','#53b5ff','#b58cff','#ff6c8d','#f4b94e','#22d5d1','#a3e65d','#fa8855'];
@@ -10024,6 +10058,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         app.style.setProperty('--clan-glow',accent+'45');
         app.classList.add('msr-clan-profile');
         var banner=node.querySelector('.hl-top, .prof');
+        if(msrVipTeamActive(clanCode)){
         if(isVampTeam){
           var vampProf=node.querySelector('.prof');if(vampProf)vampProf.classList.add('msr-vamp-blood');
           var bloodHost=function(host,n){if(!host||host.querySelector(':scope>.msr-blood'))return;var wrap=document.createElement('div');wrap.className='msr-blood';wrap.setAttribute('aria-hidden','true');
@@ -10087,13 +10122,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         applyTeamEffect(node,clanCode);
         if(/^xiverion divine$/i.test(clan.n||''))applyXvrnVideoBack1(node);
         if(name==='team')node.dataset.msrBack1Team=clanCode;
-        if(banner && clan.img && !['ETXEN','TLNRS'].includes(String(clan.tag || '').toUpperCase()) && !/^(ETXEN|TEAM LUNARIS)\b/i.test(clan.n || '')){
+        }
+        // Basic team logo is not a paid perk. Only active custom art suppresses it.
+        if(banner && clan.img && (!msrVipTeamActive(clanCode) || (!['ETXEN','TLNRS'].includes(String(clan.tag || '').toUpperCase()) && !/^(ETXEN|TEAM LUNARIS)\b/i.test(clan.n || '')))){
           banner.appendChild(h('img',{class:'msr-clan-background-logo','data-clan':clanCode,src:clan.img,alt:'','aria-hidden':'true',decoding:'async'}));
         }
       }
     }
 
-    if(name==='team' && node.dataset.msrBack1Team && T[node.dataset.msrBack1Team]){
+    if(name==='team' && node.dataset.msrBack1Team && msrVipTeamActive(node.dataset.msrBack1Team)){
       var back1Clan=T[node.dataset.msrBack1Team];
       applyAllClanPanelBack1(node,back1Clan);
       applyTeamBack2(node,node.dataset.msrBack1Team);
@@ -10112,7 +10149,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         isOkzTeam(node.dataset.msrBack1Team)?'assets/0kz_back1.mp4?v=1':null;
       if(back1Asset && msrClanVideoPromises[back1Asset]){
         msrClanVideoPromises[back1Asset].then(function(){
-          if(node.isConnected)applyAllClanPanelBack1(node,back1Clan);
+          if(node.isConnected&&msrVipTeamActive(node.dataset.msrBack1Team))applyAllClanPanelBack1(node,back1Clan);
         });
       }
     }
@@ -10704,6 +10741,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       // Canonical RESKK identity, even when Discord sync submits an empty tag.
       if(row.id==='ds_31ec2a56babe5861dc79f583'){T[code].n='Asterisk (RESKK)';T[code].tag='RESKK';}
       if(row.id==='ds_cc59eccdc299850d94095877'){T[code].n='ACCACIN';T[code].tag='ACCA';T[code].img='assets/acca_profile.jpg';T[code].c='#ed334d';}
+      T[code].__msrVipSourceId = String(row.id||'').toUpperCase();
       T[code].vipStartedAt = row.vip_started_at || T[code].vipStartedAt || null;
       T[code].vipExpiresAt = row.vip_expires_at || (code === 'ANLVL' ? T[code].vipExpiresAt : null);
       var rankingRow = RANK.find(function (r) { return r[0] === code; });
@@ -10826,8 +10864,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     function vipTagActive(tag){
       var name=exactTeamNames[tag],code=name&&Object.keys(T).find(function(c){return String(T[c].n||'').trim().toLowerCase()===name.toLowerCase();});
       if(!code&&T[tag])code=tag;
-      var t=code&&T[code];
-      return !!(t&&Date.parse(t.vipExpiresAt)>Date.now());
+      return msrVipTeamActive(code);
     }
     window.msrVipTagActive=vipTagActive;
     window.msrTagToCode=function(tag){
@@ -11084,6 +11121,37 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       document.addEventListener('DOMContentLoaded', function () { scan(document.body); });
     } catch (_e) {}
   })();
+  var msrVipKnown='', msrVipLastPoll=0;
+  function msrVipRedrawIfChanged(){
+    // Track paid perks as clock time passes, even if the visitor leaves the page open.
+    var now=Date.now(), sig=Object.keys(T).sort().filter(function(k){return msrVipTeamActive(k,now);})
+      .map(function(k){return k+':'+T[msrCanonicalVipCode(k)].vipExpiresAt;}).join('|');
+    if(sig===msrVipKnown)return;msrVipKnown=sig;
+    if(!/^($|team|player|ranking|tpranking|results|news)(\/|$)/.test(H))return;
+    document.querySelectorAll('.msr-gold-sticker-dialog[open]').forEach(function(d){d.close();});
+    route(true);
+  }
+  async function msrVipPoll(){
+    if(document.hidden||window.MSR_ROSTER_LOAD_STATE!=='ready'||Date.now()-msrVipLastPoll<90000)return;
+    var cfg=window.MSR_CONFIG;if(!cfg?.SUPABASE_URL||!cfg?.SUPABASE_ANON_KEY)return;
+    msrVipLastPoll=Date.now();
+    try{
+      var resp=await fetch(cfg.SUPABASE_URL+'/rest/v1/msr_discord_teams?select=id,vip_started_at,vip_expires_at&order=source_timestamp.asc,name.asc&limit=1000',{
+        headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(8000),cache:'no-store'
+      });
+      if(!resp.ok)return;
+      var rows=await resp.json();if(!Array.isArray(rows))return;
+      rows.forEach(function(row){
+        var id=String(row.id||'').toUpperCase(), code=(window.MSR_REGISTERED_CODE||{})[id], t=code&&T[code];
+        if(!t||t.__msrVipSourceId!==id)return;
+        t.vipStartedAt=row.vip_started_at||null;
+        t.vipExpiresAt=row.vip_expires_at||(code==='ANLVL'?t.vipExpiresAt:null);
+      });
+      msrVipRedrawIfChanged();
+    }catch(_e){}
+  }
+  setInterval(function(){if(!document.hidden){msrVipRedrawIfChanged();msrVipPoll();}},15000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){msrVipRedrawIfChanged();msrVipPoll();}});
   async function loadDiscordTeams() {
     var cfg = window.MSR_CONFIG;
     if (!cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {window.MSR_ROSTER_LOAD_STATE='error';route();return;}
@@ -11313,14 +11381,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   function safeRouteDecode(value) {
     try { return decodeURIComponent(value); } catch(e) { return String(value || ''); }
   }
-  function route() {
+  function route(keepScroll) {
     var raw = H || 'news', parts = raw.split('/'), name = parts[0], arg = safeRouteDecode(parts.slice(1).join('/') || '');
     if (!Object.prototype.hasOwnProperty.call(V, name) || typeof V[name] !== 'function' || name === 'profile' || name === 'shop') { name = 'news'; if (/^#(?:profile|shop)(?:[/?]|$)/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#news'); }
     q.value = name === 'search' ? arg : '';
     var playerTeam = name === 'player' ? safeRouteDecode(parts[2] || '') : '';
     if (name === 'player') arg = safeRouteDecode(parts[1] || '');
     paint(name, V[name](arg, playerTeam));
-    window.scrollTo(0, 0);
+    if(keepScroll!==true)window.scrollTo(0, 0);
   }
   var H = '';
   try { H = location.hash.slice(1); } catch (e) {}
@@ -12165,7 +12233,7 @@ function updateFinishedClanMedia(side){
   '4zi':['4zi','toexistwithpurpose']
  };
  const keys=aliasMap[key]||[key];
- const resolvedCode=window.msrTagToCode?.(side.dataset.team);
+ const resolvedCode=window.msrVipCodeForLabel?.(side.dataset.team);
  const exactClan=resolvedCode&&msrClanMedia.find(t=>String(t.id||'').toUpperCase()===resolvedCode.toUpperCase());
  const clan=exactClan||(key==='2990'?
   msrClanMedia.find(t=>normKey(t.name)==='2990red'):
@@ -12174,7 +12242,15 @@ function updateFinishedClanMedia(side){
   msrClanMedia.find(t=>keys.includes(normKey(t.name)))||msrClanMedia.find(t=>keys.includes(normKey(t.tag))):
   msrClanMedia.find(t=>keys.includes(normKey(t.name)))||msrClanMedia.find(t=>keys.includes(normKey(t.tag))));
  const summarySide=side.classList.contains('msr-hltv-summary-team')?side:null;
- const vipActive=!!(window.msrVipTagActive?.(resolvedCode||side.dataset.team)||Date.parse(clan?.vip_expires_at)>Date.now());
+ const vipActive=!!(resolvedCode&&window.msrVipTeamActive?.(resolvedCode));
+ if(!vipActive){
+  side.querySelectorAll('.msr-results-back1-video').forEach(v=>{v.pause();v.remove();});
+  delete side.dataset.back1VideoPending;
+  if(side.dataset.hasBack1==='true'&&side.dataset.logoBack1!=='true'){
+   side.style.backgroundImage='';side.style.backgroundSize='';side.style.backgroundPosition='';side.style.backgroundRepeat='';
+   delete side.dataset.hasBack1;
+  }
+ }
  // A later roster refresh may reveal the team's VIP status; replace a logo fallback with its real BACK1.
  if(summarySide&&vipActive&&summarySide.dataset.logoBack1==='true'){
   summarySide.style.backgroundImage='';summarySide.style.backgroundSize='';summarySide.style.backgroundPosition='';summarySide.style.backgroundRepeat='';
@@ -12230,10 +12306,11 @@ function updateFinishedClanMedia(side){
  if(videoUrl&&summarySide&&!summarySide.querySelector('.msr-results-back1-video')&&!summarySide.dataset.back1VideoPending){
   summarySide.dataset.back1VideoPending='1';
   const startVideo=()=>{
+  if(!resolvedCode||!window.msrVipTeamActive?.(resolvedCode))return;
   window.__msrResVid=window.__msrResVid||{};
   const loaded=window.__msrResVid[videoUrl]||(window.__msrResVid[videoUrl]=(/\.json(\?|$)/.test(videoUrl)?fetch(videoUrl).then(r=>{if(!r.ok)throw Error('unavailable');return r.json();}).then(a=>URL.createObjectURL(new Blob([Uint8Array.from(atob(a.base64),c=>c.charCodeAt(0))],{type:'video/mp4'}))):Promise.resolve(videoUrl)).catch(()=>{window.__msrResVid[videoUrl]=null;return null;}));
   loaded.then(src=>{
-   if(!src||!summarySide.isConnected||summarySide.querySelector('.msr-results-back1-video'))return;
+   if(!src||!summarySide.isConnected||!window.msrVipTeamActive?.(resolvedCode)||summarySide.querySelector('.msr-results-back1-video'))return;
    const v=document.createElement('video');v.className='msr-results-back1-video';v.muted=true;v.defaultMuted=true;v.autoplay=true;v.loop=true;v.playsInline=true;
    v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.tabIndex=-1;v.src=src;
    summarySide.prepend(v);summarySide.dataset.hasBack1='true';v.play().catch(()=>{});
@@ -12407,10 +12484,6 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
  [[match.a,'WIN · '+match.score.split('–')[0]],[match.b,'LOSS · '+match.score.split('–')[1]]].forEach(([name,status])=>{
   const side=document.createElement('div');side.className='msr-finished-side';
   side.dataset.team=name;
-  // Reuse an existing clan BACK1 image when one is exposed by the site.
-  const source=document.querySelector('[data-team="'+name+'"][data-back1], [data-clan="'+name+'"][data-back1]');
-  const url=source?.getAttribute('data-back1');
-  if(url&&(url.startsWith('assets/')||url.startsWith('https://')||url.startsWith('http://')))side.style.backgroundImage='linear-gradient(90deg,rgba(6,12,23,.75),rgba(6,12,23,.42)),url("'+url.replace(/"/g,'%22')+'")';
   const nameWrap=document.createElement('div');nameWrap.className='msr-finished-identity';
   const logo=document.createElement('img');logo.className='msr-finished-logo';logo.alt=name+' clan logo';logo.loading='lazy';logo.hidden=true;
   logo.onerror=()=>{logo.hidden=true;};nameWrap.appendChild(logo);
@@ -12418,11 +12491,6 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
   // Logos are stored in the existing public team-logos bucket; keep the correct clan mapping.
   const clanLogos={'warkz':'https://gqepygqtgosvpfirahgd.supabase.co/storage/v1/object/public/team-logos/ds_458bacb8c3562ea7529ea5bb.jpg','4zi':'https://gqepygqtgosvpfirahgd.supabase.co/storage/v1/object/public/team-logos/ds_61daaa17e019d824782900de.jpg'};
   const logoUrl=name==='SIXP'?"assets/img/839729bc6bd4.jpg":clanLogos[name.toLowerCase()];if(logoUrl){logo.src=logoUrl;logo.hidden=false;const summaryLogo=matchPanel.querySelector('.msr-hltv-summary-'+(name===match.a?'a':'b')+' .msr-hltv-summary-logo');if(summaryLogo){summaryLogo.src=logoUrl;summaryLogo.hidden=false;summaryLogo.onerror=()=>{summaryLogo.hidden=true;};}}else{const aliases={RESKK:['asterisk','reskk']};const keys=(aliases[name]||[name]).map(norm);const match=[...document.querySelectorAll('img')].find(img=>img!==logo&&img.src&&!img.src.includes('placeholder')&&keys.some(key=>norm(img.alt||'')===key||norm(img.closest('[data-team],[data-clan]')?.dataset.team||img.closest('[data-team],[data-clan]')?.dataset.clan)===key));if(match){logo.src=match.src;logo.hidden=false;}}
-  // Resolve BACK1 from the actual team's exposed metadata if available; do not substitute another clan's image.
-  const candidates=[...document.querySelectorAll('[data-back1],[data-team-back1],[data-clan-back1]')];
-  const matching=candidates.find(el=>[el.dataset.team,el.dataset.clan,el.dataset.tag].some(v=>v&&norm(v)===norm(name)));
-  const back1=matching?.dataset.back1||matching?.dataset.teamBack1||matching?.dataset.clanBack1;
-  if(back1&&/^(https?:\/\/|assets\/)/i.test(back1))side.style.backgroundImage='linear-gradient(90deg,rgba(6,12,23,.82),rgba(6,12,23,.45)),url("'+back1.replace(/"/g,'%22')+'")';
   const score=document.createElement('span');score.textContent=status;side.appendChild(score);card.appendChild(side);updateFinishedClanMedia(side);
  });card.hidden=true;card.style.setProperty('display','none','important');content.appendChild(card);
  {
