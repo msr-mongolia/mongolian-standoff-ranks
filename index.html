@@ -11972,14 +11972,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   (function(){
     var previous=V.event;
     var rootHref='#event/anvex';
-    function triplePlan(){
+    function triplePlan(group){
       var lanes=[[],[],[]], waves=[], pairSeeds=[1,16,8,9,4,13,5,12,2,15,7,10,3,14,6,11];
       lanes[0]=pairSeeds.map(function(n){return {label:'Seed '+n};});
       for(var wave=0;wave<8;wave++){
         var next=[[],[],[]], drawn=[[],[],[]];
         lanes.forEach(function(queue,losses){
           for(var j=0;j+1<queue.length;j+=2){
-            var code='UML'[losses]+(wave+1)+'.'+(j/2+1);
+            var code=(group?group+'-':'')+'UML'[losses]+(wave+1)+'.'+(j/2+1);
             drawn[losses].push({code:code,inputs:[queue[j],queue[j+1]]});
             next[losses].push({label:'Winner '+code,from:code,won:true});
             if(losses<2)next[losses+1].push({label:'Loser '+code,from:code,won:false});
@@ -11991,8 +11991,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       }
       return {waves:waves,finalists:lanes.map(function(q){return q[0];})};
     }
-    function bracketDrawing(){
-      var plan=triplePlan(), buttons=[], selected=0;
+    function bracketDrawing(group,initialLane){
+      var plan=triplePlan(group), buttons=[], selected=0;
       var shown=h('div',{class:'msr-anv-board-content',id:'anvex-bracket-content'});
       var legends=['Upper: 0 losses','Middle: 1 loss','Lower: 2 losses','Finals'];
       var controls=h('div',{class:'msr-anv-lanes','aria-label':'Bracket views'});
@@ -12029,6 +12029,9 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           h('div',{class:'msr-anv-scroll',tabindex:'0',role:'region','aria-label':legends[lane]+' bracket'},board));
       }
       function finals(){
+        if(group)return h('section',{class:'msr-anv-panel'},
+          h('h3',null,'Group '+group+' qualification'),
+          h('p',null,'The qualifying slots and advancement into Stage 2 are to be announced.'));
         return h('div',{class:'msr-anv-finals'},
           h('section',{class:'msr-anv-panel'},h('h3',null,'Challenger Final'),
             h('p',null,'Middle survivor (1 loss) vs Lower survivor (2 losses). Play again only if both are still below 3 losses.')),
@@ -12046,18 +12049,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         var b=h('button',{type:'button','aria-controls':shown.id,onclick:function(){draw(i);}},label);
         buttons.push(b);controls.appendChild(b);
       });
-      draw(0);
+      var laneIndex=['upper','middle','lower','finals'].indexOf(initialLane);
+      draw(laneIndex<0?0:laneIndex);
       return h('div',null,
-        h('p',{class:'msr-anv-rule'},'16 teams. Three match losses eliminate a team. Seeding and fixtures are not confirmed.'),
+        h('p',{class:'msr-anv-rule'},'16 teams. Three match losses eliminate a team. Seed numbers are placeholders.'),
         controls,shown);
     }
 
-    function groupTripleBracket(group){
-      var lanes=[['Upper','0 losses','First loss to Middle'],['Middle','1 loss','Second loss to Lower'],['Lower','2 losses','Third loss eliminates']];
-      var graph=h('ol',{class:'msr-anv-group-flow','aria-label':'Group '+group+' triple-elimination paths'},
-        lanes.map(function(lane,i){return h('li',null,h('a',{href:'#event/anvex/group-'+group.toLowerCase()+'/'+lane[0].toLowerCase(),'aria-current':null},h('strong',null,lane[0]),h('span',null,lane[1])),h('small',null,lane[2]));}));
-      return {graph:graph,lanes:lanes};
-    }
     V.event=function(arg){
       var path=String(arg||'').split('/');
       if(path[0]!=='anvex')return previous.apply(this,arguments);
@@ -12065,18 +12063,12 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var isBracket=path[1]==='bracket'||path[1]==='swiss';
       var names=['A','B','C'];
       var group=names.indexOf(String(path[1]||'').replace('group-','').toUpperCase())>=0?path[1].slice(-1).toUpperCase():'A';
-      var stageOne=groupTripleBracket(group);
-      var activeLane=stageOne.lanes.find(function(lane){return lane[0].toLowerCase()===path[2];})||stageOne.lanes[0];
-      stageOne.graph.querySelectorAll('a').forEach(function(link,i){if(stageOne.lanes[i]===activeLane)link.setAttribute('aria-current','page');});
-      var groups=h('div',null,
+      var groups=isBracket?null:h('div',null,
         h('nav',{class:'wc-major-groups msr-anv-compact-groups','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},'Group '+g);})),
-        h('section',{class:'msr-anv-panel','aria-label':'Group '+group},
+          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'Group '+g),h('small',null,'16 teams'));})),
+        h('section',{class:'msr-anv-group-section','aria-label':'Group '+group},
           h('h3',null,'Group '+group+': Triple Elimination'),
-          stageOne.graph,
-          h('div',{class:'msr-anv-group-details'},
-            h('strong',null,activeLane[0]+' bracket'),
-            h('p',null,'Pairings will appear after group sizes and seeding are confirmed.'))));
+          bracketDrawing(group,path[2])));
       return h('div',{class:'ap msr-anv-event'},
         h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
         h('section',{class:'msr-anv-hero','aria-label':'Anvex Championship overview'},
@@ -14405,13 +14397,7 @@ html body #app .msr-desk-result-list .msr-result-stable-side .msr-hltv-summary-l
 html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="true"] strong{text-shadow:0 1px 3px #000,0 0 3px #000}
 </style>
 <style id="msr-anvex-event">
-.msr-anv-group-flow{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.msr-anv-group-flow li{display:grid;gap:4px;position:relative;min-width:0;font-size:10px;color:var(--muted)}
-.msr-anv-group-flow li:not(:last-child)::after{content:'\2192';position:absolute;right:-8px;top:11px;color:var(--tracer);z-index:1;background:var(--surface);width:10px;text-align:center}
-.msr-anv-group-flow a{display:grid;gap:3px;align-content:center;min-height:43px;border:1px solid var(--line);border-radius:7px;background:var(--raised);padding:5px 7px;text-decoration:none;color:var(--text)}
-.msr-anv-group-flow a[aria-current=page]{border-color:var(--tracer);color:var(--tracer)}
-.msr-anv-group-flow a strong,.msr-anv-group-details strong{font-size:12px}
-.msr-anv-group-details{border-top:1px solid var(--line);padding-top:7px}.msr-anv-group-details p{font-size:12px;margin-top:4px}
+.msr-anv-group-section{min-width:0}.msr-anv-group-section>h3{margin-top:12px}
 #app .msr-anv-compact-groups{grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px}
 .msr-anv-lanes{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
 .msr-anv-lanes button{cursor:pointer;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;color:var(--text);background:var(--surface);font-weight:700;font-size:12px}
