@@ -11227,7 +11227,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         if(feedResponse?.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
       }catch(_feedError){}
       window.MSR_RESULTS_REVISION=(window.MSR_RESULTS_REVISION||0)+1;
-      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results)(\/|$)/.test(H)) route(/^results(?:\/|$)/.test(H));
+      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results|mvps|players)(\/|$)/.test(H)) route(/^(?:results|mvps|players)(?:\/|$)/.test(H));
 
     } catch (e) { console.warn('MSR teams sync error',e); if(window.MSR_ROSTER_LOAD_STATE!=='ready'){window.MSR_ROSTER_LOAD_STATE='error';if(/^(ranking|tpranking|players|player)(\/|$)/.test(H))route();} }
   }
@@ -11535,57 +11535,103 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   (function () {
     var st = document.createElement('style'); st.id = 'msr-mvp-css';
     st.textContent = '#app .msr-mvps{margin:0 0 26px}#app .msr-mvps h2{font-size:18px;margin:0 0 12px;letter-spacing:.04em}#app .msr-mvp-ev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}#app .msr-mvp-hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin-bottom:12px}#app .msr-mvp-hd b{font-size:15px}#app .msr-mvp-hd span{font-size:12px;color:var(--muted,#8b97ab)}#app .msr-mvp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#app .msr-mvp-c{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;min-width:0}#app .msr-mvp-c.p1{border-color:#ffc83d;box-shadow:0 0 18px rgba(255,200,61,.25)}#app .msr-mvp-c .bd{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;padding:2px 8px;border-radius:99px;background:#ffc83d;color:#1a1300;margin-bottom:6px}#app .msr-mvp-c .bd.n{background:var(--line);color:inherit}#app .msr-mvp-c .nk{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .msr-mvp-c .tm{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .msr-mvp-c .rt{font-size:22px;font-weight:800;margin-top:6px}#app .msr-mvp-c .ss{font-size:12px;opacity:.8;margin-top:2px}#app .msr-mvp-scroll{overflow-x:auto}#app .msr-mvp-tbl{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}#app .msr-mvp-tbl th{text-align:left;font-size:11px;letter-spacing:.06em;opacity:.7;padding:6px 10px;border-bottom:1px solid var(--line)}#app .msr-mvp-tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}#app .msr-mvp-tbl tr.p1 td{color:#ffc83d;font-weight:700}#app .msr-mvp-tbl a{color:inherit}@media(max-width:640px){#app .msr-mvp-row{grid-template-columns:1fr}}';
+    st.textContent+=' #app .msr-mvp-events{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}#app .msr-mvp-events a{padding:9px 11px;background:var(--surface);border:1px solid var(--line);border-radius:9px;color:inherit;font-size:12px;font-weight:800;text-decoration:none}#app .msr-mvp-events a[aria-current=page]{border-color:#9cf772;color:#b7fa98;background:#183120}#app .msr-mvp-ev .msr-mvp-tbl{min-width:490px}#app .msr-mvp-ev .scrollx{overflow:auto}';
     if (!document.getElementById('msr-mvp-css')) document.head.appendChild(st);
-    function top3(get, min, n) {
-      return PLAYERS.map(function (p) { var s = get(p); if (!s || s.maps < min || !p.team || !T[p.team]) return null; var rounds = Math.max(1, s.rounds); return { p: p, maps: s.maps, k: s.k, d: s.d, a: s.a, kd: s.k / Math.max(1, s.d), rating: window.msrCalc(s.k, s.d, s.a, rounds).rating }; })
-        .filter(Boolean).sort(function (x, y) { return y.rating - x.rating; }).slice(0, n || 3);
+    var eventMeta={
+      sps:{name:'SPS',done:false,min:3},
+      void:{name:'VOID Tournament',done:true,min:3},
+      msl:{name:'MSL Major S2',done:true,min:10}
+    };
+    // Only actual maps from the selected tournament enter the award board.
+    // Global totals, transfers into the current roster and other events never enter this accumulator.
+    function eventMvpRows(kind){
+      if(kind==='msl')return (window.MSR_SCREENSHOT_MATCHES||[]).filter(function(r){return r&&r.a&&r.b;});
+      return (window.msrVoidAll?window.msrVoidAll():[]).filter(function(r){return r&&r.a&&r.b&&(kind==='sps'?r.sps===true:!r.sps);});
     }
-    function mvpBox(full, lim) {
-        if (!window.msrCalc) return null;
-        var evs = [
-          { n: 'VOID Tournament', done: true, min: 3, get: function (p) { return p._vd || null; } },
-          { n: 'MSL Major S2', done: false, min: 10, get: function (p) { if (!p.maps) return null; var v = p._vd || { maps: 0, k: 0, d: 0, a: 0, rounds: 0 }; return { maps: p.maps - v.maps, k: p.kills - v.k, d: p.deaths - v.d, a: (p.assists || 0) - v.a, rounds: (p.rounds || 0) - v.rounds }; } }
-        ];
-        var box = h('section', { class: 'msr-mvps' }, h('h2', null, 'MVPs'));
-        evs.forEach(function (ev) {
-          if (lim && ev.done) return;
-          if (full && (!ev.done || !lim)) {
-            var L = top3(ev.get, ev.min, lim || 20); if (!L.length) return;
-            var tb = h('table', { class: 'msr-mvp-tbl' }, h('thead', null, h('tr', null, ['#', 'Player', 'Team', 'Rating', 'K/D/A', 'KD', 'Maps'].map(function (x) { return h('th', null, x); }))),
-              h('tbody', null, L.map(function (x, i) { return h('tr', { class: i === 0 ? 'p1' : '' }, h('td', null, i === 0 ? (ev.done ? 'MVP' : 'LEADER') : i < 3 ? (i + 1) + ' \u00b7 EVP' : String(i + 1)), h('td', null, h('a', { href: playerHref(x.p.nick, x.p.team) }, x.p.nick)), h('td', null, T[x.p.team].n), h('td', null, h('b', null, x.rating.toFixed(2))), h('td', null, x.k + '/' + x.d + '/' + x.a), h('td', null, x.kd.toFixed(2)), h('td', null, String(x.maps))); })));
-            box.appendChild(h('div', { class: 'msr-mvp-ev' }, h('div', { class: 'msr-mvp-hd' }, h('b', null, ev.n + ' \u00b7 Top ' + (lim || 20)), lim ? h('a', { href: '#mvps', style: 'font-size:12px;color:var(--accent,#ff6a2b)' }, 'See top 20 \u2192') : h('span', null, (ev.done ? 'Finished' : 'Ongoing') + ' \u00b7 min ' + ev.min + ' maps to qualify')), h('div', { class: 'msr-mvp-scroll' }, tb)));
-            return;
-          }
-          var t = top3(ev.get, ev.min); if (!t.length) return;
-          var allK = 0, allM = 0; PLAYERS.forEach(function (p) { var s = ev.get(p); if (s && s.maps > 0) { allK += s.k; allM += s.maps; } });
-          var row = h('div', { class: 'msr-mvp-row' });
-          t.forEach(function (x, i) {
-            row.appendChild(h('a', { class: 'msr-mvp-c p' + (i + 1), href: playerHref(x.p.nick, x.p.team) },
-              h('span', { class: 'bd' + (i ? ' n' : '') }, i === 0 ? (ev.done ? 'MVP' : 'LEADER') : '#' + (i + 1)),
-              h('div', { class: 'nk' }, x.p.nick), h('div', { class: 'tm' }, T[x.p.team].n),
-              h('div', { class: 'rt' }, x.rating.toFixed(2)),
-              h('div', { class: 'ss' }, x.k + '/' + x.d + '/' + x.a + ' \u00b7 KD ' + x.kd.toFixed(2) + ' \u00b7 ' + x.maps + ' maps')));
+    function historicalTeam(kind,row,side){
+      var raw=String(row[side]||'').trim();
+      var code=kind==='msl'?msrScoreboardTeamCode(row,side):(T[raw]?raw:null);
+      if(code&&!T[code])code=null;
+      var label=kind==='void'?String(row['e'+side]||'').trim():'';
+      return {key:kind==='msl'?raw.toUpperCase():(code||raw).toUpperCase(),code:code,label:label||(code&&T[code].n)||raw,raw:raw};
+    }
+    function awardNick(kind,team,nick){
+      if(kind==='msl'&&window.msrFixLedgerNick)return window.msrFixLedgerNick(team.raw,nick);
+      if(kind==='void'&&team.raw.toUpperCase()==='DS_BD02236437B5FF2BB5839658'){
+        var fix={'miuu.':'miuu','zyaazzz':'Zyaazz'};
+        return fix[String(nick).toLowerCase()]||nick;
+      }
+      return nick;
+    }
+    function rankEventMvp(kind,limit){
+      var ev=eventMeta[kind], rows=eventMvpRows(kind), people=new Map(), seen=new Set(), seenSource=new Set();
+      if(!ev||!window.msrCalc)return [];
+      rows.forEach(function(r){
+        var teams=[historicalTeam(kind,r,'a'),historicalTeam(kind,r,'b')], maps=r.maps||[];
+        if(!maps.length||teams[0].key===teams[1].key)return;
+        var source=r.sourceMessageId&&String(r.sourceMessageId);
+        if(source&&seenSource.has(source))return;
+        var scored=maps.map(function(m){return [m.map,m.aScore,m.bScore];});
+        var oriented=teams[0].key<=teams[1].key?scored:scored.map(function(m){return [m[0],m[2],m[1]];});
+        var gameKey=JSON.stringify([r.date||0,r.swissRound||r.round||r.group||'',teams.map(function(t){return t.key;}).sort(),oriented]);
+        if(seen.has(gameKey))return;
+        seen.add(gameKey);if(source)seenSource.add(source);
+        maps.forEach(function(m){
+          if(!m||!m.map||!Number.isInteger(m.aScore)||!Number.isInteger(m.bScore)||m.aScore<0||m.bScore<0||m.aScore===m.bScore||Math.max(m.aScore,m.bScore)<13)return;
+          var rounds=m.aScore+m.bScore;
+          ['a','b'].forEach(function(side,idx){
+            if(!Array.isArray(m[side]))return;
+            var team=teams[idx], one=new Set();
+            m[side].forEach(function(p){
+              if(!Array.isArray(p)||typeof p[0]!=='string'||p.length<4||!p.slice(1,4).every(function(v){return Number.isInteger(v)&&v>=0;})||p[2]>rounds)return;
+              if(kind==='msl'&&(window.MSR_RESULTS_ONLY||{})[team.raw+'|'+p[0].toLowerCase()])return;
+              var nick=String(awardNick(kind,team,p[0])||'').trim(), nk=__msrNk(nick);
+              if(!nk||one.has(nk)||((window.MSR_BAN||{}).players||{})[nick.toLowerCase()])return;
+              one.add(nk);
+              var key=team.key+'|'+nk,x=people.get(key);
+              if(!x){x={nick:nick,team:team.code,teamLabel:team.label,maps:0,k:0,d:0,a:0,rounds:0};people.set(key,x);}
+              x.maps++;x.k+=p[1];x.d+=p[2];x.a+=p[3];x.rounds+=rounds;
+            });
           });
-          var cl = ev.champ ? top3(function (p) { return p.team === ev.champ ? ev.get(p) : null; }, ev.min, 99) : [], mx = cl.reduce(function (m, x) { return Math.max(m, x.maps); }, 0), cm = cl.filter(function (x) { return x.maps === mx; })[0] || null;
-          var champEl = cm ? h('a', { class: 'msr-mvp-c p1', style: 'margin-top:10px', href: playerHref(cm.p.nick, cm.p.team) }, h('span', { class: 'bd' }, T[ev.champ].n.toUpperCase() + ' MVP'), h('div', { class: 'nk' }, cm.p.nick), h('div', { class: 'tm' }, 'Most maps played \u00b7 best rating in the champion team'), h('div', { class: 'rt' }, cm.rating.toFixed(2)), h('div', { class: 'ss' }, cm.k + '/' + cm.d + '/' + cm.a + ' \u00b7 KD ' + cm.kd.toFixed(2) + ' \u00b7 ' + cm.maps + ' maps')) : null;
-          box.appendChild(h('div', { class: 'msr-mvp-ev' }, h('div', { class: 'msr-mvp-hd' }, h('b', null, ev.n), h('span', null, (ev.done ? 'Finished' : 'Ongoing') + ' \u00b7 ' + allK + ' kills \u00b7 ' + Math.round(allM / 10) + ' maps \u00b7 min ' + ev.min + ' maps to qualify')), row, champEl));
         });
-        return box.children.length > 1 ? box : null;
+      });
+      return Array.from(people.values()).filter(function(x){return x.maps>=ev.min&&x.rounds>0;}).map(function(x){
+        var computed=window.msrCalc(x.k,x.d,x.a,x.rounds);
+        x.rating=computed?computed.rating:NaN;x.kd=x.k/Math.max(1,x.d);return x;
+      }).filter(function(x){return Number.isFinite(x.rating);}).sort(function(a,b){
+        return b.rating-a.rating||b.maps-a.maps||b.k-a.k||a.d-b.d||a.nick.localeCompare(b.nick)||a.teamLabel.localeCompare(b.teamLabel);
+      }).slice(0,limit);
     }
-    var _p = V.players;
-    V.players = function () {
-      var node = _p.apply(this, arguments);
-      try {
-        if (!node || !node.querySelector || node.querySelector('.msr-mvps')) return node;
-        var box = mvpBox(true, 10);
-        if (box) { box.removeChild(box.firstChild); var hd = node.firstElementChild; if (hd) hd.insertAdjacentElement('afterend', box); else node.insertBefore(box, node.firstChild); }
-      } catch (e) {}
+    function mvpBox(kind,limit,preview){
+      var ev=eventMeta[kind],L=rankEventMvp(kind,limit);
+      var status=(ev.done?'Finished':'Ongoing')+' · Min. '+ev.min+' maps';
+      var table=!L.length?h('p',{class:'empty'},'No eligible players in this tournament yet.'):h('div',{class:'scrollx'},
+        h('table',{class:'msr-mvp-tbl'},h('thead',null,h('tr',null,['#','Player','Team','Rating','K/D/A','KD','Maps'].map(function(x){return h('th',null,x);}))),
+          h('tbody',null,L.map(function(x,i){
+            var entry=i===0?(ev.done?'MVP':'LEADER'):i<3&&ev.done?(i+1)+' · EVP':String(i+1);
+            return h('tr',{class:i===0?'p1':''},h('td',null,entry),h('td',null,x.team?h('a',{href:playerHref(x.nick,x.team)},x.nick):x.nick),h('td',null,x.teamLabel),
+              h('td',null,x.rating.toFixed(2)),h('td',null,x.k+'/'+x.d+'/'+x.a),h('td',null,x.kd.toFixed(2)),h('td',null,String(x.maps)));
+          }))));
+      return h('section',{class:'msr-mvp-ev','data-mvp-event':kind},h('div',{class:'msr-mvp-hd'},
+        h('b',null,ev.name+' · Top '+limit),h('span',null,status),
+        preview?h('a',{href:'#mvps/'+kind},'See full leaderboard →'):null),table);
+    }
+    var _p=V.players;
+    V.players=function(){
+      var node=_p.apply(this,arguments);
+      if(window.MSR_ROSTER_LOAD_STATE!=='ready'||!node||!node.querySelector||node.querySelector('.msr-mvps'))return node;
+      var box=h('section',{class:'msr-mvps'},mvpBox('sps',10,true)),hd=node.firstElementChild;
+      if(hd)hd.insertAdjacentElement('afterend',box);else node.insertBefore(box,node.firstChild);
       return node;
     };
-    V.mvps = function () {
-      if (window.MSR_ROSTER_LOAD_STATE !== 'ready') return rosterLoadingView();
-      var box = mvpBox(true); if (box && box.firstChild) box.removeChild(box.firstChild);
-      return h('div', null, pageHead('MVPs & EVPs', 'Top players of each tournament. #1 is the MVP, #2 and #3 are the EVPs.'), box || h('div', { class: 'empty' }, 'No MVP data yet.'));
+    V.mvps=function(arg){
+      if(window.MSR_ROSTER_LOAD_STATE!=='ready')return rosterLoadingView();
+      var chosen=['sps','void','msl'].includes(arg)?arg:'sps';
+      var nav=h('nav',{class:'msr-mvp-events','aria-label':'MVP tournaments'},['sps','void','msl'].map(function(id){
+        return h('a',{href:'#mvps/'+id,'aria-current':chosen===id?'page':null},eventMeta[id].name);
+      }));
+      return h('div',null,pageHead('MVPs & EVPs','Only verified maps from the selected tournament. Live leaderboards can change; finished awards use that tournament’s final stats.'),
+        h('section',{class:'msr-mvps'},nav,mvpBox(chosen,20,false)));
     };
   })();
 
