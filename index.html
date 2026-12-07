@@ -2879,6 +2879,29 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
  #app .msr-winter-showcase .msr-winter-art{width:158px}
 }
 </style>
+<style id="msr-wc-bracket-css">
+#app .msr-wc-tabs{display:flex;align-items:center;gap:8px;margin:7px 0 14px;flex-wrap:wrap}
+#app .msr-wc-tabs a,#app .msr-wc-round-jump button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 13px;border:1px solid #405465;border-radius:9px;background:#18232f;color:#d7e8f5;font:700 13px/1.2 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#app .msr-wc-tabs a[aria-current="page"],#app .msr-wc-round-jump button[aria-current="true"]{border-color:#79cfea;background:#244655;color:#f2fcff}
+#app .msr-wc-bracket{padding:clamp(10px,3vw,20px);border:1px solid #344e60;border-radius:16px;background:#121c27;color:#eaf7fd}
+#app .msr-wc-bracket h1{color:#eef9ff;margin:3px 0 7px}
+#app .msr-wc-note{color:#b3c7d7;font-size:13px;line-height:1.5;margin:0 0 11px}
+#app .msr-wc-round-jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#app .msr-wc-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:1px;padding:0 0 10px;max-width:100%;overscroll-behavior-inline:contain;scrollbar-color:#467489 #131e2a}
+#app .msr-wc-round{flex:0 0 196px;min-width:0;scroll-snap-align:start;border-radius:12px;border:1px solid #344c5e;background:#182632;padding:8px;box-sizing:border-box}
+#app .msr-wc-round:first-child{margin-left:1px}
+#app .msr-wc-round h2{margin:2px 3px 8px;font-size:16px;color:#a9dfef}
+#app .msr-wc-round h2 small{display:block;margin-top:2px;color:#9bb1c1;font-size:10px;font-weight:600}
+#app .msr-wc-match{display:block;box-sizing:border-box;padding:7px 8px;margin:0 0 7px;border:1px solid #405365;border-radius:8px;background:#202e3e;color:#e9f6fc;text-decoration:none;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+#app .msr-wc-match:hover,#app .msr-wc-match:focus-visible{border-color:#79cfea}
+#app .msr-wc-match small{display:block;color:#a6c5da;font-size:10px;font-weight:700;margin-bottom:4px}
+#app .msr-wc-match span{display:block;font-size:12px}
+#app .msr-wc-match span+span{border-top:1px solid #435668;padding-top:3px;margin-top:3px}
+#app .msr-wc-match-detail{max-width:650px}
+#app .msr-wc-match-detail ul{margin:10px 0;padding-left:19px;color:#e1eef7}
+#app .msr-wc-match-detail li{padding:6px 0}
+@media(max-width:520px){#app .msr-wc-round{flex-basis:172px}#app .msr-wc-round-jump button{padding:0 9px;font-size:11px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><filter id="msr-remove-black" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 1 1 0 -0.14"/><feComponentTransfer><feFuncA type="linear" slope="3"/></feComponentTransfer></filter></defs></svg>
@@ -11724,11 +11747,84 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   }
   (function () {
     var baseV=V.event;
-    V.event=function(arg){
-      if(arg!==WINTER_CUP.id)return baseV.apply(this,arguments);
+    function createBracket(){
+      var order=[1,2];
+      for(var size=4;size<=64;size*=2)order=order.flatMap(function(n){return [n,size+1-n];});
+      var stages=[
+        {id:'play-in',name:'Opening round',short:'Opening',games:[]},
+        {id:'r32',name:'Round of 32',short:'R32',games:[]},
+        {id:'r16',name:'Round of 16',short:'R16',games:[]},
+        {id:'qf',name:'Quarterfinals',short:'QF',games:[]},
+        {id:'sf',name:'Semifinals',short:'SF',games:[]},
+        {id:'final',name:'Grand Final',short:'Final',games:[]}
+      ];
+      function slot(n){return 'Slot '+n+' · TBD';}
+      function game(round,a,b){
+        var x={key:round.id+'-'+(round.games.length+1),round:round.name,roundId:round.id,num:round.games.length+1,sides:[a,b]};
+        round.games.push(x);
+        return 'Winner of '+round.short+' '+x.num;
+      }
+      var survivors=[];
+      for(var j=0;j<order.length;j+=2){
+        var a=order[j],b=order[j+1];
+        survivors.push(a>WINTER_CUP.teams?slot(b):b>WINTER_CUP.teams?slot(a):game(stages[0],slot(a),slot(b)));
+      }
+      stages.slice(1).forEach(function(round){
+        var next=[];
+        for(var i=0;i<survivors.length;i+=2)next.push(game(round,survivors[i],survivors[i+1]));
+        survivors=next;
+      });
+      return stages;
+    }
+    var previewBracket=createBracket(), bracketHref='#event/'+WINTER_CUP.id+'/bracket';
+    function bracketTabs(active){
+      return h('nav',{class:'msr-wc-tabs','aria-label':'Winter Cup sections'},
+        h('a',{href:'#event/'+WINTER_CUP.id,'aria-current':active==='overview'?'page':null},'Overview'),
+        h('a',{href:bracketHref,'aria-current':active==='bracket'?'page':null},'Bracket'));
+    }
+    function allEvents(){return h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'});}
+    function matchName(g){return g.round==='Grand Final'?g.round:g.round+' · Match '+g.num;}
+    function winterBracket(matchId){
       var e=WINTER_CUP;
-      return h('div',{class:'msr-winter-page'},
-        h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
+      var m=matchId?previewBracket.flatMap(function(r){return r.games;}).find(function(g){return g.key===matchId;}):null;
+      if(m||matchId){
+        return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('bracket'),
+          h('section',{class:'msr-wc-bracket msr-wc-match-detail'},
+            h('span',{class:'msr-winter-kicker'},e.n+' · Bracket preview'),
+            h('h1',null,m?matchName(m):'Match not found'),
+            m?h('ul',{'aria-label':'Match slots'},m.sides.map(function(x){return h('li',null,x);})):null,
+            h('p',{class:'msr-wc-note'},m?'Teams, time, format and results are not confirmed.':'Choose a match from the bracket.'),
+            h('a',{class:'msr-winter-discord',href:bracketHref},'Back to bracket')));
+      }
+      var scroller=h('div',{class:'msr-wc-scroll',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup bracket'});
+      var buttons=h('div',{class:'msr-wc-round-jump','aria-label':'Jump to round'});
+      previewBracket.forEach(function(r,index){
+        var col=h('section',{class:'msr-wc-round','aria-label':r.name},
+          h('h2',null,r.name,h('small',null,r.games.length+(r.games.length===1?' match':' matches'))),
+          r.games.map(function(g){return h('a',{class:'msr-wc-match',href:bracketHref+'/'+g.key},
+            h('small',null,matchName(g)),g.sides.map(function(s){return h('span',null,s);}));}));
+        scroller.appendChild(col);
+        buttons.appendChild(h('button',{type:'button','aria-current':index===0?'true':null,onclick:function(){
+          var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var nextLeft=col.getBoundingClientRect().left-scroller.getBoundingClientRect().left+scroller.scrollLeft;
+          scroller.scrollTo({left:nextLeft,behavior:reduce?'auto':'smooth'});
+          Array.from(buttons.children).forEach(function(b){b.removeAttribute('aria-current');});
+          this.setAttribute('aria-current','true');
+        }},r.short));
+      });
+      return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('bracket'),
+        h('section',{class:'msr-wc-bracket'},
+          h('span',{class:'msr-winter-kicker'},e.n+' · Bracket preview'),
+          h('h1',null,'48-team bracket'),
+          h('p',{class:'msr-wc-note'},'Example: single elimination · 16 opening matches · 16 byes. Official format, teams and match times are not confirmed.'),
+          buttons,scroller));
+    }
+    V.event=function(arg){
+      var path=String(arg||'').split('/');
+      if(path[0]!==WINTER_CUP.id)return baseV.apply(this,arguments);
+      if(path[1]==='bracket')return winterBracket(path[2]);
+      var e=WINTER_CUP;
+      return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('overview'),
         h('section',{class:'msr-winter-showcase','aria-label':e.n},
           winterCupArt(e),
           h('div',null,
