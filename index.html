@@ -11828,7 +11828,22 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     var appRoot=document.getElementById('app');
     if(appRoot)new MutationObserver(function(){updateDock()}).observe(appRoot,{childList:true});
 
-    function setMenu(o) { hd.classList.toggle('open', o); document.body.classList.toggle('msr-menu-open', o); bg.setAttribute('aria-expanded', String(o)); }
+    function positionMenu() {
+      if (bg.getAttribute('aria-expanded')!=='true'||window.innerWidth>760)return;
+      var menu=document.getElementById('mmenu');
+      if(menu)menu.style.setProperty('--msr-mobile-menu-top',Math.ceil(bg.getBoundingClientRect().bottom+4)+'px');
+    }
+    function setMenu(o) {
+      hd.classList.toggle('open',o);
+      document.body.classList.toggle('msr-menu-open',o);
+      bg.setAttribute('aria-expanded',String(o));
+      if(o)positionMenu();
+    }
+    window.addEventListener('resize',positionMenu,{passive:true});
+    window.addEventListener('scroll',positionMenu,{passive:true});
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&bg.getAttribute('aria-expanded')==='true'){setMenu(false);bg.focus();}
+    });
     bg.addEventListener('click', function () { setMenu(!hd.classList.contains('open')); });
     document.addEventListener('pointerdown',function(e){
       if(!hd.classList.contains('open'))return;
@@ -14754,6 +14769,31 @@ html body #app .msr-desk-event-page .ap-chip i,.msr-desk-event-page .ap-chip i s
 @media(max-width:760px){
  html body #app .msr-desk-event-page .ap-title{text-align:center;margin-bottom:15px!important}
  html body #app .msr-desk-event-page .ap-title h1{font-size:24px!important}
+}
+</style>
+<style id="msr-mobile-menu-aligned">
+@media(max-width:760px){
+ html body header.top .mobile-dock{
+   display:grid!important;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:44px!important;
+   position:relative!important;inset:auto!important;align-content:start!important;align-items:stretch!important;
+   width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box;
+   gap:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;
+ }
+ html body header.top .mobile-dock .dock-tabs{
+   grid-column:1;grid-row:1;height:44px!important;min-height:44px!important;max-height:44px!important;
+   margin:0!important;padding:0!important;align-items:stretch!important;box-sizing:border-box;box-shadow:none!important;
+ }
+ html body header.top .mobile-dock .dock-tabs a{height:44px!important;min-height:44px!important;box-sizing:border-box}
+ html body header.top .mobile-dock #mobile-burger-slot{
+   grid-column:2;grid-row:1;display:grid!important;place-items:stretch!important;
+   position:static!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;
+ }
+ html body header.top .mobile-dock #mobile-burger-slot #burger{
+   position:static!important;inset:auto!important;grid-row:1;grid-column:1;align-self:stretch!important;justify-self:stretch!important;
+   width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;
+   box-sizing:border-box;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ }
+ html body.msr-menu-open #mmenu{top:var(--msr-mobile-menu-top,96px)!important;bottom:auto!important}
 }
 </style>
 </body>
