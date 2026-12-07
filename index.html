@@ -12089,6 +12089,24 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         eliminationSummary(['0:3','1:3','2:3'].flatMap(function(key){return data.outcomes[key]||[];})),
         tools,board,h('p',{class:'msr-anv-board-note'},'Teams and logos appear after official pairings are confirmed.'));
     }
+    function anvexPlayoff(){
+      function slot(label){return h('div',{class:'vd-po-player tbd'},h('span',{class:'name'},label));}
+      function game(label,a,b){return h('div',{class:'vd-po-game'},
+        h('div',{class:'vd-po-game-label'},h('span',null,label),h('span',null,'TBD')),slot(a),slot(b));}
+      function col(title,note,games){return h('div',{class:'vd-po-column'},
+        h('div',{class:'vd-po-colhead'},h('span',null,title),h('small',null,note)),h('div',{class:'vd-po-round'},games));}
+      function pair(a,b){return h('div',{class:'vd-po-pair'},a,b);}
+      var qf=Array.from({length:4},function(_,i){return game('QF '+(i+1),'Swiss qualifier','Swiss qualifier');});
+      return h('section',{class:'vd-po-card','aria-label':'Anvex Playoff'},
+        h('div',{class:'vd-po-title'},h('h3',null,'ANVEX | STAGE 3 | PLAYOFF'),h('span',{class:'vd-po-badge'},'SINGLE ELIMINATION')),
+        h('p',{class:'vd-po-sub'},'8 Swiss qualifiers. Matchups and start times will appear when confirmed.'),
+        h('div',{class:'vd-po-scroll',role:'region','aria-label':'Scrollable Anvex playoff bracket',tabindex:'0'},
+          h('div',{class:'vd-po-bracket',style:'grid-template-columns:repeat(4,minmax(180px,1fr));min-width:800px'},
+            col('QUARTERFINALS','4 MATCHES',[pair(qf[0],qf[1]),pair(qf[2],qf[3])]),
+            col('SEMIFINALS','2 MATCHES',[pair(game('SF 1','Winner of QF 1','Winner of QF 2'),game('SF 2','Winner of QF 3','Winner of QF 4'))]),
+            col('GRAND FINAL','1 MATCH',game('FINAL','Winner of SF 1','Winner of SF 2')),
+            col('CHAMPION','WINNER',h('div',{class:'vd-po-champion'},slot('Winner pending'))))));
+    }
     msrSharedRoundRobin=anvexGroupRoundRobin;
     msrSharedSwissBoard=anvexSwissBoard;
     V.event=function(arg){
@@ -12096,9 +12114,10 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       if(path[0]!=='anvex')return previous.apply(this,arguments);
       var e=EVENTS.find(function(x){return x.id==='anvex';});
       var isBracket=path[1]==='bracket'||path[1]==='swiss';
+      var isPlayoff=path[1]==='playoff'||(isBracket&&path[2]==='playoff');
       var names=['A','B','C'];
       var group=names.indexOf(String(path[1]||'').replace('group-','').toUpperCase())>=0?path[1].slice(-1).toUpperCase():'A';
-      var groups=isBracket?null:h('div',null,
+      var groups=(isBracket||isPlayoff)?null:h('div',null,
         h('nav',{class:'wc-major-groups msr-anv-compact-groups','aria-label':'Select Anvex group'},
           names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'Group '+g),h('small',null,'16 teams'));})),
         anvexGroupRoundRobin(group,e));
@@ -12110,11 +12129,12 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             h('p',null,'Prize pool: ',h('strong',null,e.prize)))),
         h('a',{class:'msr-anv-discord',href:e.discord,target:'_blank',rel:'noopener noreferrer'},'Join Anvex Discord'),
         h('nav',{class:'msr-anv-tabs','aria-label':'Anvex stages'},
-          h('a',{href:rootHref,'aria-current':!isBracket?'page':null},'Stage 1: Groups'),
-          h('a',{href:rootHref+'/bracket','aria-current':isBracket?'page':null},'Stage 2: Bracket')),
+          h('a',{href:rootHref,'aria-current':!isBracket&&!isPlayoff?'page':null},'Stage 1: Groups'),
+          h('a',{href:rootHref+'/bracket','aria-current':isBracket&&!isPlayoff?'page':null},'Stage 2: Swiss'),
+          h('a',{href:rootHref+'/playoff','aria-current':isPlayoff?'page':null},'Stage 3: Playoff')),
         h('section',{'aria-labelledby':'anvex-active-stage'},
-          h('h2',{id:'anvex-active-stage'},isBracket?'Stage 2: Swiss':'Stage 1: Round Robin'),
-          isBracket?anvexSwissBoard():groups));
+          h('h2',{id:'anvex-active-stage'},isPlayoff?'Stage 3: Playoff':isBracket?'Stage 2: Swiss':'Stage 1: Round Robin'),
+          isPlayoff?anvexPlayoff():isBracket?anvexSwissBoard():groups));
     };
   })();
 
