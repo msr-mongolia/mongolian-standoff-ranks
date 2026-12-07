@@ -2913,6 +2913,77 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
 #app .msr-wc-match-detail li{padding:6px 0}
 @media(max-width:520px){#app .msr-wc-round{flex-basis:172px}#app .msr-wc-round-jump button{padding:0 9px;font-size:11px}}
 </style>
+<style id="msr-winter-major-skin">
+.wc-major-summary{padding:18px!important;border:1px solid color-mix(in srgb,var(--group-accent) 65%,transparent)!important;background:linear-gradient(125deg,color-mix(in srgb,var(--group-accent) 14%,#0e1012),#0e1012 40%,color-mix(in srgb,var(--group-accent) 9%,#0e1012))!important;border-radius:16px!important;overflow:hidden}
+.wc-major-summary-head{display:flex;align-items:center;gap:18px;padding:8px 10px 20px;border-bottom:1px solid color-mix(in srgb,var(--group-accent) 55%,transparent);margin-bottom:16px}
+.wc-major-summary-head h2{font-size:clamp(27px,3.4vw,46px);font-style:italic;font-weight:900;letter-spacing:.05em;margin:0;color:#f4f5f7}
+.wc-major-summary-head h2 em{color:var(--group-accent);font-style:italic}
+.wc-major-summary-head p{color:color-mix(in srgb,var(--group-accent) 40%,#fff);letter-spacing:.23em;font-size:12px;margin:5px 0}
+.wc-major-trophy{display:grid;place-items:center;min-width:65px;height:65px;border:1px solid var(--group-accent);border-radius:14px;background:var(--group-soft);font-size:32px}
+.wc-major-summary-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}
+.wc-major-standings,.wc-major-rules{min-width:0;border:1px solid color-mix(in srgb,var(--group-accent) 55%,transparent);border-radius:12px;background:rgba(8,9,11,.78);padding:14px}
+.wc-major-standings h3,.wc-major-rules h3{font-size:15px;letter-spacing:.07em;color:#f1f2f5;margin:0 0 12px}
+.wc-major-table-scroll{overflow-x:auto}.wc-major-table{width:100%;border-collapse:collapse;font-size:12px}
+.wc-major-table th{color:#b9c1cc;text-align:left;font-size:10px;padding:9px 6px;border-bottom:1px solid color-mix(in srgb,var(--group-accent) 45%,transparent)}
+.wc-major-table td{padding:7px 6px;border-bottom:1px solid var(--group-soft);white-space:nowrap}
+.wc-major-table th:not(:nth-child(2)),.wc-major-table td:not(:nth-child(2)){text-align:center}
+.wc-major-standing-team{display:flex;align-items:center;gap:8px;color:#f3f4f5!important;text-decoration:none!important;font-weight:700}
+.wc-major-standing-team:hover{color:var(--group-accent)!important}.wc-major-standing-team .crest{flex:none}
+.wc-major-pts{display:inline-block;min-width:32px;padding:3px 6px;border:1px solid var(--group-accent);border-radius:6px;background:var(--group-soft);color:#fff}
+.wc-major-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:14px 0 18px}
+.wc-major-facts>div{padding:12px 4px;text-align:center;border:1px solid color-mix(in srgb,var(--group-accent) 40%,transparent);border-radius:8px;background:var(--group-soft)}
+.wc-major-facts b{display:block;font-size:25px;color:var(--group-accent)}.wc-major-facts small{font-size:9px;color:#cfd3d9}
+.wc-major-rules p{font-size:12px;color:#d1d4dc;padding-left:12px;border-left:2px solid var(--group-accent);line-height:1.6}
+@media(max-width:850px){.wc-major-summary-grid{grid-template-columns:1fr}.wc-major-summary{padding:12px!important}}
+
+@media(max-width:700px){
+#app .wc-major-summary{padding:8px!important}
+#app .wc-major-summary-head{gap:10px!important;padding:2px 4px 8px!important;margin-bottom:8px!important}
+#app .wc-major-trophy{min-width:38px!important;height:38px!important;font-size:20px!important;border-radius:9px!important}
+#app .wc-major-summary-head h2{font-size:22px!important}
+#app .wc-major-summary-head p{font-size:9px!important;margin:1px 0 0!important;letter-spacing:.18em!important}
+#app .wc-major-summary-grid{gap:8px!important}
+#app .wc-major-standings,#app .wc-major-rules{padding:8px!important;border-radius:10px!important}
+#app .wc-major-standings h3,#app .wc-major-rules h3{font-size:12px!important;margin:0 0 4px!important}
+#app .wc-major-table{font-size:11px!important}
+#app .wc-major-table th{padding:4px 3px!important;font-size:9px!important}
+#app .wc-major-table td{padding:3px 3px!important}
+#app .wc-major-standing-team{gap:6px!important}
+#app .wc-major-standing-team .crest,#app .wc-major-standing-team .crest.md{width:24px!important;height:24px!important;flex:0 0 24px!important;border-radius:6px!important}
+#app .wc-major-pts{min-width:24px!important;padding:1px 4px!important;font-size:11px!important}
+#app .wc-major-facts{margin:6px 0!important;gap:5px!important}
+#app .wc-major-facts>div{padding:5px 2px!important}
+#app .wc-major-facts b{font-size:16px!important}
+#app .wc-major-rules p{display:none!important}
+}
+
+#app .wc-major-skin{--group-accent:#70c3f3;--group-soft:#1a3448}
+#app .wc-major-skin .wc-major-summary{margin-top:12px}
+#app .wc-major-summary-head .wc-major-trophy img{width:43px;border:0;border-radius:7px}
+#app .wc-major-summary-head h2{line-height:1.1}
+#app .wc-major-headline{margin:4px 0 12px;color:#eaf7ff}
+#app .msr-wc-tabs.msr-wc-stage-tabs{display:inline-flex;gap:5px;padding:4px;background:#101820;border:1px solid #293b4b;border-radius:999px}
+#app .msr-wc-stage-tabs a{min-height:38px;padding-inline:13px;background:transparent;border:0;border-radius:999px;color:#aebfd1}
+#app .msr-wc-stage-tabs a[aria-current=page]{color:#061a2b;background:linear-gradient(90deg,#5cb4ee,#a0ddff);box-shadow:0 0 14px -5px #76ceff}
+#app .wc-major-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 13px}
+#app .wc-major-groups a{display:grid;place-items:center;gap:2px;min-height:49px;padding:6px 2px;border:1px solid #3e4652;border-radius:9px;background:#191d22;color:#dce8f1;text-align:center;text-decoration:none;font-size:12px;font-weight:800}
+#app .wc-major-groups small{font-size:9px;color:#a9bac9;font-weight:600}
+#app .wc-major-groups a[aria-current=page]{border-color:#77c9f6;background:linear-gradient(135deg,#273d52,#1c252f);box-shadow:0 0 14px #2385e52b}
+#app .wc-major-table{table-layout:auto}
+#app .wc-major-table th:first-child{width:29px}
+#app .wc-major-standing-team{gap:7px}
+#app .wc-major-standing-team .wc-major-slot-icon{display:grid;place-items:center;flex:0 0 23px;height:23px;border:1px solid #3f5870;border-radius:5px;background:#253645;color:#97bbd6}
+#app .wc-major-schedule{padding:10px;margin-top:10px;border:1px solid #35536c;border-radius:10px;background:#131e29}
+#app .wc-major-schedule h3{margin:0 0 6px;font-size:14px;letter-spacing:.06em;color:#caeafa}
+#app .wc-major-schedule p{display:block!important;margin:0;color:#a9bfd0;font-size:12px}
+#app .wc-major-swiss .sw2-col{justify-content:flex-start;flex-basis:194px}
+#app .wc-major-swiss .sw2-m .sw2-t{display:inline-flex;align-items:center;min-height:22px}
+#app .wc-major-swiss .sw2-m .sw2-t:first-child{justify-content:flex-end}
+#app .wc-major-po{display:grid;grid-template-columns:repeat(3,minmax(176px,1fr));align-items:center;gap:12px}
+#app .wc-major-po .msr-wc-round{background:linear-gradient(155deg,#213748,#141b24)}
+#app .wc-major-po .msr-wc-match small{color:#aaddf6}
+@media(max-width:570px){#app .wc-major-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#app .wc-major-groups a{min-height:43px}#app .wc-major-summary-head .wc-major-trophy img{width:30px}#app .msr-wc-stage-tabs a{padding-inline:8px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><filter id="msr-remove-black" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 1 1 0 -0.14"/><feComponentTransfer><feFuncA type="linear" slope="3"/></feComponentTransfer></filter></defs></svg>
@@ -11776,31 +11847,47 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         }));
     }
     function bracketShell(stage, content){
-      return h('div',{class:'msr-winter-page'},allEvents(),bracketTabs('bracket'),stageTabs(stage),content);
+      return h('div',{class:'msr-winter-page wc-major-skin'},allEvents(),bracketTabs('bracket'),stageTabs(stage),content);
     }
-    function teamSlots(count,label){
-      return h('ol',{class:'msr-wc-slots','aria-label':label},
-        Array.from({length:count},function(_,i){
-          return h('li',null,h('span',null,'Slot '+(i+1)),h('strong',null,'TBD'));
-        }));
+    function standings(letter){
+      var scope='Group '+letter+' standings';
+      return h('div',{class:'wc-major-standings'},
+        h('h3',null,scope.toUpperCase()),
+        h('div',{class:'wc-major-table-scroll'},h('table',{class:'wc-major-table','aria-label':scope},
+          h('thead',null,h('tr',null,['#','TEAM','MP','W','L','PTS'].map(function(x){return h('th',{scope:'col'},x);}))),
+          h('tbody',null,Array.from({length:8},function(_,i){return h('tr',null,
+            h('td',null,String(i+1)),
+            h('td',null,h('span',{class:'wc-major-standing-team'},h('span',{class:'wc-major-slot-icon','aria-hidden':'true'},'?'),h('span',null,'Slot '+(i+1)+' · TBD'))),
+            ['—','—','—'].map(function(x){return h('td',null,x);}),
+            h('td',null,h('strong',{class:'wc-major-pts'},'—')));})))));
     }
     function groupsPage(group){
       var letter=String(group||'a').toUpperCase();
       if(groupNames.indexOf(letter)<0)letter='A';
-      return bracketShell('groups',h('section',{class:'msr-wc-bracket'},
-        h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 1'),
-        h('h1',null,'Group stage'),
-        h('p',{class:'msr-wc-note'},'48 teams · 6 groups of 8 · 16 teams advance to Swiss. Group draw and qualification rules are not yet confirmed.'),
-        h('nav',{class:'msr-wc-tabs','aria-label':'Select a group'},
-          groupNames.map(function(x){return h('a',{href:bracketHref+'/groups/'+x.toLowerCase(),'aria-current':x===letter?'page':null},'Group '+x);})),
-        h('h2',null,'Group '+letter+' · 8 teams'),teamSlots(8,'Group '+letter+' team slots')));
+      return bracketShell('groups',h('section',{'aria-label':'Winter Cup Group stage'},
+        h('nav',{class:'wc-major-groups','aria-label':'Select a group'},
+          groupNames.map(function(x){return h('a',{href:bracketHref+'/groups/'+x.toLowerCase(),'aria-current':x===letter?'page':null},'GROUP '+x,h('small',null,'8 TEAMS'));})),
+        h('section',{class:'wc-major-summary'},
+          h('div',{class:'wc-major-summary-head'},
+            h('span',{class:'wc-major-trophy'},winterCupLogo(WINTER_CUP)),
+            h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,'MSL WINTER CUP · STAGE 1'))),
+          h('div',{class:'wc-major-summary-grid'},standings(letter),
+            h('aside',{class:'wc-major-rules'},
+              h('h3',null,'GROUP STAGE FORMAT'),
+              h('div',{class:'wc-major-facts'},[['48','TEAMS'],['6','GROUPS'],['8','PER GROUP'],['16','TO SWISS']].map(function(x){return h('div',null,h('b',null,x[0]),h('small',null,x[1]));})),
+              h('div',{class:'wc-major-schedule'},h('h3',null,'MATCH SCHEDULE'),h('p',null,'Pairings and start times will appear once the draw is confirmed.')))))));
     }
     function swissPage(){
-      return bracketShell('swiss',h('section',{class:'msr-wc-bracket'},
+      return bracketShell('swiss',h('section',{class:'msr-wc-bracket wc-major-swiss'},
         h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 2'),
-        h('h1',null,'16-team Swiss'),
-        h('p',{class:'msr-wc-note'},'The 16 qualifiers from the group stage enter Swiss. Pairings, round rules and match times are pending.'),
-        teamSlots(16,'Swiss qualification slots')));
+        h('h1',{class:'wc-major-headline'},'16-team Swiss'),
+        h('p',{class:'msr-wc-note'},'Opening match slots only. The 16 qualifiers, pairings and round rules are not yet confirmed.'),
+        h('div',{class:'sw2-board',role:'region','aria-label':'Swiss opening match slots',tabindex:'0'},
+          h('section',{class:'sw2-col'},h('h2',{class:'sw2-rl'},'Opening round'),
+            h('div',{class:'sw2-g'},h('div',{class:'sw2-gh'},h('b',null,'0–0'),h('span',null,'16 teams')),
+              Array.from({length:8},function(_,i){return h('div',{class:'sw2-m','aria-label':'Opening match slot '+(i+1)},h('span',{class:'sw2-t'},'TBD'),h('i',null,'VS'),h('span',{class:'sw2-t'},'TBD'));}))),
+          h('section',{class:'sw2-col'},h('h2',{class:'sw2-rl'},'Next rounds'),
+            h('div',{class:'sw2-g'},h('div',{class:'sw2-gh'},h('b',null,'Pairings pending')),h('p',{class:'sw2-note'},'Matchups follow the confirmed Swiss rules and results.'))))));
     }
     function playoffGames(){
       return [
@@ -11826,7 +11913,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 3'),
         h('h1',null,'Playoff'),
         h('p',{class:'msr-wc-note'},'8-team example bracket. The number of playoff qualifiers and final format are not yet confirmed.'),
-        h('div',{class:'msr-wc-scroll',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup playoff bracket'},
+        h('div',{class:'msr-wc-scroll wc-major-po',tabindex:'0',role:'region','aria-label':'Scrollable Winter Cup playoff bracket'},
           rounds.map(function(r){return h('section',{class:'msr-wc-round','aria-label':r.label},h('h2',null,r.label),
             r.matches.map(function(m){return h('a',{class:'msr-wc-match',href:href+'/'+m.id},h('small',null,m.label),
               m.slots.map(function(x){return h('span',null,x);}));}));}))));
