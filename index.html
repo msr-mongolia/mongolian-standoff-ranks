@@ -3046,6 +3046,16 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
 .msr-major-s2-caption-score{display:block;text-align:center;font-size:12px;letter-spacing:0;color:#c0d4c9;margin-top:6px}
 @media(prefers-reduced-motion:reduce){#app .msr-major-s2-trophy{transition:none}}
 </style>
+<style id="msr-sps-trophy-css">
+#app .msr-sps-trophy{display:inline-grid;place-items:center;width:44px;height:44px;margin-left:7px;padding:2px;border:0;background:none;cursor:zoom-in;vertical-align:middle;border-radius:8px}
+#app .msr-sps-trophy img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 7px #c832555e)}
+#app .msr-sps-trophy:focus-visible{outline:2px solid #ffc0ce;outline-offset:2px}
+#app .vd-po-champion .msr-sps-trophy.is-large{display:grid;width:100px;height:100px;margin:0 auto 6px}
+.msr-void-trophy-dialog.msr-sps-trophy-dialog .x{z-index:2;top:3px;right:3px;width:44px;height:44px}
+.msr-void-trophy-dialog.msr-sps-trophy-dialog img{filter:drop-shadow(0 0 28px #e237595e)}
+.msr-void-trophy-dialog.msr-sps-trophy-dialog .cap{color:#ffe2e7;padding:0 10px}
+.msr-sps-trophy-score{display:block;text-align:center;font-size:12px;letter-spacing:0;color:#d4bec6;margin-top:6px}
+</style>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><filter id="msr-remove-black" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 1 1 0 -0.14"/><feComponentTransfer><feFuncA type="linear" slope="3"/></feComponentTransfer></filter></defs></svg>
@@ -9968,7 +9978,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       var fin = game('FINAL', sf[0].win, sf[1].win, po.final);
       function col(name, note, games) { return h('div', { class: 'vd-po-column' }, h('div', { class: 'vd-po-colhead' }, h('span', null, name), h('small', null, note)), h('div', { class: 'vd-po-round' }, games)); }
       function pairs(list) { var out = []; for (var i = 0; i < list.length; i += 2) out.push(h('div', { class: 'vd-po-pair' }, list[i].el, list[i + 1].el)); return out; }
-      var champ = fin.win;
+      var champ = spsOfficialChampion();
       return h('section', { class: 'vd-po-card', 'aria-label': 'SPS Playoff' },
         h('div', { class: 'vd-po-title' }, h('h3', null, 'SPS · STAGE 3 · PLAYOFF'), h('span', { class: 'vd-po-badge' }, '● SINGLE ELIMINATION')),
         h('p', { class: 'vd-po-sub' }, '8 teams from the Swiss stage · Quarterfinals → Semifinals → Final · BO3 · One loss = elimination.'),
@@ -9977,7 +9987,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
             col('QUARTERFINALS', '4 MATCHES', pairs(qf)),
             col('SEMIFINALS', '2 MATCHES', pairs(sf)),
             col('GRAND FINAL', '1 MATCH', fin.el),
-            col('CHAMPION', 'WINNER', h('div', { class: 'vd-po-champion' }, h('span', { class: 'icon' }, '🏆'), h('div', { class: 'vd-po-player' + (champ ? ' won' : ' tbd') }, champ && champ.code ? crest(champ.code, 'sm') : null, h('span', { class: 'name' }, slName(champ))))))),
+            col('CHAMPION', 'WINNER', h('div', { class: 'vd-po-champion' }, spsTrophyButton(champ,true),
+              champ?h('a',{class:'vd-po-player won',href:teamHref(champ.code)},crest(champ.code,'sm'),h('span',{class:'name'},T[champ.code].n)):
+                h('div',{class:'vd-po-player tbd'},h('span',{class:'name'},'Winner pending')))))),
         h('div', { class: 'vd-po-note' }, 'ⓘ Seeds: 3-0 teams first, then 3-1, then 3-2 (ties by Swiss seed). QF: #1–#8, #4–#5, #2–#7, #3–#6.'));
     }
     V.event = function (arg) {
@@ -11777,6 +11789,45 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           document.body.appendChild(d);d.showModal();
         }},h('img',{src:art,alt:'',width:35,height:35,decoding:'async'}));
       if(vip)vip.insertAdjacentElement('afterend',badge);else host.appendChild(badge);
+      return node;
+    };
+  })();
+
+  /* Set only after the SPS final has an authoritative verified result. No raw chat score can award this trophy.
+     Record: {code:'REGISTERED_TEAM_CODE',opponent:'REGISTERED_TEAM_CODE',score:'2–1',sourceMessageId:'DISCORD_MESSAGE_ID'}. */
+  var MSR_SPS_OFFICIAL_CHAMPION = null;
+  var MSR_SPS_TROPHY_ART='assets/sps-crimson-twist-trophy.svg';
+  function spsOfficialChampion(){
+    var r=MSR_SPS_OFFICIAL_CHAMPION;
+    if(!r||!/^\d{16,22}$/.test(String(r.sourceMessageId||''))||!/^(?:2–[01]|3–[012])$/.test(String(r.score||'')))return null;
+    var code=msrCanonicalVipCode(r.code),opp=msrCanonicalVipCode(r.opponent);
+    return code!==opp&&T[code]&&T[opp]?{code:code,opponent:opp,score:r.score}:null;
+  }
+  function spsTrophyButton(winner,large){
+    var label=winner?'Enlarge SPS champion trophy':'Enlarge SPS tournament trophy';
+    return h('button',{type:'button',class:'msr-sps-trophy'+(large?' is-large':''),title:label,'aria-label':label,'aria-haspopup':'dialog',onclick:function(ev){
+      var trigger=ev.currentTarget;
+      if(document.querySelector('.msr-sps-trophy-dialog[open]'))return;
+      var caption=winner?'SPS CHAMPION':'STANDOFF PRO SERIES TROPHY';
+      var details=winner?T[winner.code].n+' · Final '+winner.score+' vs '+T[winner.opponent].n:'Winner pending official final result';
+      var d=h('dialog',{class:'msr-void-trophy-dialog msr-sps-trophy-dialog','aria-label':caption},
+        h('button',{type:'button',class:'x','aria-label':'Close trophy',onclick:function(){d.close();}},'×'),
+        h('img',{src:MSR_SPS_TROPHY_ART,width:672,height:672,alt:'Crimson Twist SPS trophy: red curved metal with a silver edge'}),
+        h('div',{class:'cap'},caption,h('span',{class:'msr-sps-trophy-score'},details)));
+      d.addEventListener('click',function(e){if(e.target===d)d.close();});
+      d.addEventListener('close',function(){d.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
+      document.body.appendChild(d);d.showModal();
+    }},h('img',{src:MSR_SPS_TROPHY_ART,alt:'',width:100,height:100,decoding:'async'}));
+  }
+  (function(){
+    var previous=V.team;
+    V.team=function(arg){
+      var node=previous.apply(this,arguments),win=spsOfficialChampion();
+      if(!win||msrCanonicalVipCode(String(arg||'').split('/')[0])!==win.code||!node||node.querySelector('.msr-sps-trophy'))return node;
+      var host=node.querySelector('.psub');
+      if(!host)return node;
+      var tail=host.querySelector('.msr-major-s2-trophy, .msr-void-trophy')||host.querySelector('.tag'),badge=spsTrophyButton(win,false);
+      if(tail)tail.insertAdjacentElement('afterend',badge);else host.appendChild(badge);
       return node;
     };
   })();
