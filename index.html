@@ -11535,7 +11535,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   (function () {
     var st = document.createElement('style'); st.id = 'msr-mvp-css';
     st.textContent = '#app .msr-mvps{margin:0 0 26px}#app .msr-mvps h2{font-size:18px;margin:0 0 12px;letter-spacing:.04em}#app .msr-mvp-ev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}#app .msr-mvp-hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin-bottom:12px}#app .msr-mvp-hd b{font-size:15px}#app .msr-mvp-hd span{font-size:12px;color:var(--muted,#8b97ab)}#app .msr-mvp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#app .msr-mvp-c{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;min-width:0}#app .msr-mvp-c.p1{border-color:#ffc83d;box-shadow:0 0 18px rgba(255,200,61,.25)}#app .msr-mvp-c .bd{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;padding:2px 8px;border-radius:99px;background:#ffc83d;color:#1a1300;margin-bottom:6px}#app .msr-mvp-c .bd.n{background:var(--line);color:inherit}#app .msr-mvp-c .nk{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .msr-mvp-c .tm{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .msr-mvp-c .rt{font-size:22px;font-weight:800;margin-top:6px}#app .msr-mvp-c .ss{font-size:12px;opacity:.8;margin-top:2px}#app .msr-mvp-scroll{overflow-x:auto}#app .msr-mvp-tbl{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}#app .msr-mvp-tbl th{text-align:left;font-size:11px;letter-spacing:.06em;opacity:.7;padding:6px 10px;border-bottom:1px solid var(--line)}#app .msr-mvp-tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}#app .msr-mvp-tbl tr.p1 td{color:#ffc83d;font-weight:700}#app .msr-mvp-tbl a{color:inherit}@media(max-width:640px){#app .msr-mvp-row{grid-template-columns:1fr}}';
-    st.textContent+=' #app .msr-mvp-events{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}#app .msr-mvp-events a{padding:9px 11px;background:var(--surface);border:1px solid var(--line);border-radius:9px;color:inherit;font-size:12px;font-weight:800;text-decoration:none}#app .msr-mvp-events a[aria-current=page]{border-color:#9cf772;color:#b7fa98;background:#183120}#app .msr-mvp-ev .msr-mvp-tbl{min-width:490px}#app .msr-mvp-ev .scrollx{overflow:auto}';
+    st.textContent+=' #app .msr-mvp-events{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}#app .msr-mvp-events a{padding:9px 11px;background:var(--surface);border:1px solid var(--line);border-radius:9px;color:inherit;font-size:12px;font-weight:800;text-decoration:none}#app .msr-mvp-events a[aria-current=page]{border-color:#9cf772;color:#b7fa98;background:#183120}#app .msr-mvp-ev .msr-mvp-tbl{min-width:555px}#app .msr-mvp-ev .scrollx{overflow:auto}#app .msr-mvp-method{margin-top:10px;color:var(--muted,#aab6c5);font-size:12px}#app .msr-mvp-method summary{cursor:pointer;color:inherit;font-weight:800}#app .msr-mvp-method p{margin:8px 0 0;line-height:1.55}';
     if (!document.getElementById('msr-mvp-css')) document.head.appendChild(st);
     var eventMeta={
       sps:{name:'SPS',done:false,min:3},
@@ -11565,7 +11565,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     }
     function rankEventMvp(kind,limit){
       var ev=eventMeta[kind], rows=eventMvpRows(kind), people=new Map(), seen=new Set(), seenSource=new Set();
-      if(!ev||!window.msrCalc)return [];
+      if(!ev||!window.msrCalc)return {minMaps:ev?.min||3,minSeries:2,leaders:[]};
       rows.forEach(function(r){
         var teams=[historicalTeam(kind,r,'a'),historicalTeam(kind,r,'b')], maps=r.maps||[];
         if(!maps.length||teams[0].key===teams[1].key)return;
@@ -11576,6 +11576,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         var gameKey=JSON.stringify([r.date||0,r.swissRound||r.round||r.group||'',teams.map(function(t){return t.key;}).sort(),oriented]);
         if(seen.has(gameKey))return;
         seen.add(gameKey);if(source)seenSource.add(source);
+        var playoff=kind==='msl'?r.stage4===true:kind==='void'?Boolean(r.playoff||r.round>=6):/playoff|quarterfinal|semifinal|grand final/i.test(r.spsLabel||'');
         maps.forEach(function(m){
           if(!m||!m.map||!Number.isInteger(m.aScore)||!Number.isInteger(m.bScore)||m.aScore<0||m.bScore<0||m.aScore===m.bScore||Math.max(m.aScore,m.bScore)<13)return;
           var rounds=m.aScore+m.bScore;
@@ -11589,32 +11590,44 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
               if(!nk||one.has(nk)||((window.MSR_BAN||{}).players||{})[nick.toLowerCase()])return;
               one.add(nk);
               var key=team.key+'|'+nk,x=people.get(key);
-              if(!x){x={nick:nick,team:team.code,teamLabel:team.label,maps:0,k:0,d:0,a:0,rounds:0};people.set(key,x);}
-              x.maps++;x.k+=p[1];x.d+=p[2];x.a+=p[3];x.rounds+=rounds;
+              var scored=window.msrCalc(p[1],p[2],p[3],rounds);
+              if(!scored||!Number.isFinite(scored.rating))return;
+              if(!x){x={nick:nick,team:team.code,teamLabel:team.label,maps:0,k:0,d:0,a:0,rounds:0,series:new Set(),points:0,weight:0};people.set(key,x);}
+              var won=idx===0?m.aScore>m.bScore:m.bScore>m.aScore;
+              var weight=rounds*(playoff?1.5:1)*(won?1.2:1);
+              x.maps++;x.k+=p[1];x.d+=p[2];x.a+=p[3];x.rounds+=rounds;x.series.add(gameKey);
+              x.points+=scored.rating*weight;x.weight+=weight;
             });
           });
         });
       });
-      return Array.from(people.values()).filter(function(x){return x.maps>=ev.min&&x.rounds>0;}).map(function(x){
+      var candidates=Array.from(people.values());
+      var largest=candidates.reduce(function(max,x){return Math.max(max,x.maps);},0);
+      // MSR eligibility: enough of the event to show repeatable play. This does not reproduce HLTV Rating.
+      var minMaps=Math.max(ev.min,Math.ceil(largest*.6)),minSeries=2;
+      var leaders=candidates.filter(function(x){return x.maps>=minMaps&&x.series.size>=minSeries&&x.weight>0;}).map(function(x){
         var computed=window.msrCalc(x.k,x.d,x.a,x.rounds);
-        x.rating=computed?computed.rating:NaN;x.kd=x.k/Math.max(1,x.d);return x;
-      }).filter(function(x){return Number.isFinite(x.rating);}).sort(function(a,b){
-        return b.rating-a.rating||b.maps-a.maps||b.k-a.k||a.d-b.d||a.nick.localeCompare(b.nick)||a.teamLabel.localeCompare(b.teamLabel);
+        x.rating=computed?computed.rating:NaN;x.kd=x.k/Math.max(1,x.d);x.mvpScore=x.points/x.weight;return x;
+      }).filter(function(x){return Number.isFinite(x.rating)&&Number.isFinite(x.mvpScore);}).sort(function(a,b){
+        return b.mvpScore-a.mvpScore||b.maps-a.maps||b.rating-a.rating||b.k-a.k||a.d-b.d||a.nick.localeCompare(b.nick)||a.teamLabel.localeCompare(b.teamLabel);
       }).slice(0,limit);
+      return {minMaps:minMaps,minSeries:minSeries,leaders:leaders};
     }
     function mvpBox(kind,limit,preview){
-      var ev=eventMeta[kind],L=rankEventMvp(kind,limit);
-      var status=(ev.done?'Finished':'Ongoing')+' · Min. '+ev.min+' maps';
+      var ev=eventMeta[kind],board=rankEventMvp(kind,limit),L=board.leaders;
+      var status=(ev.done?'Finished':'Ongoing')+' · Min. '+board.minMaps+' maps / '+board.minSeries+' series';
       var table=!L.length?h('p',{class:'empty'},'No eligible players in this tournament yet.'):h('div',{class:'scrollx'},
-        h('table',{class:'msr-mvp-tbl'},h('thead',null,h('tr',null,['#','Player','Team','Rating','K/D/A','KD','Maps'].map(function(x){return h('th',null,x);}))),
+        h('table',{class:'msr-mvp-tbl'},h('thead',null,h('tr',null,['#','Player','Team','MVP score','Rating','K/D/A','Series','Maps'].map(function(x){return h('th',null,x);}))),
           h('tbody',null,L.map(function(x,i){
             var entry=i===0?(ev.done?'MVP':'LEADER'):i<3&&ev.done?(i+1)+' · EVP':String(i+1);
             return h('tr',{class:i===0?'p1':''},h('td',null,entry),h('td',null,x.team?h('a',{href:playerHref(x.nick,x.team)},x.nick):x.nick),h('td',null,x.teamLabel),
-              h('td',null,x.rating.toFixed(2)),h('td',null,x.k+'/'+x.d+'/'+x.a),h('td',null,x.kd.toFixed(2)),h('td',null,String(x.maps)));
+              h('td',null,h('b',null,x.mvpScore.toFixed(2))),h('td',null,x.rating.toFixed(2)),h('td',null,x.k+'/'+x.d+'/'+x.a),h('td',null,String(x.series.size)),h('td',null,String(x.maps)));
           }))));
       return h('section',{class:'msr-mvp-ev','data-mvp-event':kind},h('div',{class:'msr-mvp-hd'},
         h('b',null,ev.name+' · Top '+limit),h('span',null,status),
-        preview?h('a',{href:'#mvps/'+kind},'See full leaderboard →'):null),table);
+        preview?h('a',{href:'#mvps/'+kind},'See full leaderboard →'):null),table,preview?null:
+        h('details',{class:'msr-mvp-method'},h('summary',null,'How the MVP score works'),
+          h('p',null,'Players need at least two series and 60% of the most-played map count in their tournament (subject to the event minimum). MVP score uses the MSR rating for each map, weighted by rounds. Playoff maps count 1.5×, map wins 1.2×. Rating shows the standard unweighted MSR tournament rating.')));
     }
     var _p=V.players;
     V.players=function(){
