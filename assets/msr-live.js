@@ -23,7 +23,7 @@
     var bar = el('div', 'bar'), tt = el('span', 'tt'), x = el('button', 'x', '×');
     tt.appendChild(el('b', null, 'LIVE')); tt.appendChild(document.createTextNode(s.title || 'MSR LIVE'));
     x.setAttribute('aria-label', 'Close');
-    bar.appendChild(el('span', 'dot')); bar.appendChild(tt); bar.appendChild(el('span', null, '▶ Үзэх')); bar.appendChild(x);
+    bar.appendChild(el('span', 'dot')); bar.appendChild(tt); bar.appendChild(el('span', null, '▶ Watch')); bar.appendChild(x);
     box.appendChild(bar); document.body.appendChild(box);
     bar.onclick = function (e) {
       if (e.target === x) { closed = s.video_id; try { sessionStorage.setItem('msrLiveClosed', closed); } catch (_) {} hide(); return; }
