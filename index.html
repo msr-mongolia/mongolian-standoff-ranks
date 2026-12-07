@@ -11969,13 +11969,15 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     } catch (e) {}
   })();
 
+  var msrSharedRoundRobin, msrSharedSwissBoard;
   (function(){
     var previous=V.event;
     var rootHref='#event/anvex';
     // Anvex data only: stable MSR team codes and official fixtures/results.
     var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}}};
-    function anvexGroupRoundRobin(letter,e){
-      var group=ANVEX_GROUP_DATA[letter], size=16, rounds=size-1;
+    function anvexGroupRoundRobin(letter,e,spec){
+      var opts=spec||{}, group=(opts.data||ANVEX_GROUP_DATA)[letter], size=opts.size||16, rounds=size-1;
+      var matches=size*(size-1)/2, title=opts.title||'ANVEX CHAMPIONSHIP', groupCount=opts.groupCount||3;
       var stats=Object.create(null);
       group.teams.forEach(function(code){if(T[code])stats[code]={played:0,w:0,l:0,p:0,scored:0,rd:0,roundsKnown:0};});
       var counted=new Set();
@@ -12022,15 +12024,17 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         Array.from({length:rounds},function(_,i){return h('option',{value:String(i+1)},'Round '+(i+1));}));
       paintRound(1);
       return h('section',{class:'wc-major-summary msr-anv-round-robin','aria-label':'Group '+letter+' Round Robin'},
-        h('div',{class:'wc-major-summary-head'},h('span',{class:'wc-major-trophy'},h('img',{src:e.img,width:34,height:34,alt:''})),
-          h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,'ANVEX CHAMPIONSHIP | STAGE 1'))),
+        h('div',{class:'wc-major-summary-head'},h('span',{class:'wc-major-trophy'},h('img',{src:e.logo||e.img,width:34,height:34,alt:''})),
+          h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,title+' | STAGE 1'))),
         h('div',{class:'wc-major-summary-grid'},table,
           h('aside',{class:'wc-major-rules'},
             h('h3',null,'ROUND ROBIN'),
-            h('div',{class:'wc-major-facts'},[['3','GROUPS'],['16','PER GROUP'],['15','ROUNDS'],['120','MATCHES / GROUP']].map(function(row){return h('div',null,h('b',null,row[0]),h('small',null,row[1]));})),
+            h('div',{class:'wc-major-facts'},[[groupCount,'GROUPS'],[size,'PER GROUP'],[rounds,'ROUNDS'],[matches,'MATCHES / GROUP']].map(function(row){return h('div',null,h('b',null,row[0]),h('small',null,row[1]));})),
             h('p',null,'Each team plays every other team in its group once. RD = rounds won minus rounds lost; shown when round scores are complete. Swiss qualification slots are not yet confirmed.'),
             h('div',{class:'wc-major-schedule'},h('h3',null,'MATCH SCHEDULE'),roundSelect,
-              h('p',null,'Official pairings and start times are pending.'),fixtures))));
+              h('p',null,'Official pairings and start times are pending.'),
+              h('p',{class:'msr-stage-daily-rule'},'One match per team per day in this tournament. A match in another tournament may be played the same day if the times do not overlap.'),
+              fixtures))));
     }
     function eliminationSummary(teams){
       return h('section',{class:'msr-anv-out','aria-label':'Eliminated teams'},
@@ -12040,8 +12044,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     }
     // Swiss team codes and scores are filled only from verified Anvex fixtures, never from SPS.
     var ANVEX_SWISS_BOARD={records:{},outcomes:{}};
-    function anvexSwissBoard(){
-      var data=ANVEX_SWISS_BOARD, count={'0:0':8,'1:0':4,'0:1':4,'2:0':2,'1:1':4,'0:2':2,'2:1':3,'1:2':3,'2:2':3};
+    function anvexSwissBoard(spec){
+      var opts=spec||{}, data=opts.data||ANVEX_SWISS_BOARD, count={'0:0':8,'1:0':4,'0:1':4,'2:0':2,'1:1':4,'0:2':2,'2:1':3,'1:2':3,'2:2':3};
       function slot(code){
         return code&&T[code]?h('a',{class:'sw-t',href:teamHref(code),title:T[code].n,'aria-label':T[code].n},crest(code,'md')):h('span',{class:'sw-q','aria-label':'Team TBD'},'?');
       }
@@ -12053,7 +12057,9 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             var row=(data.records[record]||[])[i]||{}, a=slot(row.a), b=slot(row.b);
             var scored=Number.isInteger(row.as)&&Number.isInteger(row.bs)&&row.as!==row.bs;
             if(scored){(row.as>row.bs?a:b).classList.add('sw-win','msr-lg-win');(row.as>row.bs?b:a).classList.add('sw-lose','msr-lg-loss');}
-            return h('div',{class:'sw-m'+(scored?' done':'')},a,h('span',{class:'sw-vs'},scored?row.as+':'+row.bs:'VS'),b);
+            var href=opts.matchHref&&opts.matchHref(record,i);
+            var mid=h(href?'a':'span',{class:'sw-vs',href:href||null,'aria-label':href?'Open '+record+' match '+(i+1):null},scored?row.as+':'+row.bs:'VS');
+            return h('div',{class:'sw-m'+(scored?' done':'')},a,mid,b);
           }));
       }
       function outcome(record,n,ok){
@@ -12063,7 +12069,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           h('div',{class:'sl'},Array.from({length:n},function(_,i){return slot(teams[i]);})));
       }
       function col(title,items){return h('div',{class:'sw-col'},h('div',{class:'sw-ch'},title),h('div',{class:'sw-body'},items));}
-      var board=h('div',{class:'msr-anv-swiss-scroll sw-wrap',role:'region',tabindex:'0','aria-label':'Anvex Swiss rounds'},
+      var board=h('div',{class:'msr-anv-swiss-scroll sw-wrap',role:'region',tabindex:'0','aria-label':opts.label||'Anvex Swiss rounds'},
         h('div',{class:'sw'},
           col('Round 1',[cluster('0:0')]),
           col('Round 2',[cluster('1:0'),cluster('0:1')]),
@@ -12080,6 +12086,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         eliminationSummary(['0:3','1:3','2:3'].flatMap(function(key){return data.outcomes[key]||[];})),
         tools,board,h('p',{class:'msr-anv-board-note'},'Teams and logos appear after official pairings are confirmed.'));
     }
+    msrSharedRoundRobin=anvexGroupRoundRobin;
+    msrSharedSwissBoard=anvexSwissBoard;
     V.event=function(arg){
       var path=String(arg||'').split('/');
       if(path[0]!=='anvex')return previous.apply(this,arguments);
@@ -12143,33 +12151,15 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     function bracketShell(stage, content){
       return h('div',{class:'msr-winter-page wc-major-skin'},allEvents(),bracketTabs('bracket'),stageTabs(stage),content);
     }
-    function standings(letter){
-      var scope='Group '+letter+' standings';
-      return h('div',{class:'wc-major-standings'},
-        h('h3',null,scope.toUpperCase()),
-        h('div',{class:'wc-major-table-scroll'},h('table',{class:'wc-major-table','aria-label':scope},
-          h('thead',null,h('tr',null,['#','TEAM','MP','W','L','PTS'].map(function(x){return h('th',{scope:'col'},x);}))),
-          h('tbody',null,Array.from({length:8},function(_,i){return h('tr',null,
-            h('td',null,String(i+1)),
-            h('td',null,h('span',{class:'wc-major-standing-team'},h('span',{class:'wc-major-slot-icon','aria-hidden':'true'},'?'),h('span',null,'Slot '+(i+1)+' · TBD'))),
-            ['—','—','—'].map(function(x){return h('td',null,x);}),
-            h('td',null,h('strong',{class:'wc-major-pts'},'—')));})))));
-    }
+    var WINTER_RR_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}},D:{teams:[],rounds:{}},E:{teams:[],rounds:{}},F:{teams:[],rounds:{}}};
+    var WINTER_SWISS_DATA={records:{},outcomes:{}};
     function groupsPage(group){
       var letter=String(group||'a').toUpperCase();
       if(groupNames.indexOf(letter)<0)letter='A';
       return bracketShell('groups',h('section',{'aria-label':'Winter Cup Group stage'},
         h('nav',{class:'wc-major-groups','aria-label':'Select a group'},
           groupNames.map(function(x){return h('a',{href:bracketHref+'/groups/'+x.toLowerCase(),'aria-current':x===letter?'page':null},'GROUP '+x,h('small',null,'8 TEAMS'));})),
-        h('section',{class:'wc-major-summary'},
-          h('div',{class:'wc-major-summary-head'},
-            h('span',{class:'wc-major-trophy'},winterCupLogo(WINTER_CUP)),
-            h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,'MSL WINTER CUP · STAGE 1'))),
-          h('div',{class:'wc-major-summary-grid'},standings(letter),
-            h('aside',{class:'wc-major-rules'},
-              h('h3',null,'GROUP STAGE FORMAT'),
-              h('div',{class:'wc-major-facts'},[['48','TEAMS'],['6','GROUPS'],['8','PER GROUP'],['16','TO SWISS']].map(function(x){return h('div',null,h('b',null,x[0]),h('small',null,x[1]));})),
-              h('div',{class:'wc-major-schedule'},h('h3',null,'MATCH SCHEDULE'),h('p',null,'Pairings and start times will appear once the draw is confirmed.')))))));
+        msrSharedRoundRobin(letter,WINTER_CUP,{data:WINTER_RR_DATA,size:8,groupCount:6,title:'MSL WINTER CUP'})));
     }
     var swissRecords=[
       {r:1,w:0,l:0,n:8,y:147},
@@ -12181,37 +12171,6 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     var swissHref=bracketHref+'/swiss';
     function recordLabel(w,l){return w+'–'+l;}
     function swissId(x,i){return 'r'+x.r+'-'+x.w+x.l+'-'+i;}
-    function swissOutcome(kind,y,rows){
-      return h('section',{class:'wc-swiss-node '+(kind==='Qualified'?'hi':'lo'),style:'left:1061px;top:'+y+'px','aria-label':kind},
-        h('div',{class:'wc-swiss-node-title'},h('strong',null,kind),h('small',null,'8 teams')),
-        rows.map(function(row){return h('div',{class:'wc-swiss-outcome'},h('strong',null,row[0]),h('span',null,row[1]+' teams'));}));
-    }
-    function swissNode(x){
-      var tone=x.w===2&&x.l===2?'dec':x.w===2?'hi':x.l===2?'lo':'';
-      var label=recordLabel(x.w,x.l);
-      return h('section',{class:'wc-swiss-node '+tone,style:'left:'+(11+(x.r-1)*210)+'px;top:'+x.y+'px','aria-label':'Round '+x.r+' record '+label},
-        h('div',{class:'wc-swiss-node-title'},h('strong',null,label),h('small',null,x.n+' matches')),
-        Array.from({length:x.n},function(_,i){
-          return h('a',{class:'wc-swiss-match',href:swissHref+'/'+swissId(x,i+1),'aria-label':'Round '+x.r+', '+label+', match '+(i+1)},
-            h('strong',null,'TBD'),h('span',null,'M'+(i+1)),h('strong',null,'TBD'));
-        }));
-    }
-    function swissWire(){
-      var out=[];
-      function center(x){return x.y+(31+x.n*27)/2;}
-      function wire(x,y,x1,y1,col){
-        var mid=(x+x1)/2;
-        out.push('<path d="M'+x+' '+y+' H'+mid+' V'+y1+' H'+x1+'" stroke="'+col+'" stroke-width="1.7" fill="none" stroke-linejoin="round"/>');
-      }
-      swissRecords.forEach(function(a){
-        [[a.w+1,a.l],[a.w,a.l+1]].forEach(function(p,i){
-          var next=swissRecords.find(function(b){return b.r===a.r+1&&b.w===p[0]&&b.l===p[1];});
-          if(next)wire(193+(a.r-1)*210,center(a)+(i?5:-5),11+(next.r-1)*210,center(next),i?'#966279':'#5d9b8b');
-          else if(a.r===5)wire(193+(a.r-1)*210,center(a)+(i?6:-6),1061,i?405:130,i?'#966279':'#5d9b8b');
-        });
-      });
-      return h('span',{class:'wc-swiss-wire','aria-hidden':'true',svg:'<svg viewBox="0 0 1260 570" xmlns="http://www.w3.org/2000/svg">'+out.join('')+'</svg>'});
-    }
     function swissPage(matchId){
       var match=null,number=0;
       if(matchId){
@@ -12228,20 +12187,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             (match.l===2?'Loss → Eliminated':'Loss → '+recordLabel(match.w,match.l+1))):null,
           h('a',{class:'msr-winter-discord',href:swissHref},'Back to Swiss')));
       }
-      var board=h('div',{class:'wc-swiss-board'},swissWire(),
-        [1,2,3,4,5,6].map(function(r){return h('div',{class:'wc-swiss-column-title',style:'left:'+(11+(r-1)*210)+'px'},r===6?'Results':'Round '+r);}),
-        swissRecords.map(swissNode),
-        swissOutcome('Qualified',77,[['3–0',2],['3–1',3],['3–2',3]]),
-        swissOutcome('Eliminated',352,[['0–3',2],['1–3',3],['2–3',3]]));
-      var region=h('div',{class:'wc-swiss-viewport',role:'region','aria-label':'Scrollable Swiss bracket with rounds 1 to 5',tabindex:'0'},board);
-      var jump=h('div',{class:'msr-wc-round-jump','aria-label':'Jump to a Swiss round'},
-        [1,2,3,4,5,6].map(function(r){return h('button',{type:'button',onclick:function(){var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;region.scrollTo({left:210*(r-1),behavior:reduced?'auto':'smooth'});}},r===6?'Results':'R'+r);}));
       return bracketShell('swiss',h('section',{class:'msr-wc-bracket wc-major-swiss'},
-        h('span',{class:'msr-winter-kicker'},'MSL Winter Cup · Stage 2'),
+        h('span',{class:'msr-winter-kicker'},'MSL Winter Cup | Stage 2'),
         h('h1',{class:'wc-major-headline'},'16-team Swiss'),
-        h('div',{class:'wc-swiss-rule-strip'},h('b',null,'16 teams · 5 rounds max'),h('b',{class:'advance'},'3 wins → Playoff'),h('b',{class:'out'},'3 losses → Eliminated')),
-        h('p',{class:'msr-wc-note'},'8 teams advance. Teams, opening pairings and match times are pending. Swipe the board or pick a round.'),
-        jump,region));
+        msrSharedSwissBoard({label:'Winter Cup Swiss rounds',data:WINTER_SWISS_DATA,matchHref:function(record,i){
+          var node=swissRecords.find(function(r){return r.w+':'+r.l===record;});
+          return node?swissHref+'/'+swissId(node,i+1):null;
+        }})));
     }
     function playoffGames(){
       return [
