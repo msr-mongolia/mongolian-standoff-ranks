@@ -4263,6 +4263,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if (window.msrTagToCode && Array.isArray(PMROWS) && PROWS && Array.isArray(EVOPT) && typeof LEDGER_KEY === 'string') {
       PLAYERS.forEach(function (p) {
         var rows = playerRowsFor(p.nick, p.team);
+        if(!rows.length&&p.team==='DS_61B25460306DC8DA991CE05E'&&p.gameId==='287394769'){
+          p.maps=p.kills=p.deaths=p.assists=p.rounds=p.kd=p.rating=0;p.verifiedMSR=false;return;
+        }
         if (!rows.length) return; // Preserve confirmed totals without linked map history.
         var g = agg(rows);
         p.maps = rows.length; p.kills = g.k; p.deaths = g.d; p.assists = g.a;
@@ -7922,7 +7925,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var rosterTbl = h('div', { class: 'scrollx' }, h('table', { class: 't', style: 'min-width:420px' },
       h('thead', null, h('tr', null, h('th', null, 'Player'), h('th', { class: 'n' }, 'Maps'), h('th', { class: 'n' }, 'K/D'), h('th', { class: 'n' }, 'ADR'), h('th', { class: 'n' }, 'KAST'), h('th', { class: 'n' }, 'Rating'))),
       h('tbody', null, roster.map(function (p) {
-        var g = agg((PROWS[p.nick] || []).filter(function (row) { return row.team === p.team; }));
+        var g = agg(p.team==='DS_61B25460306DC8DA991CE05E'&&p.gameId==='287394769'?playerRowsFor(p.nick,p.team):(PROWS[p.nick] || []).filter(function (row) { return row.team === p.team; }));
         // Verified totals without per-map rows (e.g. confirmed Stage 1 totals): estimate ADR / KAST from the totals.
         if (!(g.adr > 0) && p.rounds > 0 && window.msrCalc) { var mc = window.msrCalc(p.kills || 0, p.deaths || 0, p.assists || 0, p.rounds); g = { adr: mc.adr, kast: mc.kast }; }
         return h('tr', { class: 'clk', onclick: go(playerHref(p.nick, p.team)) }, h('td', null, h('div', { class: 'tcell' }, h('span', { class: 'bigav sg' + tc(p) + (vipCosmetics && code === 'ETXEN' ? ' msr-etxen-member-hat' : ''), style: 'width:30px;height:30px', 'aria-hidden': 'true' }, sig(p.nick, 30)),
@@ -12753,6 +12756,7 @@ function verifiedTeamProfiles(){
   rows.forEach(row=>{
    if(row.classList.contains('msr-verified-participant')||/\s·\s*match\s*$/i.test(row.cells[0]?.textContent||'')){row.remove();return;}
    const nick=norm(row.cells[0]?.querySelector('a.tl b')?.textContent||row.cells[0]?.querySelector('a.tl')?.textContent||row.cells[0]?.textContent||'');
+   if(nick==='genius'&&title==='mnktblack'&&(window.MSR_REGISTERED_PLAYER_ROSTER||[]).some(x=>x.team==='DS_61B25460306DC8DA991CE05E'&&x.gameId==='287394769'))return;
    let key=Object.prototype.hasOwnProperty.call(all,nick)?nick:norm(aliases[nick]||'');
    if(!all[key]&&nick.length>=2){ // same player written a bit differently on the scoreboard (e.g. 'Roll' / 'rolll', 'Jeffrey' / 'Jeffrey Epstien')
     const ed=(a,b)=>{let pr=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const nx=[i];for(let j=1;j<=b.length;j++)nx[j]=Math.min(nx[j-1]+1,pr[j]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=nx;}return pr[b.length];};
