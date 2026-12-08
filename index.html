@@ -4231,7 +4231,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var nk=function(v){return __msrNk(v||'');};
     var archived=Object.assign({},player,{team:oldTeam,freeAgent:true,rank:0});
     var prior=(window.MSR_FREE_AGENT_RECORDS||window.MSR_FREE_AGENTS||[]).find(function(f){return nk(f.nick)===nk(player.nick)&&(f.team===oldTeam||nk(f.from)===nk((T[oldTeam]||{}).n));});
-    archived.gameId=String((GAME_IDS||{})[oldTeam+'|'+nk(player.nick)]||(prior||{}).id||player.gameId||'');
+    archived.gameId=String(player.gameId||(GAME_IDS||{})[oldTeam+'|'+nk(player.nick)]||(prior||{}).id||'');
     player.gameId=archived.gameId;
     window.MSR_FORMER_PLAYERS=window.MSR_FORMER_PLAYERS||{};
     window.MSR_FORMER_PLAYERS[oldTeam+'|'+nk(player.nick)]=archived;
@@ -7560,6 +7560,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if (team) keysByTeam.set(team, new Set(nkeys));
     // Include archived roster identities only where their verified Game ID is unambiguous.
     var identityId=msrKnownGameId(nick,team);
+    var activeId=String(GAME_IDS[team+'|'+__msrNk(nick)]||'');
+    var reusedName=team==='DS_61B25460306DC8DA991CE05E'&&__msrNk(nick)==='genius'&&activeId==='287394769';
     if(identityId) {
       var knownKeys=new Set(Object.keys(MSR_HISTORICAL_GAME_IDS).concat(Object.keys(window.MSR_FORMER_PLAYERS||{}),Object.keys(GAME_IDS||{})));
       knownKeys.forEach(function(k){
@@ -7571,7 +7573,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     // Follow confirmed transfer chains, not just the immediately previous team.
     // Each team/name pair is visited once (including transfers back to a former team).
-    var queue = team ? [{team:team, nick:nkey}] : [], visited = new Set();
+    var queue = team&&!reusedName ? [{team:team, nick:nkey}] : [], visited = new Set();
     while (queue.length) {
       var current = queue.shift(), visitKey = JSON.stringify([current.team,current.nick]);
       if (visited.has(visitKey)) continue;
@@ -7591,6 +7593,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var candidates = new Set(nkeys);
     keysByTeam.forEach(function (keys) { keys.forEach(function (key) { candidates.add(key); }); });
     function belongs(r) {
+      // If an IGN was reused by another Game ID, keep unidentifiable historical stats off the active profile.
+      if(reusedName&&String(r.gameId||'')!==activeId)return false;
       var names = team && r.team ? keysByTeam.get(r.team) : null;
       return (!team || !r.team || !!names) && (names ? names.has(pk(r.nick)) : nkeys.indexOf(pk(r.nick)) >= 0);
     }
@@ -7869,6 +7873,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Confirmed Discord duplicates resolve to the existing team profile.
     var aliases = {
       DS_69E357FBA010A21CD6AD1364: 'DS_CC59ECCDC299850D94095877',
+      DS_766E4C0D83D5C681174D86A5: 'DS_61B25460306DC8DA991CE05E',
       DS_A090A268D75D482C82E94915: 'DS_A92955A6312CC42137C3C7EA',
       DS_A789529AAD4A6E81E56A0915: 'DS_286B21B874899423C6F7C160',
       DS_9778ED5D6B725EBFE4430F27: 'ANLVL',
@@ -10845,7 +10850,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     latestClanById.set('143753396', 'ds_2ffde4947ec7d3b5ea243c8e'); // Dec 1 11:59 UTC: 73X confirmed roster (newest post) has assxi (= OTR Phil) -> out of Clan-One True Reign
     latestClanById.set('43011819', 'ds_5ee6f3beecf59dc3c6196f49'); // Nov 29 11:55 UTC: 2990 White confirmed roster (newest post) has Drexer -> out of Omen Esports
     latestClanById.set('153721694', 'ds_1bfb44f322ee2ee387b01da7'); // admin Nov 28: kago now plays for 2990 Purple (roster sent by admin)
-    window.MSR_ID_TEAM = {}; latestClanById.forEach(function (rid, pid) { window.MSR_ID_TEAM[pid] = { team: String(rid).toUpperCase() }; });
+    window.MSR_ID_TEAM = {}; latestClanById.forEach(function (rid, pid) { window.MSR_ID_TEAM[pid] = { team: msrCanonicalVipCode(rid) }; });
     var byName = {};
     Object.keys(T).forEach(function (code) { byName[key(T[code].n)] = code; });
     window.MSR_REGISTERED_CODE = {};
@@ -10941,6 +10946,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         row.name = 'Peaceda'; row.tag = 'PCDx'; row.logo_url = 'assets/img/peaceda-logo.jpg?v=1'; // Admin Dec 1: Peaceda profile identity; historical aNOT matches stay separate.
         // Keep only the newest submitted roster; former members become free agents.
       }
+      if(row.id==='ds_766e4c0d83d5c681174d86a5')code='DS_61B25460306DC8DA991CE05E'; // Confirmed Dec 7 roster updates the existing SPS team.
       code = code || row.id.toUpperCase();
       window.MSR_REGISTERED_CODE[row.id.toUpperCase()] = code;
       // Correct Manai's submitted list numbers without changing the players' game IDs.
@@ -11000,6 +11006,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         RANK.push([code, Number.isFinite(row.points) ? row.points : 50, 0, 0, 0, '']);
         byName[key(row.name)] = code;
       }
+      if(row.id==='ds_766e4c0d83d5c681174d86a5')T[code].n='MNKT Black';
       // Canonical RESKK identity, even when Discord sync submits an empty tag.
       if(row.id==='ds_31ec2a56babe5861dc79f583'){T[code].n='Asterisk (RESKK)';T[code].tag='RESKK';}
       if(row.id==='ds_cc59eccdc299850d94095877'){T[code].n='ACCACIN';T[code].tag='ACCA';T[code].img='assets/acca_profile.jpg';T[code].c='#ed334d';}
@@ -11032,29 +11039,36 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       // XvrN profile1: only the team avatar, never the BACK1 or panel backgrounds.
       if (/^xiverion divine$/i.test(String(row.name || '').trim()) && /^xvrn$/i.test(String(row.tag || '').trim())) T[code].img = 'assets/xvrn_profile1.jpg?v=1';
       msrRememberGameIds();
-      Object.keys(row.player_ids || {}).forEach(function(nick) {
-        var id = String(row.player_ids[nick]);
-        if (/^\d{5,12}$/.test(id)) GAME_IDS[code + '|' + key(nick)] = id;
+      // Capture identity before overwriting a team/name key. A reused IGN need not be the same player.
+      var playerIdsBefore=new Map();
+      PLAYERS.forEach(function(p){
+        var team=p.team||p.previousTeam,id=String(p.gameId||GAME_IDS[team+'|'+key(p.nick)]||'');
+        if(/^\d{5,12}$/.test(id))playerIdsBefore.set(p,id);
+        if(p.team!==code)return;
+        var next= row.roster.find(function(n){return key(n)===key(p.nick);});
+        var nextId=next&&String(row.player_ids[next]||'');
+        if(!next||(nextId&&id&&nextId!==id)){if(/^\d{5,12}$/.test(id))p.gameId=id;rememberFormerPlayer(p,code);p.previousTeam=code;p.team='';}
       });
-      PLAYERS.forEach(function(p) {
-        if(p.team===code && !row.roster.some(function(n){return key(n)===key(p.nick);})) {
-          rememberFormerPlayer(p,code); p.previousTeam=code; p.team='';
-        }
+      row.roster.forEach(function(nick){
+        var id=String(row.player_ids[nick]||'');
+        if(/^\d{5,12}$/.test(id))GAME_IDS[code+'|'+key(nick)]=id;
       });
-      ROSTER[code] = row.roster.slice();
-      row.roster.forEach(function (nick) {
-        var current=PLAYERS.find(function(p){return key(p.nick)===key(nick)&&p.team===code;});
-        if(current){current.nick=nick;PBY[nick]=current;return;}
-        var gameId = String((row.player_ids || {})[nick] || '');
-        var transferred = /^\d{5,12}$/.test(gameId) && PLAYERS.find(function (player) {
-          return GAME_IDS[(player.team || player.previousTeam) + '|' + key(player.nick)] === gameId;
+      ROSTER[code]=row.roster.slice();
+      row.roster.forEach(function(nick){
+        var id=String(row.player_ids[nick]||''), hasId=/^\d{5,12}$/.test(id);
+        var exact=hasId&&(PLAYERS.find(function(p){return p.team===code&&playerIdsBefore.get(p)===id;})||PLAYERS.find(function(p){return playerIdsBefore.get(p)===id;}));
+        var sameName=!exact&&PLAYERS.find(function(p){
+          return key(p.nick)===key(nick)&&(p.team===code||(!p.team&&p.previousTeam===code))&&(!hasId||!playerIdsBefore.has(p));
         });
-        if (transferred) { transferred.team = code; transferred.nick = nick; delete transferred.previousTeam; PBY[nick] = transferred; return; }
-        var returning=PLAYERS.find(function(p){return key(p.nick)===key(nick)&&!p.team&&p.previousTeam===code;});
-        if(returning){returning.team=code;returning.nick=nick;PBY[nick]=returning;return;}
-        var p = { nick: nick, team: code, maps: 0, kills: 0, deaths: 0, kd: 0, rating: 0, msrRating: 0, provisional: true, rank: PLAYERS.length + 1, skill: 1, hs0: 0 };
-        PLAYERS.push(p);
-        if (!PBY[nick]) PBY[nick] = p;
+        var p=exact||sameName;
+        if(p){
+          if(exact&&p.team&&(p.team!==code||key(p.nick)!==key(nick)))rememberFormerPlayer(p,p.team);
+          p.team=code;p.nick=nick;delete p.previousTeam;
+          if(hasId){p.gameId=id;playerIdsBefore.set(p,id);}PBY[nick]=p;return;
+        }
+        p={nick:nick,team:code,maps:0,kills:0,deaths:0,kd:0,rating:0,msrRating:0,provisional:true,rank:PLAYERS.length+1,skill:1,hs0:0};
+        if(hasId){p.gameId=id;playerIdsBefore.set(p,id);}
+        PLAYERS.push(p);if(!PBY[nick])PBY[nick]=p;
       });
     });
     // Remove obsolete, teamless entries from all public lists and profile lookups.
@@ -11131,6 +11145,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     window.msrVipTagActive=vipTagActive;
     window.msrTagToCode=function(tag){
       var label = __msrNk(tag || '');
+      if (['mnktblack','mnkteamblack','ds766e4c0d83d5c681174d86a5'].includes(label)&&T.DS_61B25460306DC8DA991CE05E)return 'DS_61B25460306DC8DA991CE05E';
       if (label === 'pcdx') return null; // Shared TAG requires a roster or a team ID.
       if (['anot','an0t','nameanotherlevel','anotherlevel'].includes(label)) return null; // Old aNOT MSL record is a different historical identity, never Peaceda.
       if (['anlvl','peaceda','ds34794a02bac83461450702bc','ds9778ed5d6b725ebfe4430f27'].includes(label)) return T.ANLVL ? 'ANLVL' : null;
