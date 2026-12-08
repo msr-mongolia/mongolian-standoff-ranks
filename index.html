@@ -3881,7 +3881,53 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
       // Admin-approved spelling variants, scoped to the SPS draw team. Original scoreboard stays unchanged.
       var spsNickAliases = {"X5L":{"Xhing666.":"Xhing","W1sh":"Wish","PussyCat":"Ashura"},"5RV":{"Mafia boss":"mafia"},"Team legend":{"thezzz":"thezz"},"ceetaa":{"Kaneあ":"Kane","viper9999":"viper"},"Rvurz white":{"tt:N1X.SHITT":"N1X","SweetHeartRose":"Rose"},"9k227":{"18Finixx":"Finixx","Finixx氮":"Finixx"},"incce":{"Danceandsh":"Danceandshot","SPR Shriden":"Shriden"},"drdrx":{"M1KASA":"MIKASA"},"Zx_Wb":{"RedX_1":"Redx"},"73X":{"Садарнизм":"SADARNIZM"},"8mna":{"Sera Knife king":"Sera"},"Cl10":{"quadra-kzy":"quadra","knniz.exe":"knn1z.exe"},"Mnkt Purple":{"baitsaitai bi":"Baitsaitai bin"},"Nmdrs":{"23lhmongol":"23Ihmongol"},"2990 Red":{"CNK":"excell.","Lalarmm":"OxiMx"},"Valhallaz":{"Greatest":"Label"}};
       var nickKey = function(n){return String(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');};
-      if (Array.isArray(x.maps)) o.maps=x.maps.map(function(m){var copy=Object.assign({},m);['a','b'].forEach(function(side){var dict=spsNickAliases[x[side]]||{},scores=m[side];if(!Array.isArray(scores))return;var names=scores.map(function(p){return Object.prototype.hasOwnProperty.call(dict,p[0])?dict[p[0]]:p[0];});if(new Set(names.map(nickKey)).size!==names.length)return;copy[side]=scores.map(function(p,i){var row=p.slice();row[0]=names[i];return row;});});return copy;});
+      // Ticket-confirmed aliases carry their exact Game ID; do not inherit them if the same IGN is reused.
+      var ticketAliases={
+        DS_61B25460306DC8DA991CE05E:{hardfps64:['Nameo','122170061'],oiiz:['Mnlai','195235000']},
+        DS_286B21B874899423C6F7C160:{azn:['Aizen','190624865'],keijinotkk7:['Keiji','111144125']}
+      };
+      function oneEdit(u,v){
+        var a=Array.from(u),b=Array.from(v);if(Math.abs(a.length-b.length)>1)return false;
+        var i=0,j=0,edits=0;
+        while(i<a.length&&j<b.length){
+          if(a[i]===b[j]){i++;j++;continue;}
+          if(++edits>1)return false;
+          if(a.length>=b.length)i++;
+          if(b.length>=a.length)j++;
+        }
+        return edits+(a.length-i)+(b.length-j)===1;
+      }
+      if(Array.isArray(x.maps))o.maps=x.maps.map(function(m){
+        var copy=Object.assign({},m);
+        ['a','b'].forEach(function(side){
+          var dict=spsNickAliases[x[side]]||{},scores=m[side],code=side==='a'?a:b,roster=typeof ROSTER!=='undefined'&&(ROSTER[code]||[])||[];
+          if(!Array.isArray(scores))return;
+          var gid=function(n){return String(typeof GAME_IDS!=='undefined'&&GAME_IDS[code+'|'+__msrNk(n)]||'');};
+          var names=scores.map(function(p){
+            var raw=p[0], nk=nickKey(raw), known=(ticketAliases[code]||{})[nk];
+            if(known&&roster.some(function(n){return nickKey(n)===nickKey(known[0])&&gid(n)===known[1];}))return known[0];
+            if(Object.prototype.hasOwnProperty.call(dict,raw))return dict[raw];
+            // MNKT Black's same-name Genius registrations have different Game IDs.
+            if(code==='DS_61B25460306DC8DA991CE05E'&&/^genius/.test(nk))return raw;
+            if(nk.length<4)return raw;
+            var oldId=typeof msrKnownGameId==='function'&&msrKnownGameId(raw,code);
+            var exact=roster.filter(function(n){return nickKey(n)===nk&&gid(n)&&(!oldId||oldId===gid(n));});
+            if(exact.length===1)return exact[0];
+            if(exact.length>1)return raw;
+            var token=String(raw).trim().split(/\s+/)[0], tokenKey=nickKey(token);
+            var options=roster.filter(function(n){
+              var id=gid(n), k=nickKey(n);
+              return /^\d{5,12}$/.test(id)&&(!oldId||oldId===id)&&
+                ((nk.length>=4&&k.length>=4&&Math.max(nk.length,k.length)>=5&&oneEdit(nk,k))||(token!==String(raw).trim()&&tokenKey.length>=4&&tokenKey===k));
+            });
+            return options.length===1?options[0]:raw;
+          });
+          // Two rows cannot claim one player in the same map. Keep the source as recorded.
+          if(new Set(names.map(nickKey)).size!==names.length)return;
+          copy[side]=scores.map(function(p,i){var row=p.slice();row[0]=names[i];return row;});
+        });
+        return copy;
+      });
       o.a = a; o.b = b; var ownLabel = function (code) { if(code==='ANLVL')return 'Peaceda'; var ok = function (l) { return l && window.msrTagToCode && window.msrTagToCode(l) === code; }, l = eloLabel(code), n = (TT[code] || {}).n; if (!window.msrTagToCode) return l || n || code; return ok(l) ? l : ok(n) ? n : code; }; // label must resolve back to this exact team (ranking/team page); else use the team code itself
       o.ea = x.ea || ownLabel(a); o.eb = x.eb || ownLabel(b); o.sps = true; o.spsLabel = x.ga && x.gb ? 'Swiss Round ' + (x.swissRound || 1) : 'Group ' + x.g; o.round = x.ga && x.gb ? 20 + (x.swissRound || 1) : 20; o.date = x.date || 0;
       out.push(o);
@@ -13236,10 +13282,17 @@ function verifiedResultsDetail(){
  const msrMatchSchedule=window.msrMatchSchedule;
  const resolveTeam=id=>window.msrTagToCode?.(id)||null;
  const spsDates=msrSpsResultDisplayDates(results,window.MSR_SPS_OFFICIAL_FIXTURES,id=>resolveTeam(id)||window.msrRelTeamKeyPublic?.(id)||null);
+ const dayLabels=new Map(), shortDay=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'});
+ const formatDay=d=>{if(!dayLabels.has(d))dayLabels.set(d,shortDay.format(new Date(2026,Math.floor(d/100)-1,d%100)).toUpperCase());return dayLabels.get(d);};
  results.forEach((match,matchIndex)=>{
  const spsDate=spsDates.get(match),shownVdate=spsDate?.date||match.vdate;
- const matchPanel=document.createElement('details');matchPanel.className='msr-match-expand';section.appendChild(matchPanel);const _sd=match.stage3?null:msrMatchSchedule(match.a,match.b);matchPanel.dataset.ev=match.sps?'sps':match.void?'void':'msl';matchPanel.dataset.day=match.sps?(spsDate?.uncertain?'0':String(1+(Date.UTC(2026,Math.floor(shownVdate/100)-1,shownVdate%100)-Date.UTC(2026,10,1))/86400000)):match.void?String(match.vdate-1100):match.stage3?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,17])[1])):match.stage2?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,12])[1])):_sd?String(_sd.date):'';
- const summary=document.createElement('summary');summary.className='msr-match-expand-head';summary.innerHTML='';const topA=document.createElement('strong');topA.textContent=match.a;const topScore=document.createElement('b');topScore.className='msr-hltv-result-score';(function(){const sp=String(match.score).split('–');const aWin=match.winner===match.a;const x=document.createElement('span'),v=document.createElement('span'),y=document.createElement('span');x.textContent=sp[0];y.textContent=sp[1];v.textContent=' vs ';v.className='msr-vs';x.className=aWin?'msr-s-win':'msr-s-loss';y.className=aWin?'msr-s-loss':'msr-s-win';topScore.append(x,v,y);})();const topB=document.createElement('strong');topB.textContent=match.b==='SIXP'?'6LC Purple':match.b;const event=document.createElement('small');const sched=match.stage3?null:msrMatchSchedule(match.a,match.b);event.textContent=match.sps?'SPS · '+String(match.spsLabel||'').toUpperCase()+' · '+(spsDate?.uncertain?'DATE UNCONFIRMED':new Date(2026,Math.floor(shownVdate/100)-1,shownVdate%100).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase())+(spsDate?.conflict?' · SCHEDULE CONFLICT':'')+' · BO3':match.void?'VOID TOURNAMENT · SWISS · ROUND '+match.round+' · NOV '+(match.vdate-1100):match.stage4?'MSL MAJOR S2 · PLAYOFF · '+({qf:'QUARTERFINAL',sf:'SEMIFINAL',final:'FINAL'}[match.round]||'PLAYOFF')+' · '+(match.s2date||'NOV 24')+(match.round==='final'?' · BO5':' · BO3'):match.stage3?'MSL MAJOR S2 · STAGE 3 · SWISS · ROUND '+(match.round||1)+' · '+(match.s2date||'NOV 17')+' · BO3':match.stage2?'MSL MAJOR S2 · STAGE 2 · ZONE '+match.zone+' · '+(match.s2date||'NOV 13')+' · BO3':(sched?'MSL MAJOR · GROUP '+sched.group+' · NOV '+sched.date+' · ':'MSL MAJOR · ')+'BO3';if(sched)event.title='Group '+sched.group+' · played Nov '+sched.date;const summaryLogo=(team,position)=>{
+ const matchPanel=document.createElement('details');matchPanel.className='msr-match-expand';section.appendChild(matchPanel);const _sd=match.sps||match.void||match.stage2||match.stage3||match.stage4?null:msrMatchSchedule(match.a,match.b);matchPanel.dataset.ev=match.sps?'sps':match.void?'void':'msl';matchPanel.dataset.day=match.sps?(spsDate?.uncertain?'0':String(1+(Date.UTC(2026,Math.floor(shownVdate/100)-1,shownVdate%100)-Date.UTC(2026,10,1))/86400000)):match.void?String(match.vdate-1100):match.stage3?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,17])[1])):match.stage2?String(+((/NOV (\d+)/.exec(match.s2date||'')||[0,12])[1])):_sd?String(_sd.date):'';
+ const shareKey = JSON.stringify([match.sps ? 'sps' : match.void ? 'void' : 'msl', match.vdate || match.s2date || matchPanel.dataset.day, match.round || '', match.a, match.b]);
+ matchPanel.dataset.shareKey = shareKey;
+ // Build only the cards that pass the current day/event filter. Closed maps remain lazy.
+ matchPanel.msrEnsureSummary=()=>{
+ if(matchPanel.firstElementChild)return;
+ const summary=document.createElement('summary');summary.className='msr-match-expand-head';summary.innerHTML='';const topA=document.createElement('strong');topA.textContent=match.a;const topScore=document.createElement('b');topScore.className='msr-hltv-result-score';(function(){const sp=String(match.score).split('–');const aWin=match.winner===match.a;const x=document.createElement('span'),v=document.createElement('span'),y=document.createElement('span');x.textContent=sp[0];y.textContent=sp[1];v.textContent=' vs ';v.className='msr-vs';x.className=aWin?'msr-s-win':'msr-s-loss';y.className=aWin?'msr-s-loss':'msr-s-win';topScore.append(x,v,y);})();const topB=document.createElement('strong');topB.textContent=match.b==='SIXP'?'6LC Purple':match.b;const event=document.createElement('small');const sched=_sd;event.textContent=match.sps?'SPS · '+String(match.spsLabel||'').toUpperCase()+' · '+(spsDate?.uncertain?'DATE UNCONFIRMED':formatDay(shownVdate))+(spsDate?.conflict?' · SCHEDULE CONFLICT':'')+' · BO3':match.void?'VOID TOURNAMENT · SWISS · ROUND '+match.round+' · NOV '+(match.vdate-1100):match.stage4?'MSL MAJOR S2 · PLAYOFF · '+({qf:'QUARTERFINAL',sf:'SEMIFINAL',final:'FINAL'}[match.round]||'PLAYOFF')+' · '+(match.s2date||'NOV 24')+(match.round==='final'?' · BO5':' · BO3'):match.stage3?'MSL MAJOR S2 · STAGE 3 · SWISS · ROUND '+(match.round||1)+' · '+(match.s2date||'NOV 17')+' · BO3':match.stage2?'MSL MAJOR S2 · STAGE 2 · ZONE '+match.zone+' · '+(match.s2date||'NOV 13')+' · BO3':(sched?'MSL MAJOR · GROUP '+sched.group+' · NOV '+sched.date+' · ':'MSL MAJOR · ')+'BO3';if(sched)event.title='Group '+sched.group+' · played Nov '+sched.date;const summaryLogo=(team,position)=>{
  const code=resolveTeam((position==='a'?match.resultTeamA:match.resultTeamB)||team)||team;
  const wrap=document.createElement('span');wrap.className='msr-result-stable-side msr-hltv-summary-team msr-hltv-summary-'+position;
  wrap.dataset.team=code;wrap.dataset.back1Label=window.msrDispName(team);
@@ -13271,8 +13324,7 @@ coverageLabel.className = 'msr-result-coverage' + (coverage.pending ? ' is-pendi
 coverageLabel.textContent = coverage.label;
 summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b'),event,coverageLabel);matchPanel.appendChild(summary);
  const content=document.createElement('div');content.className='msr-match-expand-content';matchPanel.appendChild(content);
- const shareKey = JSON.stringify([match.sps ? 'sps' : match.void ? 'void' : 'msl', match.vdate || match.s2date || matchPanel.dataset.day, match.round || '', match.a, match.b]);
- matchPanel.dataset.shareKey = shareKey;
+
  const __build=()=>{
  const finishedDisplayName=(tag)=>window.msrDispName(tag);
  const actions = document.createElement('div');
@@ -13467,6 +13519,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
  };
  // Build the heavy map/player detail only when the match is opened (keeps Results fast).
  if(matchPanel.open)__build();else matchPanel.addEventListener('toggle',function once(){if(!matchPanel.open)return;matchPanel.removeEventListener('toggle',once);__build();});
+ };
  });
  // Day strip (same look as the Matches page): pick a day to see that day's results, or show all.
  {
@@ -13507,7 +13560,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
     });
     strip.appendChild(mk('›',()=>{center=Math.min(maxD,center+1);remember();draw();},'ap-arrow','Later'));
     evBtns.forEach(b=>{const on=b.dataset.k===evSel;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
-    let shown=0;section.querySelectorAll('.msr-match-expand').forEach(e=>{const ok=(!sel||+e.dataset.day===sel)&&(evSel==='all'||e.dataset.ev===evSel);e.style.display=ok?'':'none';if(ok)shown++;});
+    let shown=0;section.querySelectorAll('.msr-match-expand').forEach(e=>{const ok=(!sel||+e.dataset.day===sel)&&(evSel==='all'||e.dataset.ev===evSel);e.style.display=ok?'':'none';if(ok){e.msrEnsureSummary?.();shown++;}});
     rowsByDay.forEach(function(group){group.hidden=!Array.from(group.querySelectorAll('.msr-match-expand')).some(function(e){return e.style.display!=='none';});});
     let empty=section.querySelector('.msr-res-empty');if(!empty){empty=document.createElement('p');empty.className='msr-results-intro msr-res-empty';empty.textContent='No finished matches on this day yet.';section.appendChild(empty);}
     empty.style.display=shown?'none':'';
@@ -13528,7 +13581,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
    }
    section.append(strip,allDates,evBar,groups);
    draw();
-  }
+  } else section.querySelectorAll('.msr-match-expand').forEach(e=>e.msrEnsureSummary?.());
  }
  // Mount once after all match cards are built, independent of the filter markup.
  const filters=app.querySelector('.results-filter-shell,.flt');
