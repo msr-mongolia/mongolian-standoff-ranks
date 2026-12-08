@@ -4280,7 +4280,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     archived.gameId=String(player.gameId||(GAME_IDS||{})[oldTeam+'|'+nk(player.nick)]||(prior||{}).id||'');
     player.gameId=archived.gameId;
     window.MSR_FORMER_PLAYERS=window.MSR_FORMER_PLAYERS||{};
-    window.MSR_FORMER_PLAYERS[oldTeam+'|'+nk(player.nick)]=archived;
+    var archiveKey=oldTeam+'|'+nk(player.nick), previous=window.MSR_FORMER_PLAYERS[archiveKey];
+    if(!previous||previous.gameId!==archived.gameId)msrIdentityEpoch++;
+    window.MSR_FORMER_PLAYERS[archiveKey]=archived;
   }
   function syncFreeAgentMembership() {
     if (!GAME_IDS) return;
@@ -4367,13 +4369,13 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   /* KnightSS roster (Main: KIZO, Rivo, DiDi, Tami, keoz; Sub: Ada, dotaenjoyer, Oscar; captain DiDi). */
   Object.keys({"KIZO": "81130341", "Rivo": "71676722", "DiDi": "69825202", "Tami": "85738773", "keoz": "246103375", "Ada": "119855147", "dotaenjoyer": "219177928", "Oscar": "207290770"}).forEach(function(n){GAME_IDS['KGTSS|'+n.toLowerCase()]={"KIZO": "81130341", "Rivo": "71676722", "DiDi": "69825202", "Tami": "85738773", "keoz": "246103375", "Ada": "119855147", "dotaenjoyer": "219177928", "Oscar": "207290770"}[n];});
   // Same verified Game ID: keep historical team/name keys without merging unrelated names.
-  var MSR_HISTORICAL_GAME_IDS = Object.create(null);
+  var MSR_HISTORICAL_GAME_IDS = Object.create(null), msrIdentityEpoch=0;
   function msrRememberGameIds() {
     Object.keys(GAME_IDS || {}).forEach(function(k) {
       var id = String(GAME_IDS[k] || '');
       if (!/^\d{5,12}$/.test(id)) return;
       var ids = MSR_HISTORICAL_GAME_IDS[k] || (MSR_HISTORICAL_GAME_IDS[k] = new Set());
-      ids.add(id);
+      if(!ids.has(id)){ids.add(id);msrIdentityEpoch++;}
     });
   }
   function msrKnownGameId(nick, team) {
@@ -7520,9 +7522,14 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       scored[1].count >= 2 && !scored[0].count ? scored[1].code : null;
   }
   function ensureLedgerRows0() {
-    var led = window.MSR_SCREENSHOT_MATCHES || [], key = led.length + ':' + Object.keys(T).length + ':' + window.msrVoidAll().length;
+    var led = window.MSR_SCREENSHOT_MATCHES || [];
+    // Checking the revision must be cheap: do not normalize every match again for every player.
+    var key=[led.length,Object.keys(T).length,window.MSR_RESULTS_REVISION||0,
+      (window.MSR_VOID_RESULTS||[]).length,(window.MSR_VOID_PLAYOFF_RESULTS||[]).length,
+      (window.MSR_SPS_RESULTS||[]).length,(window.MSR_SPS_SWISS||[]).length].join(':');
     if (key === LEDGER_KEY || !window.msrTagToCode) return;
     LEDGER_KEY = key; PORPH.length = 0;
+    var compiledSeries=window.msrVoidAll();
     for (var i = PMROWS.length - 1; i >= 0; i--) if (PMROWS[i].ledger) PMROWS.splice(i, 1);
     var ev = 'MSL Major S2';
     led.forEach(function (m, li) {
@@ -7538,7 +7545,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       });
     });
     // VOID Tournament maps also feed the player match lists (own event label).
-    window.msrVoidAll().forEach(function (r, vi) {
+    compiledSeries.forEach(function (r, vi) {
       var cof = function (c) { c = String(c || ''); return T[c] ? c : (Object.keys(T).find(function (k) { return k.toUpperCase() === c.toUpperCase(); }) || null); }, ca = cof(r.a), cb = cof(r.b), vdate = r.date || 0;
       (r.maps || []).forEach(function (x, mi) {
         var R = (x.aScore || 0) + (x.bScore || 0), mo = { id: 200000 + vi, ledger: true, void: true, a: ca, b: cb };
@@ -7572,7 +7579,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         else if (window.msrMatchSchedule) { var sc0 = window.msrMatchSchedule(m.a, m.b); ldate = sc0 ? 1100 + sc0.date : 0; }
         orph(m, 300000, li, ca, cb, m.a, m.b, ldate, ev);
       });
-      window.msrVoidAll().forEach(function (r, vi) {
+      compiledSeries.forEach(function (r, vi) {
         var cof = function (c) { c = String(c || ''); return T[c] ? c : (Object.keys(T).find(function (k) { return k.toUpperCase() === c.toUpperCase(); }) || null); }, ca = cof(r.a), cb = cof(r.b); if (ca && cb) return;
         orph(r, 400000, vi, ca, cb, disp(r.ea || r.a), disp(r.eb || r.b), r.date || 0, r.sps ? 'SPS' : 'VOID Tournament');
       });
@@ -7600,6 +7607,20 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     PORPH.forEach(function (r) { (byNick[r.nick] = byNick[r.nick] || []).push(r); var k = msrPkMemo(r.nick); if (k) (byKey[k] = byKey[k] || []).push(r); });
     return LIX_CACHE = { sig: sig, byNick: byNick, byKey: byKey };
   }
+  var msrKnownIdentityIndex=null;
+  function msrGameIdentityKeys(id){
+    if(!msrKnownIdentityIndex||msrKnownIdentityIndex.epoch!==msrIdentityEpoch||msrKnownIdentityIndex.ledger!==LEDGER_KEY){
+      var index=new Map(),keys=new Set(Object.keys(MSR_HISTORICAL_GAME_IDS).concat(Object.keys(window.MSR_FORMER_PLAYERS||{}),Object.keys(GAME_IDS||{})));
+      keys.forEach(function(k){
+        var sep=k.indexOf('|');if(sep<1)return;
+        var team=k.slice(0,sep),nick=k.slice(sep+1),actual=msrKnownGameId(nick,team);
+        if(!actual)return;
+        var list=index.get(actual)||[];list.push({team:team,nick:nick});index.set(actual,list);
+      });
+      msrKnownIdentityIndex={epoch:msrIdentityEpoch,ledger:LEDGER_KEY,index:index};
+    }
+    return msrKnownIdentityIndex.index.get(id)||[];
+  }
   function playerRowsFor(nick, team) {
     ensureLedgerRows();
     var seen = {}, out = [];
@@ -7612,12 +7633,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var activeId=String(GAME_IDS[team+'|'+__msrNk(nick)]||'');
     var reusedName=team==='DS_61B25460306DC8DA991CE05E'&&__msrNk(nick)==='genius'&&activeId==='287394769';
     if(identityId) {
-      var knownKeys=new Set(Object.keys(MSR_HISTORICAL_GAME_IDS).concat(Object.keys(window.MSR_FORMER_PLAYERS||{}),Object.keys(GAME_IDS||{})));
-      knownKeys.forEach(function(k){
-        var sep=k.indexOf('|'); if(sep<1)return;
-        var oldTeam=k.slice(0,sep),oldName=k.slice(sep+1);
-        if(msrKnownGameId(oldName,oldTeam)!==identityId)return;
-        var keys=keysByTeam.get(oldTeam)||new Set(); keys.add(pk(oldName)); keysByTeam.set(oldTeam,keys);
+      msrGameIdentityKeys(identityId).forEach(function(entry){
+        var keys=keysByTeam.get(entry.team)||new Set();keys.add(pk(entry.nick));keysByTeam.set(entry.team,keys);
       });
     }
     // Follow confirmed transfer chains, not just the immediately previous team.
@@ -11138,7 +11155,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     LEDGER_KEY = '';
     // Keep rankings consistent after async Discord roster changes. Exclude inactive roster entries.
     PLAYERS.forEach(function (p) { p.msrRating = playerRankScore(p); p.provisional = (Number(p.maps) || 0) < 5; });
-    sortPlayerRanking();
+    // The loader recomputes player rankings once, after applying confirmed tags.
     // Publish screenshot-verified matches in the actual Results list, not only the extra detail panel.
     // Resolve live Supabase clan codes so the rows open the correct team profiles.
     function confirmedTeamCode(tag, namePart) {
@@ -11147,7 +11164,6 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         Object.keys(T).find(function(c){return String(T[c].n||'').toLowerCase().includes(namePart);}) || null;
     }
     // OMV vs OTR is shown from the verified screenshot ledger (Results); no separate 'Today 0:0' match is published here.
-    applyVerifiedTeamEloToRank();
   }
   // Staff-confirmed screenshot TAGs. Match by team name, never by a shared clan TAG alone.
   function applyConfirmedScreenshotTags(){
