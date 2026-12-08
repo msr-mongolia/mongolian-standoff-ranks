@@ -9758,6 +9758,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     // Results: window.MSR_SPS_SWISS = [{ a: 'X5L', b: '7ADD', as: 2, bs: 1 }] using the draw labels (auto: true for a forfeit).
     // Optional fixed pairings per round from the organiser: window.MSR_SPS_SWISS_PAIRS = { 2: [['A1','C2'], ...] } (seed keys like A1 = group A winner).
     window.MSR_SPS_SWISS = window.MSR_SPS_SWISS || [];
+    // Owner-provided end-of-map scoreboards; scheduled fixture identifies both teams.
+    window.MSR_SPS_SWISS.push({"ga":"B","gb":"D","a":"2990 white","b":"FocuS","as":2,"bs":0,"swissRound":3,"date":1207,"sourceMessageId":"Sentinel_e4dd0246f2948191af815870b952a151","fromOwnerScoreboards":true,"priorRecord":"1-1","maps":[{"map":"Province","aScore":13,"bScore":3,"a":[["yakuya",23,9,8],["7uan",16,9,3],["DrexeR",12,9,4],["s1lent",13,5,1],["yuna.",10,11,4]],"b":[["Lugia",9,15,3],["1ngenu1ty",13,14,3],["NeverMind",8,14,2],["Gems",6,15,1],["Adre-",4,16,0]]},{"map":"Breeze","aScore":13,"bScore":6,"a":[["7uan",18,12,3],["DrexeR",16,12,4],["s1lent",17,10,2],["yakuya",17,11,1],["yuna.",9,12,5]],"b":[["Adre-",14,13,2],["1ngenu1ty",17,18,2],["Lugia",8,18,4],["NeverMind",8,15,1],["Gems",7,16,4]]}]});
     // Swiss Round 1 (Dec 4) forfeit, admin confirmed: 2990 White auto loss vs X5IVEL. (MNKT Black vs FOCUS is played, not a forfeit.)
     window.MSR_SPS_SWISS.push({ ga: 'A', gb: 'B', a: 'X5L', b: '2990 white', as: 2, bs: 0, auto: true, swissRound: 1, date: 1204, sourceMessageId: '1578443321695805712' });
     // sps-results (Dec 4, msg 1578386876161724489): "0kz vs 7z1 — 0kz autowin".
@@ -9927,6 +9929,17 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       // Same board as MSL Major S2 Stage 3: rounds as columns, one box per record group, qualified / eliminated lists.
       var sw = swiss(), byRec = {};
       sw.rounds.forEach(function (rd) { rd.games.forEach(function (g) { (byRec[g.rec] = byRec[g.rec] || []).push(g); }); });
+      // Display verified later-round scores even if an earlier round is still open.
+      (window.MSR_SPS_SWISS || []).filter(function(r){return r.fromOwnerScoreboards&&r.priorRecord;}).forEach(function(r){
+        var a=sw.seeds.find(function(t){return t.sl&&key(t.sl.label)===key(r.a);});
+        var b=sw.seeds.find(function(t){return t.sl&&key(t.sl.label)===key(r.b);});
+        if(!a||!b)return;
+        var rows=byRec[r.priorRecord]||[];
+        if(rows.some(function(g){return (g.a===a&&g.b===b)||(g.a===b&&g.b===a);}))return;
+        byRec[r.priorRecord]=[{a:a,b:b,rec:r.priorRecord,res:{a:r.as,b:r.bs,auto:false}}].concat(rows.filter(function(g){
+          return g.res||(g.a!==a&&g.b!==a&&g.a!==b&&g.b!==b);
+        }));
+      });
       var EXPECT = { '0-0': 8, '1-0': 4, '0-1': 4, '2-0': 2, '1-1': 4, '0-2': 2, '2-1': 3, '1-2': 3, '2-2': 3 };
       function slot(t) {
         var sl = t && t.sl;
@@ -11435,7 +11448,12 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             window.MSR_VERIFIED_RESULT_NEWS_ROWS=liveRows;
             window.MSR_SPS_SWISS=window.MSR_SPS_SWISS||[];
             liveRows.slice().reverse().forEach(function(r){
-              if(window.MSR_SPS_SWISS.some(function(x){return x.sourceMessageId===r.message_id;}))return;
+              if(window.MSR_SPS_SWISS.some(function(x){
+                if(x.sourceMessageId===r.message_id)return true;
+                if(!x.fromOwnerScoreboards||+x.date!==+r.match_date||+x.swissRound!==+r.swiss_round)return false;
+                var norm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
+                return [norm(x.a),norm(x.b)].sort().join('|')===[norm(r.a),norm(r.b)].sort().join('|');
+              }))return;
               window.MSR_SPS_SWISS.push({ga:r.ga,gb:r.gb,a:r.a,b:r.b,as:r.a_score,bs:r.b_score,swissRound:r.swiss_round,date:r.match_date,sourceMessageId:r.message_id,maps:r.maps||[]});
             });
           }
