@@ -12552,7 +12552,7 @@ function syncVerifiedResultRows(){
  results.length=baseResultCount;
  window.msrVoidAll().forEach(r=>{
  if(!r.ea||!r.eb||r.as===r.bs)return;
- results.push({group:'',void:true,sps:!!r.sps,spsLabel:r.spsLabel||'',round:r.round||1,vdate:r.date||1113,a:r.ea,b:r.eb,resultTeamA:r.a,resultTeamB:r.b,winner:r.as>r.bs?r.ea:r.eb,score:r.as+'–'+r.bs,maps:(r.maps||[]).map(x=>[x.map,x.aScore,x.bScore]),screenshotMaps:r.maps||[],pendingMap:r.pendingMap||null,pendingKda:r.pendingKda||null,auto:r.auto?{a:r.as,b:r.bs}:(r.autoMaps||{a:0,b:0})});
+ results.push({group:'',void:true,sps:!!r.sps,spsLabel:r.spsLabel||'',round:r.round||1,vdate:r.date||1113,a:r.ea,b:r.eb,resultTeamA:r.a,resultTeamB:r.b,sourceMessageId:r.sourceMessageId||null,winner:r.as>r.bs?r.ea:r.eb,score:r.as+'–'+r.bs,maps:(r.maps||[]).map(x=>[x.map,x.aScore,x.bScore]),screenshotMaps:r.maps||[],pendingMap:r.pendingMap||null,pendingKda:r.pendingKda||null,auto:r.auto?{a:r.as,b:r.bs}:(r.autoMaps||{a:0,b:0})});
  });
  // Keep match cards and their ELO-detail indices aligned after the ledger refresh.
  const verifiedElo={};
@@ -13194,6 +13194,9 @@ function msrSpsResultDisplayDates(items,fixtures,resolve){
  const validDate=d=>Number.isInteger(d)&&d>=101&&d<=1231&&d%100>=1&&d%100<=31;
  const Swiss=s=>Number(/(?:round\s*|\br\s*)([1-5])\b/i.exec(s||'')?.[1]||0);
  const daysByFixture=new Map(), reserved=new Map(), occurrences=new Map(), out=new Map();
+ // A round/date verified against the official SPS result and remaining R3 fixtures.
+ // Scope the override to the exact published series; leave the separate R9 series unchanged.
+ const verifiedRound3Sources=new Set(["Sentinel_e4dd0246f2948191af815870b952a151","1579496607265853494","1579519632992248011","1579510115458097234","1579516496839704629","1579509435431264326","1579515809758449816","1579521972944117932"]);
  function collect(map,k,v){if(!map.has(k))map.set(k,new Set());map.get(k).add(v);}
  for(const f of fixtures||[]){
    const round=Swiss(f.info), ymd=/^2026-(\d\d)-(\d\d)$/.exec(String(f.match_date||''));
@@ -13209,9 +13212,10 @@ function msrSpsResultDisplayDates(items,fixtures,resolve){
    const a=side(m.resultTeamA,m.a),b=side(m.resultTeamB,m.b);
    if(!a||!b||a===b)continue;
    const id=round+'|'+pair(a,b), candidates=daysByFixture.get(id);
-   const confirmed=candidates?.size===1,date=confirmed?[...candidates][0]:Number(m.vdate);
+   const verifiedResultDay=round===3&&verifiedRound3Sources.has(String(m.sourceMessageId||''))&&Number(m.vdate)===1207;
+   const confirmed=candidates?.size===1||verifiedResultDay,date=verifiedResultDay?1207:confirmed?[...candidates][0]:Number(m.vdate);
    if(!validDate(date))continue;
-   const entry={id,a,b,date,confirmed,uncertain:candidates?.size>1,conflict:false};
+   const entry={id,a,b,date,confirmed,uncertain:!verifiedResultDay&&candidates?.size>1,conflict:false};
    out.set(m,entry);
    collect(occurrences,date+'|'+a,id);collect(occurrences,date+'|'+b,id);
  }
