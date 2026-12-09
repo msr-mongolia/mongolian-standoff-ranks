@@ -3938,7 +3938,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   };
   // Player transfers (old ledger team label -> new team code). The old team's matches stay in its history; the player's stats follow him.
   window.MSR_PLAYER_TRANSFERS = window.MSR_PLAYER_TRANSFERS || [
-    { nick: 'R1sk', from: 'ANLVL', to: 'DS_318C2EBC826F7A5AC3CFAF9D', toNick: 'R1', date: 1204 }, // Peaceda -> X5IVEL (same Game ID 102424252, confirmed roster Dec 4, newest post wins)
+    { nick: 'R1sk', from: 'ANLVL', to: 'DS_318C2EBC826F7A5AC3CFAF9D', toNick: 'Risk', date: 1204 }, // Peaceda -> X5IVEL (same Game ID 102424252, confirmed roster Dec 4, newest post wins)
     { nick: '7mist', from: 'OMEN', to: 'DS_433CD7FC8060E08212804DE5', toNick: '7mist', date: 1202 }, // Omen Esports -> Valhallaz (same Game ID 108890330, confirmed roster Dec 2, newest post wins)
     { nick: '1ngenu1ty', from: 'UCLT', to: 'DS_C51FAA148557A08CBF790156', toNick: '1ngenu1ty', date: 1121 }, // Admin confirmed Dec 3: same Game ID 165885983, historical MSL stats follow player to FOCUS; match teams stay unchanged.
     { nick: 'DrexeR', from: 'OMEN', to: 'DS_5EE6F3BEECF59DC3C6196F49', toNick: 'Drexer', date: 1129 }, // Omen Esports -> 2990 White (same Game ID 43011819, confirmed roster Nov 29, newest post wins)
@@ -4403,12 +4403,20 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var id = GAME_IDS[team + '|' + __msrNk(nick)];
     return id ? h('small', { class: 'game-id', style: 'display:block;font-size:12px;color:var(--muted);font-weight:500;line-height:1.7' }, 'ID: ' + id) : null;
   }
+  var MSR_RISK_TEAM = 'DS_318C2EBC826F7A5AC3CFAF9D', MSR_RISK_ID = '102424252';
+  var MSR_RISK_CANONICAL_HREF = '#player/Risk/' + MSR_RISK_TEAM;
+  function msrRiskLegacyRoute(nick, team) {
+    var k=__msrNk(nick||''), t=String(team||'').toUpperCase();
+    if(!['R1','R1SK'].includes(k.toUpperCase()) || ![MSR_RISK_TEAM,'X5L','X5IVEL'].includes(t))return false;
+    var known=msrKnownGameId(nick,MSR_RISK_TEAM);
+    return String(GAME_IDS[MSR_RISK_TEAM+'|risk']||'')===MSR_RISK_ID && (!known||known===MSR_RISK_ID);
+  }
   var MSR_GENIUS_TEAM = 'DS_61B25460306DC8DA991CE05E';
   var MSR_GENIUS_CANONICAL_HREF = '#player/Genius/' + MSR_GENIUS_TEAM;
   function msrGeniusLegacyRoute(nick, team) {
     return __msrNk(nick)==='genius帝' && ['7ADD','DS_47546CB9C5D6818BE10F3E88',MSR_GENIUS_TEAM].includes(String(team||'').toUpperCase());
   }
-  function playerHref(nick, team) { if(msrGeniusLegacyRoute(nick,team))return MSR_GENIUS_CANONICAL_HREF; var canonical=msrCanonicalPlayer(nick,team); if(canonical){nick=canonical.nick;team=canonical.team;} return '#player/' + encodeURIComponent(nick) + (team ? '/' + encodeURIComponent(team) : ''); }
+  function playerHref(nick, team) { if(msrRiskLegacyRoute(nick,team))return MSR_RISK_CANONICAL_HREF; if(msrGeniusLegacyRoute(nick,team))return MSR_GENIUS_CANONICAL_HREF; var canonical=msrCanonicalPlayer(nick,team); if(canonical){nick=canonical.nick;team=canonical.team;} return '#player/' + encodeURIComponent(nick) + (team ? '/' + encodeURIComponent(team) : ''); }
   // Public, read-only player stats lookup for the signed-in account Stats tab.
   window.MSR_PLAYER_STATS_BY_ID = function(gameId) {
     var id = String(gameId || '').trim();
@@ -10963,6 +10971,16 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       });
       row.roster=u.roster.slice();row.player_ids=Object.assign({},u.ids);
     });
+    // Approved IGN correction: keep old X5L R1 scoreboard rows bound to the same verified Game ID.
+    registrations.forEach(function(row){
+      if(String(row.id||'').toUpperCase()!==MSR_RISK_TEAM||!Array.isArray(row.roster))return;
+      var ids=row.player_ids||{}, prior=row.roster.find(function(n){return __msrNk(n)==='r1'&&String(ids[n]||'')===MSR_RISK_ID;}), current=row.roster.find(function(n){return __msrNk(n)==='risk'&&String(ids[n]||'')===MSR_RISK_ID;});
+      var conflicting=row.roster.some(function(n){return __msrNk(n)==='risk'&&String(ids[n]||'')!==MSR_RISK_ID;});
+      if(conflicting||(!prior&&!current))return;
+      if(prior&&!current){row.roster=row.roster.map(function(n){return n===prior?'Risk':n;});ids=Object.assign({},ids);delete ids[prior];ids.Risk=MSR_RISK_ID;row.player_ids=ids;}
+      var k=MSR_RISK_TEAM+'|r1', known=MSR_HISTORICAL_GAME_IDS[k]||(MSR_HISTORICAL_GAME_IDS[k]=new Set());
+      if(!known.has(MSR_RISK_ID)){known.add(MSR_RISK_ID);msrIdentityEpoch++;}
+    });
     var latestClanById = new Map(), latestClanTs = new Map();
     var regTs = function (row) { var t = Date.parse(row && row.source_timestamp); return isFinite(t) ? t : 0; };
     registrations.forEach(function (row) {
@@ -11819,7 +11837,11 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     var playerTeam = name === 'player' ? safeRouteDecode(parts[2] || '') : '';
     if (name === 'player') {
       arg = safeRouteDecode(parts[1] || '');
-      if(msrGeniusLegacyRoute(arg,playerTeam)){
+      if(msrRiskLegacyRoute(arg,playerTeam)){
+        history.replaceState(null,'',location.pathname+location.search+MSR_RISK_CANONICAL_HREF);
+        H=MSR_RISK_CANONICAL_HREF.slice(1);
+        arg='Risk';playerTeam=MSR_RISK_TEAM;
+      } else if(msrGeniusLegacyRoute(arg,playerTeam)){
         history.replaceState(null,'',location.pathname+location.search+MSR_GENIUS_CANONICAL_HREF);
         H=MSR_GENIUS_CANONICAL_HREF.slice(1);
         arg='Genius';playerTeam=MSR_GENIUS_TEAM;
