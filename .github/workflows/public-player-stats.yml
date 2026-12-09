@@ -1,0 +1,46 @@
+name: Refresh public MSR player stats
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - assets/msr-match-engine.js
+      - scripts/export_public_player_stats.cjs
+      - .github/workflows/public-player-stats.yml
+permissions:
+  contents: write
+concurrency:
+  group: refresh-msr-public-player-stats
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - name: Export from the same code and public data as MSR profiles
+        run: node scripts/export_public_player_stats.cjs "$RUNNER_TEMP/player-stats.json"
+      - name: Update dedicated public data branch only
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/msr-public-stats:refs/remotes/origin/msr-public-stats
+          branch_dir="$RUNNER_TEMP/msr-public-stats"
+          git worktree add --detach "$branch_dir" refs/remotes/origin/msr-public-stats
+          curr="$branch_dir/player-stats.json"
+          next="$RUNNER_TEMP/player-stats.json"
+          node -e 'const fs=require("node:fs"), a=JSON.parse(fs.readFileSync(process.argv[1])), b=JSON.parse(fs.readFileSync(process.argv[2])); process.exit(JSON.stringify(a.players)===JSON.stringify(b.players)&&Date.now()-Date.parse(a.generatedAt)<86400000?0:1)' "$curr" "$next" && exit 0
+          cp "$next" "$curr"
+          git -C "$branch_dir" config user.name "MSR player stats"
+          git -C "$branch_dir" config user.email "github-actions[bot]@users.noreply.github.com"
+          git -C "$branch_dir" add player-stats.json
+          git -C "$branch_dir" commit -m "Refresh public MSR player stats"
+          git -C "$branch_dir" push origin HEAD:refs/heads/msr-public-stats
