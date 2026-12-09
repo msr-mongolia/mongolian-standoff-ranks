@@ -7130,6 +7130,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var am=raw&&raw.autoMaps?{a:flip?raw.autoMaps.b:raw.autoMaps.a,b:flip?raw.autoMaps.a:raw.autoMaps.b}:null;
     var pm=played.map(function(m){return {map:m.map,a:flip?m.bScore:m.aScore,b:flip?m.aScore:m.bScore};});
     var cards=!maps.length&&pm.length?pm.map(mapCard).concat([h('div',{class:'msr-mm-info'},'Ruled an auto win for '+(res&&res.a>res.b?T[ka].n:T[kb].n)+'. These maps were played but do not count for K/D or ELO.')]):maps.length?maps.map(mapCard).concat(am&&(am.a||am.b)?[h('div',{class:'msr-mm-map'},h('div',{class:'msr-mm-map-top'},h('b',null,'Auto win'),h('small',null,'Map '+(maps.length+1))),h('div',{class:'msr-mm-map-bot'},h('span',{class:'msr-mm-sc'+(am.a>am.b?' w':'')},crest(ka,'xs'),am.a>am.b?'W':'–'),h('span',{class:'msr-mm-sc'+(am.b>am.a?' w':'')},am.b>am.a?'W':'–',crest(kb,'xs'))))]:[]):res&&res.auto?[h('div',{class:'msr-mm-info'},(res.a>res.b?T[ka].n:T[kb].n)+' won by forfeit (auto win) · no maps played')]:(function(){var sc=vSched(ka,kb);if(!sc||!sc.maps||!sc.maps.length)return [h('div',{class:'msr-mm-info'},'Maps will appear here once the match is played.')];return sc.maps.map(function(m,i){var photo=MSR_MAP_PHOTOS[String(m).toLowerCase()];return h('div',{class:'msr-mm-map'},h('div',{class:'msr-mm-map-top',style:photo?'background-image:linear-gradient(0deg,rgba(22,25,29,.7),rgba(22,25,29,.3)),'+photo:null},h('b',null,m),h('small',null,i===sc.maps.length-1&&sc.maps.length>2?'Decider':'Map '+(i+1))),h('div',{class:'msr-mm-map-bot'},h('span',{class:'msr-mm-sc'},crest(ka,'xs'),'–'),h('span',{class:'msr-mm-sc'},'–',crest(kb,'xs'))));});})();
+    if (raw&&raw.firstAutoMap&&am&&maps.length===1&&((am.a||0)+(am.b||0)===1)) {
+      cards=[h('div',{class:'msr-mm-map'},h('div',{class:'msr-mm-map-top'},h('b',null,raw.firstAutoMap+' · Auto win'),h('small',null,'Map 1')),h('div',{class:'msr-mm-map-bot'},h('span',{class:'msr-mm-sc'+(am.a?' w':'')},crest(ka,'xs'),am.a?'W':'–'),h('span',{class:'msr-mm-sc'+(am.b?' w':'')},am.b?'W':'–',crest(kb,'xs')))),mapCard(maps[0],1)];
+    }
     var shownKd=raw&&!raw.auto?window.msrRecordedMapKd(maps.map(function(m){return {map:m.map,aScore:m.a,bScore:m.b,a:m.pa,b:m.pb};}),res.a+res.b-(am?(am.a||0)+(am.b||0):0)):null;
     function statTable(k,side){
       var sideKd=shownKd&&shownKd[side==='pa'?'a':'b'];
@@ -11633,7 +11636,12 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
                 var norm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
                 return [norm(x.a),norm(x.b)].sort().join('|')===[norm(r.a),norm(r.b)].sort().join('|');
               }))return;
-              window.MSR_SPS_SWISS.push({ga:r.ga,gb:r.gb,a:r.a,b:r.b,as:r.a_score,bs:r.b_score,swissRound:r.swiss_round,date:r.match_date,sourceMessageId:r.message_id,maps:r.maps||[]});
+              var entry={ga:r.ga,gb:r.gb,a:r.a,b:r.b,as:r.a_score,bs:r.b_score,swissRound:r.swiss_round,date:r.match_date,sourceMessageId:r.message_id,maps:r.maps||[]};
+              // Official result post: Province was awarded, and only Sandstone was played.
+              if(r.message_id==='1580230012248789068'&&r.a==='FocuS'&&r.b==='2990 Red'&&r.a_score===2&&r.b_score===0&&entry.maps.length===1&&entry.maps[0].map==='Sandstone'){
+                entry.autoMaps={a:1,b:0};entry.firstAutoMap='Province';
+              }
+              window.MSR_SPS_SWISS.push(entry);
             });
           }
         }
