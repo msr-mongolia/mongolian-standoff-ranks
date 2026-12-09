@@ -2402,6 +2402,7 @@ background-color:#171a1e!important
 <style id="msr-hltv-back1-panels">#app .msr-hltv-summary-team[data-has-back1="true"]{min-height:66px;padding:8px 14px;border-radius:3px;background-repeat:no-repeat}#app .msr-hltv-summary-team[data-has-back1="true"] strong{color:#fff;text-shadow:0 2px 5px #000,0 0 8px #000}#app .msr-hltv-summary-team[data-has-back1="true"] img{filter:drop-shadow(0 2px 4px #000)}@media(max-width:650px){#app .msr-hltv-summary-team[data-has-back1="true"]{min-height:46px;padding:5px}}</style>
 <style id="msr-results-remove-duplicate-team-panels">#app .msr-match-expand-content > .msr-finished-teams{display:none!important}</style>
 <style id="msr-results-hide-teams-v2">.msr-finished-detail .msr-finished-teams,.msr-match-expand .msr-finished-teams{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important;margin:0!important;padding:0!important}</style>
+<style id="msr-series-kd-styles">#app .msr-team-series-kd{display:inline-block;margin-inline-start:auto;padding-inline-start:8px;color:#a7e4c2;font-size:11px;font-weight:750;white-space:nowrap}#app .msr-player-map-kd{display:block;color:#a3b2c4;font-size:10px;line-height:1.25;font-weight:600;white-space:nowrap;margin-top:2px}</style>
 <style id="msr-hltv-map-tab-styles">#app .msr-hltv-map-tabs{display:block!important;width:100%}#app .msr-hltv-tab-bar{display:flex;gap:6px;flex-wrap:wrap;background:#252a30;padding:10px;margin-bottom:10px}#app .msr-hltv-map-tab{display:flex;align-items:center;gap:9px;background:#38404b;color:#dde0e5;border:1px solid #465663;border-radius:3px;padding:10px 17px;font-weight:800;cursor:pointer}#app .msr-hltv-map-tab.active{background:#2fbc7a;color:#fff;border-color:#55da9c}#app .msr-hltv-map-tab small{font-size:11px;color:#b7bec7}#app .msr-hltv-tab-panel{background:#262b33}#app .msr-hltv-tab-panel .msr-finished-stats{padding:0!important}@media(max-width:650px){#app .msr-hltv-map-tab{padding:8px 11px;font-size:12px}}</style>
 <style id="msr-team-map-pool-art">
 /* Map artwork behind every Map pool row on team pages, including clan-themed (back1) profiles. */
@@ -7076,6 +7077,23 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var sc = window.msrSpsSched(ka, kb);
     return V.voidmatch(ka + '/' + kb + '/' + ((sc && sc.date) || '') + '/' + encodeURIComponent('SPS Group ' + ((sc && sc.g) || '')));
   };
+  // Team K/D uses total kills / total deaths, never an average of per-map ratios.
+  window.msrMatchKdRatio=function(k,d){return Number.isInteger(k)&&k>=0&&Number.isInteger(d)&&d>0?(k/d).toFixed(2):'—';};
+  window.msrRecordedMapKd=function(maps,expected){
+    if(!Number.isInteger(expected)||expected<1||!Array.isArray(maps)||maps.length!==expected)return null;
+    var sums={a:{k:0,d:0},b:{k:0,d:0}},seen=new Set();
+    for(var m of maps){
+      if(!m||!m.map||seen.has(m.map)||!Number.isInteger(m.aScore)||!Number.isInteger(m.bScore)||m.aScore<0||m.bScore<0)return null;
+      seen.add(m.map);
+      for(var side of ['a','b']){
+        var min=side==='a'?m.expectedA:m.expectedB,players=m[side];
+        if(!Number.isInteger(min)||min<1)min=5;
+        if(!Array.isArray(players)||players.length<min||!players.every(function(q){return Array.isArray(q)&&q[0]&&[q[1],q[2],q[3]].every(function(v){return Number.isInteger(v)&&v>=0;});}))return null;
+        players.forEach(function(q){sums[side].k+=q[1];sums[side].d+=q[2];});
+      }
+    }
+    return sums;
+  };
   // VOID Tournament match page: #voidmatch/<codeA>/<codeB>/<MMDD>/<round label>
   V.voidmatch=function(arg){
     var pp=String(arg||'').split('/'),ka=pp[0],kb=pp[1],dn=+pp[2]||0,rlab=decodeURIComponent(pp[3]||'');
@@ -7103,13 +7121,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var am=raw&&raw.autoMaps?{a:flip?raw.autoMaps.b:raw.autoMaps.a,b:flip?raw.autoMaps.a:raw.autoMaps.b}:null;
     var pm=played.map(function(m){return {map:m.map,a:flip?m.bScore:m.aScore,b:flip?m.aScore:m.bScore};});
     var cards=!maps.length&&pm.length?pm.map(mapCard).concat([h('div',{class:'msr-mm-info'},'Ruled an auto win for '+(res&&res.a>res.b?T[ka].n:T[kb].n)+'. These maps were played but do not count for K/D or ELO.')]):maps.length?maps.map(mapCard).concat(am&&(am.a||am.b)?[h('div',{class:'msr-mm-map'},h('div',{class:'msr-mm-map-top'},h('b',null,'Auto win'),h('small',null,'Map '+(maps.length+1))),h('div',{class:'msr-mm-map-bot'},h('span',{class:'msr-mm-sc'+(am.a>am.b?' w':'')},crest(ka,'xs'),am.a>am.b?'W':'–'),h('span',{class:'msr-mm-sc'+(am.b>am.a?' w':'')},am.b>am.a?'W':'–',crest(kb,'xs'))))]:[]):res&&res.auto?[h('div',{class:'msr-mm-info'},(res.a>res.b?T[ka].n:T[kb].n)+' won by forfeit (auto win) · no maps played')]:(function(){var sc=vSched(ka,kb);if(!sc||!sc.maps||!sc.maps.length)return [h('div',{class:'msr-mm-info'},'Maps will appear here once the match is played.')];return sc.maps.map(function(m,i){var photo=MSR_MAP_PHOTOS[String(m).toLowerCase()];return h('div',{class:'msr-mm-map'},h('div',{class:'msr-mm-map-top',style:photo?'background-image:linear-gradient(0deg,rgba(22,25,29,.7),rgba(22,25,29,.3)),'+photo:null},h('b',null,m),h('small',null,i===sc.maps.length-1&&sc.maps.length>2?'Decider':'Map '+(i+1))),h('div',{class:'msr-mm-map-bot'},h('span',{class:'msr-mm-sc'},crest(ka,'xs'),'–'),h('span',{class:'msr-mm-sc'},'–',crest(kb,'xs'))));});})();
+    var shownKd=raw&&!raw.auto?window.msrRecordedMapKd(maps.map(function(m){return {map:m.map,aScore:m.a,bScore:m.b,a:m.pa,b:m.pb};}),res.a+res.b-(am?(am.a||0)+(am.b||0):0)):null;
     function statTable(k,side){
+      var sideKd=shownKd&&shownKd[side==='pa'?'a':'b'];
       var tot={};maps.forEach(function(m){var R=(m.a||0)+(m.b||0);(m[side]||[]).forEach(function(q){var key=String(q[0]).toLowerCase();var o=tot[key]||(tot[key]={nick:q[0],k:0,d:0,a:0,R:0});o.k+=q[1];o.d+=q[2];o.a+=q[3];o.R+=R;});});
       var rows=Object.keys(tot).map(function(x){var o=tot[x],c=window.msrCalc?window.msrCalc(o.k,o.d,o.a,o.R):null;o.rt=c?c.rating:0;return o;}).sort(function(a,b){return b.rt-a.rt||b.k-a.k;});
       if(!rows.length)return null;
-      return h('div',{class:'box'},h('div',{class:'panel-h'},h('b',null,T[k].n)),h('table',{class:'t'},
+      return h('div',{class:'box'},h('div',{class:'panel-h'},h('b',null,T[k].n),sideKd?h('span',{class:'msr-team-series-kd','data-msr-team-kd':k},'Team K/D '+window.msrMatchKdRatio(sideKd.k,sideKd.d)+' · '+sideKd.k+'–'+sideKd.d):null),h('table',{class:'t'},
         h('thead',null,h('tr',null,h('th',null,'Player'),h('th',{class:'n'},'K–D'),h('th',{class:'n'},'+/−'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Rating'))),
-        h('tbody',null,rows.map(function(o){var df=o.k-o.d;return h('tr',null,h('td',null,h('a',{href:playerHref(o.nick,k)},o.nick)),h('td',{class:'n'},o.k+'–'+o.d),h('td',{class:'n '+(df>0?'pos':df<0?'neg':'z')},(df>0?'+':'')+df),h('td',{class:'n'},String(o.a)),h('td',{class:'n'},o.rt?Number(o.rt).toFixed(2):'—'));}))));
+        h('tbody',null,rows.map(function(o){var df=o.k-o.d;return h('tr',null,h('td',null,h('a',{href:playerHref(o.nick,k)},o.nick)),h('td',{class:'n'},o.k+'–'+o.d,sideKd?h('small',{class:'msr-player-map-kd','data-msr-player-kd':o.nick},'K/D '+window.msrMatchKdRatio(o.k,o.d)):null),h('td',{class:'n '+(df>0?'pos':df<0?'neg':'z')},(df>0?'+':'')+df),h('td',{class:'n'},String(o.a)),h('td',{class:'n'},o.rt?Number(o.rt).toFixed(2):'—'));}))));
     }
     function lineup(k){
       /* Ratings from this team's VOID maps (falls back to MSL ratings, then the registered roster). Top 5 shown, like the MSL match page. */
@@ -13483,6 +13503,8 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
   buttons.forEach(btn=>{btn.classList.toggle('on',btn===activeButton);btn.classList.toggle('active',btn===activeButton);btn.setAttribute('aria-selected',String(btn===activeButton));});
   statPanel.replaceChildren();
   const selected=tab.all?maps:[tab];
+  const kdMaps=Array.isArray(match.screenshotMaps)?match.screenshotMaps.filter(m=>selected.some(x=>x.name===m.map)):[];
+  const kd=(!tab.all||!coverage.pending)&&typeof window.msrRecordedMapKd==='function'?window.msrRecordedMapKd(kdMaps,selected.length):null;
   const grid=document.createElement('div');grid.className='msr-finished-stats two';statPanel.appendChild(grid);
   // Find the single highest-rated player across both teams for the selected maps.
   const candidates=[];
@@ -13507,7 +13529,10 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
     current.rounds+=Number(m.a)+Number(m.b);totals.set(key,current);
    }));
    const group=document.createElement('div');group.className='box';
-   const h=document.createElement('div');h.className='panel-h';const hb=document.createElement('b');hb.textContent=finishedDisplayName(team);h.appendChild(hb);group.appendChild(h);
+   const h=document.createElement('div');h.className='panel-h';const hb=document.createElement('b');hb.textContent=finishedDisplayName(team);h.appendChild(hb);
+   const sideKd=kd&&kd[team===match.a?'a':'b'];
+   if(sideKd){const label=document.createElement('span');label.className='msr-team-series-kd';label.dataset.msrTeamKd=team;label.textContent='Team K/D '+window.msrMatchKdRatio(sideKd.k,sideKd.d)+' · '+sideKd.k+'–'+sideKd.d;h.appendChild(label);}
+   group.appendChild(h);
    const table=document.createElement('table');table.className='t';
    const head=document.createElement('thead'),tr=document.createElement('tr');
    ['Player','K–D','+/−','A','Rating'].forEach((t,ti)=>{const th=document.createElement('th');th.textContent=t;if(ti)th.className='n';tr.appendChild(th);});
@@ -13554,7 +13579,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
       if(mvp&&mvp.team===team&&mvp.key===__msrNl(p.nick)){
        const tag=document.createElement('strong');tag.textContent=' MVP';tag.className='mvp';td.appendChild(tag);
       }}
-     else{td.textContent=v;td.className='n';if(idx===2)td.classList.add(p.k-p.d>0?'pos':p.k-p.d<0?'neg':'z');if(idx===4){td.classList.add('msr-hltv-rating','msr-rt-'+(Number(v)<0.9?'low':Number(v)>=1?'high':'mid'));}}
+     else{td.textContent=v;td.className='n';if(idx===1&&sideKd){const kdText=document.createElement('small');kdText.className='msr-player-map-kd';kdText.dataset.msrPlayerKd=p.nick;kdText.textContent='K/D '+window.msrMatchKdRatio(p.k,p.d);td.appendChild(kdText);}if(idx===2)td.classList.add(p.k-p.d>0?'pos':p.k-p.d<0?'neg':'z');if(idx===4){td.classList.add('msr-hltv-rating','msr-rt-'+(Number(v)<0.9?'low':Number(v)>=1?'high':'mid'));}}
      row.appendChild(td);
     });body.appendChild(row);
    });
