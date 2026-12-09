@@ -8081,7 +8081,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   // Genius 帝 (237136488) transferred from 7ADD to MNKT Black on Nov 26.
   // The later MNKT Black registration for Genius is a separate Game ID. Do not
   // inherit its nickname-only rows or the unverified December 7–8 variants.
-  var MSR_GENIUS_HISTORICAL_HREF = '#player/' + encodeURIComponent('Genius 帝') + '/7ADD';
+  var MSR_GENIUS_TEAM = 'DS_61B25460306DC8DA991CE05E';
+  var MSR_GENIUS_HISTORICAL_HREF = '#player/' + encodeURIComponent('Genius 帝') + '/' + MSR_GENIUS_TEAM;
   function msrGeniusHistoricalRows() {
     ensureLedgerRows();
     var seen = new Set();
@@ -8103,8 +8104,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if(window.MSR_ROSTER_LOAD_STATE!=='ready')return rosterLoadingView();
     var teamLabel = teamCode || ''; // label as shown on the match page (can be an old tag, or a name of an unregistered team)
     if (teamCode && !T[teamCode] && window.msrTagToCode) { var tcc = window.msrTagToCode(teamCode); if (tcc && T[tcc]) teamCode = tcc; }
-    var geniusHistory = (teamLabel==='7ADD' || teamCode==='DS_47546CB9C5D6818BE10F3E88') && msrPkMemo(nick)===msrPkMemo('Genius 帝');
-    var p = geniusHistory ? {nick:'Genius 帝',team:'7ADD',gameId:'237136488',freeAgent:true,rank:0} :
+    var geniusHistory = (teamLabel==='7ADD' || teamCode==='DS_47546CB9C5D6818BE10F3E88' || teamCode===MSR_GENIUS_TEAM) && msrPkMemo(nick)===msrPkMemo('Genius 帝');
+    var p = geniusHistory ? {nick:'Genius 帝',team:MSR_GENIUS_TEAM,gameId:'237136488',freeAgent:true,rank:0} :
       teamCode ? (PLAYERS.find(function (x) { return x.nick === nick && x.team === teamCode; }) || statsPlayer(nick, teamCode)) : PBY[nick];
     if (!p) {
       var nk=function(v){return __msrNk(v||'');};
@@ -8117,7 +8118,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var canonical=!geniusHistory&&msrCanonicalPlayer(nick,teamCode||p.team); if(canonical){p=canonical;nick=p.nick;}
     var team = p.team, F = { days: 'all', ev: 'all', map: 'all' }, host = h('div', null);
     if(team==='KNGZZ' && /^r1sk$/i.test(p.nick) && T[team] && T[team].img){var riskLogo=String(T[team].img).replace(/["\\]/g,''); document.documentElement.style.setProperty('--msr-risk-team-logo','url("'+riskLogo+'")');}
-    var mates = PLAYERS.filter(function (x) { return !p.freeAgent && !x.freeAgent && x.team === team && x.nick !== p.nick; });
+    var mates = PLAYERS.filter(function (x) { return !geniusHistory && !p.freeAgent && !x.freeAgent && x.team === team && x.nick !== p.nick; });
     var ranked = PLAYERS.filter(function (p) { return p.team && T[p.team] && p.rank > 0; }).slice().sort(function (a, b) { return a.rank - b.rank; }), rrank = ranked.indexOf(p) + 1;
     var sb = h('div', { class: 'hl-grid' });
     var statIcons = {
@@ -8187,15 +8188,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     var flt = h('div', { class: 'flt' }, sel('Date', DATEOPT, 'all', function (v) { F.days = v; draw(); }), sel('Event', EVOPT, 'all', function (v) { F.ev = v; draw(); }), sel('Map', MAPOPT, 'all', function (v) { F.map = v; draw(); }));
     draw();
-    return h('div', null,
+    return h('div', geniusHistory ? {'data-player-brand-team':MSR_GENIUS_TEAM} : null,
       h('a', { class: 'back', href: '#players', svg: ICON.back + '<span>Players</span>' }),
       h('div', { class: 'hl-head' + (msrVipTeamActive(team) ? (team === 'TLNRS' ? ' msr-lunaris-back1-player' : team === 'ETXEN' ? ' msr-etxen-back1-player' : isOmvTeam(team) ? ' msr-omv-back1-player' : '') : '') },
         h('div', { class: 'hl-card' },
-          h('div', { class: 'hl-top' }, avFrame(team, h('span', { class: 'bigav sg hl' + tc(p) + (team==='KNGZZ' && /^r1sk$/i.test(p.nick)?' msr-risk-mongol-sticker':'') , 'aria-hidden': 'true' }, team==='KNGZZ' && /^r1sk$/i.test(p.nick) ? h('span',{class:'msr-risk-vertical-script',lang:'mn-Mong'},'ᠷᠢᠰᠻᠦ᠋ᠯ') : sig(p.nick, 120))), h('h1', null, p.freeAgent ? null : tagEl(team), p.nick), p.freeAgent&&p.gameId?h('small',{class:'game-id'},'ID: '+p.gameId):gameIdEl(p.nick, team)),
-          h('ul', { class: 'hl-list' }, li('Team', geniusHistory ? h('span',null,'History · 7ADD / MNKT Black') : p.freeAgent ? h('span',null,'Free agent · ex-'+((T[team]||{}).n||team||p.previousTeam||'—')) : h('a', { class: 'tl', href: teamHref(team) }, crest(team), h('b', null, (T[team] || {n:'Free agent'}).n))), li('Country', withFlag(playerCountry(p.nick, (T[team] && T[team].country) || 'Mongolia'))), li('Rating rank', (rrank > 0 ? '#' + rrank : 'Unranked') + ' of ' + ranked.length))),
+          h('div', { class: 'hl-top' }, avFrame(team, h('span', { class: 'bigav sg hl' + tc(p) + (team==='KNGZZ' && /^r1sk$/i.test(p.nick)?' msr-risk-mongol-sticker':'') , 'aria-hidden': 'true' }, team==='KNGZZ' && /^r1sk$/i.test(p.nick) ? h('span',{class:'msr-risk-vertical-script',lang:'mn-Mong'},'ᠷᠢᠰᠻᠦ᠋ᠯ') : sig(p.nick, 120))), h('h1', null, p.freeAgent && !geniusHistory ? null : tagEl(team), p.nick), p.freeAgent&&p.gameId?h('small',{class:'game-id'},'ID: '+p.gameId):gameIdEl(p.nick, team)),
+          h('ul', { class: 'hl-list' }, li('Team', geniusHistory ? h('a',{class:'tl',href:teamHref(team)},crest(team),h('b',null,'MNKT Black')) : p.freeAgent ? h('span',null,'Free agent · ex-'+((T[team]||{}).n||team||p.previousTeam||'—')) : h('a', { class: 'tl', href: teamHref(team) }, crest(team), h('b', null, (T[team] || {n:'Free agent'}).n))), li('Country', withFlag(playerCountry(p.nick, (T[team] && T[team].country) || 'Mongolia'))), li('Rating rank', (rrank > 0 ? '#' + rrank : 'Unranked') + ' of ' + ranked.length))),
         statCard),
       !geniusHistory && p.gameId==='287394769' && team==='DS_61B25460306DC8DA991CE05E'
-        ? h('p',{class:'mini'},'Looking for the other Genius? ',h('a',{href:MSR_GENIUS_HISTORICAL_HREF},'Genius 帝 · 7ADD / MNKT Black match history')) : null,
+        ? h('p',{class:'mini'},'Looking for the other Genius? ',h('a',{href:MSR_GENIUS_HISTORICAL_HREF},'Genius 帝 · Match history')) : null,
       flt, host);
   };
 
@@ -10403,6 +10404,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var _found=Object.keys(T).find(function(k){return _want&&(_nk(k)===_want||_nk(T[k].tag)===_want||_nk(T[k].n)===_want);})||(T[_pt]?_pt:'');
         if(_found)clanCode=_found;
       }
+      if(name==='player' && node.dataset.playerBrandTeam) clanCode=node.dataset.playerBrandTeam; // Legacy Genius links use current MNKT Black branding.
       clanCode=msrCanonicalVipCode(clanCode);
       var clan = T[clanCode];
       if (clan) {
