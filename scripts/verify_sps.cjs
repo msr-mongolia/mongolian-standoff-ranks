@@ -74,14 +74,20 @@ const expected = hosted.map(x=>pair(x.a,x.b)).concat(pair('2990 White','FocuS'),
 
    await p.evaluate(()=>location.hash='event/sps');
    await p.getByRole('tab',{name:'Swiss',exact:true}).click();
-   const col = round=>p.locator('.sw-col').filter({has:p.getByText('Round '+round,{exact:true})});
-   const sides=rows=>rows.evaluateAll(els=>els.map(e=>[e.firstElementChild?.getAttribute('title'),e.lastElementChild?.getAttribute('title'),e.querySelector('.sw-vs')?.textContent]));
-   const r3=await sides(col(3).locator('.sw-m.done'));
+   const col = round=>p.locator('.sps-swiss-round').filter({has:p.getByText('Round '+round,{exact:true})});
+   const sides=rows=>rows.evaluateAll(els=>els.map(e=>[
+    ...Array.from(e.querySelectorAll('.vd-po-player')).map(t=>t.title),
+    e.dataset.matchStatus
+   ]));
+   const r3=await sides(col(3).locator('.sps-swiss-game:not([data-match-status="pending"])'));
    assert.equal(r3.length,8,'Round 3 must show eight finished series');
    assert.deepEqual(r3.map(([a,b])=>pair(a,b)).sort(),expected,'Swiss board must match the exact Result pairs');
-   assert.equal(r3.filter(row=>row[2]==='W/O').length,1);
-   const r4=await sides(col(4).locator('.sw-m'));
-   assert(r4.some(([a,b,s])=>s==='VS' && pair(a,b)===pair('2990 White','R9')),'2990 White–R9 pairing must remain visible while time is TBD');
+   assert.equal(r3.filter(row=>row[2]==='walkover').length,1);
+   const r4=await sides(col(4).locator('.sps-swiss-game'));
+   assert(r4.some(([a,b,s])=>s==='pending' && pair(a,b)===pair('2990 White','R9')),'2990 White–R9 pairing must remain visible while time is TBD');
+   const scroll=p.getByRole('region',{name:'Scrollable SPS Swiss bracket'});
+   await p.getByRole('button',{name:'R5',exact:true}).click();
+   assert(await scroll.evaluate(e=>e.scrollLeft>0),'Round shortcut must scroll the bracket, not the page');
    assert.deepEqual(errors,[]);
    await p.close();
   }
