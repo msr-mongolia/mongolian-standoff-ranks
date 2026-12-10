@@ -9128,7 +9128,12 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     function card(e, feat) {
       if(e.id==='anvex')return h('article',{class:'ap-card ap-ev msr-anv-card'},
         h('a',{class:'msr-anv-card-banner',href:'#event/anvex',tabindex:'-1','aria-hidden':'true'},
-          h('img',{src:e.banner,width:714,height:260,loading:'lazy',decoding:'async',alt:''})),
+          h('img',{src:e.banner,width:714,height:260,loading:'lazy',decoding:'async',alt:''}),
+          h('span',{class:'msr-anv-card-flurries','aria-hidden':'true'},
+            [5,11,17,23,77,83,89,95].map(function(x,i){
+              return h('i',{style:'--x:'+x+'%;--t:'+(8+i%4*2)+'s;--delay:-'+(2+i*1.47)+'s;--size:'+(i%3===0?3:2)+'px;--drift:'+(i%2?-8:8)+'px'});
+            })),
+          h('span',{class:'msr-anv-card-fairy-lights','aria-hidden':'true'})),
         h('div',{class:'top'},h('a',{class:'msr-anv-card-link',href:'#event/anvex','aria-label':'Open Anvex Championship'},
           evLogo(e.n,'lg'),h('span',{class:'tt'},h('b',null,'Anvex Championship'),status(e))),dcBtn(e)),chips(e));
       if(e.id==='winter-cup')return h('article',{class:'msr-winter-card'},
@@ -14648,9 +14653,16 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-rr-game{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;font-size:11px}
 .msr-anv-rr-game>.wc-major-team:last-child{justify-self:end}.msr-anv-rr-game>b{color:var(--muted)}
 .msr-anv-round-robin .wc-major-schedule select{display:block;min-height:36px;max-width:100%;padding:4px 9px;background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:7px;margin:5px 0}
-.msr-anv-card-banner{display:block;overflow:hidden;aspect-ratio:3.75;border-radius:12px;background:#a31619;margin-bottom:12px}
+.msr-anv-card-banner{position:relative;isolation:isolate;display:block;overflow:hidden;aspect-ratio:3.75;border-radius:12px;background:#a31619;margin-bottom:12px}
 .msr-anv-card-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 @media(max-width:600px){.msr-anv-card-banner{aspect-ratio:714/260;margin-bottom:8px}}
+html body #app .msr-desk-event-page .ap-ev.msr-anv-card{background:#22191d!important;background-image:linear-gradient(120deg,#352026,#251d22 64%,#301e20)!important;border-color:#85544c!important}
+.msr-anv-card-flurries{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.msr-anv-card-flurries i{position:absolute;left:var(--x);top:0;bottom:0;width:var(--size)}
+.msr-anv-card-flurries i::before{content:"";display:block;width:100%;height:100%;background:radial-gradient(circle at 50% 5px,#fff9ee 0,rgba(255,255,255,.8) 1px,transparent 1.8px);opacity:.68;animation:msr-anv-flurry var(--t) var(--delay) linear infinite;will-change:transform}
+@keyframes msr-anv-flurry{from{transform:translate(0,-8%)}to{transform:translate(var(--drift),100%)}}
+.msr-anv-card-fairy-lights{position:absolute;inset:auto 0 0;height:9px;pointer-events:none;background:radial-gradient(circle at 12px 5px,#fff3c8 0 1px,#ffb758 1.6px,rgba(248,166,65,.33) 3px,transparent 5px) repeat-x;background-size:27px 9px;opacity:.83}
+@media(prefers-reduced-motion:reduce){.msr-anv-card-flurries i::before{animation:none;will-change:auto;transform:translateY(23%)}.msr-anv-card-flurries i:nth-child(even)::before{transform:translateY(71%)}}
 .msr-anv-card-link{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-decoration:none;color:inherit}
 .msr-anv-event{max-width:900px;margin-inline:auto;padding-bottom:22px}
 .msr-anv-event .msr-anv-hero,.msr-anv-event .msr-anv-panel{min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px}
