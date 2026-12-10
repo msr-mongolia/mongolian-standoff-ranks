@@ -7976,6 +7976,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     code=msrCanonicalVipCode(code);
     var t=T[code]||{},end=Date.parse(t.vipExpiresAt),start=Date.parse(t.vipStartedAt);
     if(!msrVipTeamActive(code))return false;
+    // One-month SNT VIP+ grant. Future SNT renewals use the normal tier rules.
+    if(code==='SNT' && start===Date.parse('2026-12-10T17:53:12.718Z') && end===Date.parse('2027-01-10T17:53:12.718Z'))return true;
     if(window.MSR_VIP_PLUS.map(function(c){return String(c).toUpperCase();}).indexOf(String(code).toUpperCase())>=0)return true;
     return end-(Number.isFinite(start)?start:Date.now())>180*86400000;
   }
