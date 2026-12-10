@@ -12238,7 +12238,18 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     var previous=V.event;
     var rootHref='#event/anvex';
     // Anvex data only: stable MSR team codes and official fixtures/results.
+    // Confirmed entrants, separate from the organizer's group draw.
+    var ANVEX_CONFIRMED_TEAMS=['KGTSS'];
     var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}}};
+    function anvexConfirmedTeams(e){
+      var codes=ANVEX_CONFIRMED_TEAMS.filter(function(c){return T[c];});
+      if(!codes.length)return null;
+      return h('section',{class:'msr-anv-panel msr-anv-confirmed','aria-labelledby':'anvex-confirmed-heading'},
+        h('div',{class:'msr-anv-confirmed-head'},h('h2',{id:'anvex-confirmed-heading'},'Confirmed teams'),h('span',null,codes.length+' / '+e.capacity)),
+        h('ul',null,codes.map(function(c){
+          return h('li',null,h('a',{class:'wc-major-team',href:teamHref(c)},crest(c,'sm'),h('strong',null,T[c].n),h('small',null,T[c].tag||c)));
+        })));
+    }
     function anvexGroupRoundRobin(letter,e,spec){
       var opts=spec||{}, group=(opts.data||ANVEX_GROUP_DATA)[letter], size=opts.size||16, rounds=size-1;
       var matches=size*(size-1)/2, title=opts.title||'ANVEX CHAMPIONSHIP', groupCount=opts.groupCount||3;
@@ -12396,6 +12407,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             return h('div',null,h('dt',null,item[0]),h('dd',null,item[1]));
           })),
         h('a',{class:'msr-anv-discord',href:e.discord,target:'_blank',rel:'noopener noreferrer'},'Join Anvex Discord'),
+        !isBracket&&!isPlayoff?anvexConfirmedTeams(e):null,
         h('nav',{class:'msr-anv-tabs','aria-label':'Anvex stages'},
           h('a',{href:rootHref,'aria-current':!isBracket&&!isPlayoff?'page':null},'Stage 1: Groups'),
           h('a',{href:rootHref+'/bracket','aria-current':isBracket&&!isPlayoff?'page':null},'Stage 2: Swiss'),
@@ -14698,6 +14710,14 @@ html body #app .msr-desk-event-page .ap-ev.msr-anv-card{background:#22191d!impor
 .msr-anv-payouts dd{margin:3px 0 0;color:var(--text);font-size:14px;font-weight:750;white-space:nowrap}
 .msr-anv-payouts>div:first-child dd{color:#ffcc74}
 @media(max-width:490px){.msr-anv-payouts{grid-template-columns:repeat(6,minmax(0,1fr))}.msr-anv-payouts>div{grid-column:span 2}.msr-anv-payouts>div:nth-child(n+4){grid-column:span 3}}
+.msr-anv-event .msr-anv-confirmed{margin-top:12px;padding:10px 12px}
+.msr-anv-confirmed-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.msr-anv-event .msr-anv-confirmed h2{margin:0;font-size:14px}
+.msr-anv-confirmed-head>span,.msr-anv-confirmed li small{font-size:11px;color:var(--muted)}
+.msr-anv-confirmed ul{list-style:none;padding:0;margin:0;display:flex;gap:7px;flex-wrap:wrap}
+.msr-anv-confirmed li{min-width:0;max-width:100%}
+.msr-anv-confirmed li a{padding:5px 8px;border:1px solid var(--line);background:var(--raised);border-radius:7px;color:var(--text);text-decoration:none;gap:7px}
+.msr-anv-confirmed li strong{font-size:12px}
 .msr-anv-discord,.msr-anv-tabs a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;padding:7px 11px;color:var(--text);font-weight:700}
 .msr-anv-discord{background:#5849be;color:#fff}
 .msr-anv-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-block:14px}.msr-anv-tabs a{background:var(--surface);border:1px solid var(--line)}
