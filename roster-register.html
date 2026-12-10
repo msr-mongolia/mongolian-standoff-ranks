@@ -3,6 +3,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0e11;--card:#14191d;--border:#303942;--muted:#a7b5bf;--ink:#eef6f0;--accent:#b5ff52}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17251c,transparent 42rem),var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:770px;margin:auto;padding:22px clamp(14px,4vw,32px) 32px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.language{display:flex;gap:4px}.language button{min-width:44px;max-height:44px;padding:4px 9px;font-size:13px}.language button[aria-pressed=true]{background:#263c24;color:var(--accent);border-color:var(--accent)}.mark{font-weight:900;font-style:italic;letter-spacing:-.04em;color:var(--accent);font-size:25px}h1{font-size:clamp(25px,6vw,40px);line-height:1.1;margin:10px 0 8px}p{margin:6px 0;color:var(--muted)}h2{font-size:19px;margin:0 0 12px}fieldset{border:0;padding:0;margin:0;min-width:0}.card{border:1px solid var(--border);background:var(--card);border-radius:14px;padding:16px;margin:14px 0}.grid,.team{display:grid;grid-template-columns:1fr 1fr;gap:10px 13px}.wide{grid-column:1/-1}label.field{font-size:13px;font-weight:650;display:grid;gap:4px;min-width:0}input:not([type=radio]){font:inherit;font-size:16px;color:var(--ink);padding:10px 11px;width:100%;min-width:0;border:1px solid #42515d;border-radius:8px;background:#0c1116;min-height:44px}input[type=file]{padding:8px;font-size:14px}input:focus{outline:2px solid var(--accent);outline-offset:1px}input::placeholder{color:#81919d}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.head h2{margin:0}.head legend{font-weight:800;font-size:18px}.toggle{display:flex;gap:4px;border:1px solid #40505a;border-radius:10px;padding:3px;background:#0d1115}.toggle label{position:relative}.toggle input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.toggle span{display:grid;place-items:center;min-width:51px;min-height:36px;padding:4px 8px;color:#c4d0d8;border-radius:6px;font-size:14px;font-weight:750}.toggle input:checked+span{background:#263c24;color:var(--accent)}.toggle input:focus-visible+span{outline:2px solid var(--accent)}.bar{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#0e1518;border:1px solid var(--border);border-radius:14px;padding:10px;box-shadow:0 -7px 22px #0008;margin-top:18px}.count{color:var(--muted);margin-right:auto;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-weight:750;border-radius:8px;border:1px solid #51616c;background:#171e25;color:var(--ink);cursor:pointer;min-height:44px;padding:7px 12px}button[type=submit]{background:var(--accent);color:#141c0b;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}.note{font-size:13px}.alert{border-left:3px solid var(--accent);padding:7px 9px;background:#182320;border-radius:4px;margin-top:12px}.warn{border-left-color:#ffc56d}.success{border-left-color:var(--accent)}.small{font-size:12px}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:530px){.card{padding:13px}.team{grid-template-columns:1fr}.grid{gap:8px}.bar{padding:8px}.grid .device{grid-column:1/-1}.head h2{font-size:16px}}
 input:not([type=radio])[aria-invalid="true"]{border-color:#ff9393}.ign-error{color:#ffb3b3;font-size:12px;font-weight:650}
+dialog{width:min(440px,calc(100% - 28px));border:1px solid #64727a;border-radius:14px;background:#14191d;color:var(--ink);padding:20px}dialog::backdrop{background:#000a}.confirm-actions{display:flex;justify-content:end;gap:8px;margin-top:16px}.confirm-actions [value=yes]{background:var(--accent);color:#141c0b}#confirm-elo{color:#ffc56d;font-weight:700}
 </style></head><body><main><div class="top"><div class="mark">MSR</div><div class="language" role="group" aria-label="Language"><button type="button" lang="mn" data-language="mn">MN</button><button type="button" lang="en" data-language="en">EN</button></div></div><h1 data-i="title">Ростер бүртгэл</h1>
 <p data-i="intro">Тоглогч бүрийн мэдээллийг тусад нь бөглөж, ростероо нэг удаа илгээнэ.</p>
 <div class="alert warn" id="access" hidden><span data-i="accessA">Илгээхдээ </span><a data-i="accessLink" href="https://discord.com/channels/1568348065595785316/1570818966849458266/1580274741925650536" rel="noreferrer">Discord дахь «Ростер бүртгүүлэх»</a><span data-i="accessB"> товчоос хувийн холбоосоо аваарай.</span></div>
@@ -17,7 +18,9 @@ input:not([type=radio])[aria-invalid="true"]{border-color:#ff9393}.ign-error{col
 <p class="note" data-i="privacy">Бүрэн бүртгэлийг зөвхөн Staff, Admin харна. Утасны загвар, serial нийтэд гарахгүй. Тоглогчийн зөвшөөрөлтэй serial оруулна уу. Нууц үг, код, IMEI бүү бичээрэй.</p>
 <div id="status" role="status" aria-live="polite" hidden></div>
 <div id="controls" class="bar"><div class="count" id="count"></div><div class="actions"><button type="button" id="remove" data-i="remove">− Хасах</button><button type="button" id="add" data-i="add">+ Player</button><button type="submit" id="send" data-i="send">Илгээх</button></div></div>
-</form></main>
+</form>
+<dialog id="confirm-roster" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-diff"></p><p id="confirm-fee"></p><p id="confirm-elo"></p><form method="dialog" class="confirm-actions"><button value="no" autofocus>No</button><button value="yes">Yes</button></form></dialog>
+</main>
 <script>
 const $=id=>document.getElementById(id), form=$("form"), list=$("players"), stat=$("status");
 
@@ -86,10 +89,21 @@ function serverMessage(status,raw){
  if(String(raw).includes("Main"))return message("needMain");
  return message(status===401||status===403?"expired":status===409?"busy":status===400?"badForm":status>=500?"server":"failed");
 }
+function confirmRoster(q){
+ const mn=lang==="mn", format=new Intl.NumberFormat("en-US"), d=$("confirm-roster");
+ $("confirm-title").textContent=mn?"Ростерын өөрчлөлтөө батлах уу?":"Confirm roster changes?";
+ $("confirm-diff").textContent=mn?("Нэмсэн: "+q.added+" · Хассан: "+q.removed):("Added: "+q.added+" · Removed: "+q.removed);
+ $("confirm-fee").textContent=q.phase==="started"?(mn?"Тэмцээн эхэлсэн тул төлбөргүй.":"No fee: the tournament has started."):
+   (q.phase==="before"?(mn?"Төлбөр: ":"Fee: "):(mn?"Тэмцээн эхлээгүй бол төлбөр: ":"Fee if the tournament has not started: "))+format.format(q.fee)+"₮";
+ $("confirm-elo").textContent=!q.eloReset?"":mn?"4 ба түүнээс олон шинэ тоглогч байна. Батлагдвал MSR-ийн дүрмээр ELO 0 болно. Зөвшөөрч байна уу?":"Four or more new players. Under MSR rules, ELO resets to 0 once approved. Do you agree?";
+ d.returnValue="no";
+ return new Promise(resolve=>{d.addEventListener("close",()=>resolve(d.returnValue==="yes"),{once:true});d.showModal();});
+}
 form.addEventListener("submit",async e=>{
  e.preventDefault();
  if(checkIgnDuplicates()){message("ignDuplicateSubmit");list.querySelector('[aria-invalid="true"]')?.focus();return;}
  if(!session){message("needLink");return;}
+ if($("send").disabled)return;
  const file=form.elements.logo.files[0];
  if(!file||file.size>2*1024*1024||!["image/png","image/jpeg","image/webp"].includes(file.type)){message("badLogo");return;}
  const players=Array.from(list.children, node=>Object.fromEntries(["ign","game","device","serial","role","lineup"].map(k=>[k,k==="lineup"?node.querySelector("input[type=radio]:checked")?.value:node.querySelector("[name="+k+"]").value.trim()])));
@@ -97,8 +111,18 @@ form.addEventListener("submit",async e=>{
  req.set("roster",JSON.stringify({tag:form.elements.tag.value,name:form.elements.name.value,event:form.elements.event.value,players}));req.set("logo",file);
  const send=$("send");send.disabled=true;message("sending");
  try{
-   const res=await fetch("https://gqepygqtgosvpfirahgd.supabase.co/functions/v1/msr-roster-register-web",{method:"POST",headers:{"x-msr-roster-token":session},body:req,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
-   const result=await res.json();
+   const submit=()=>fetch("https://gqepygqtgosvpfirahgd.supabase.co/functions/v1/msr-roster-register-web",{method:"POST",headers:{"x-msr-roster-token":session},body:req,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+   let res=await submit(),result=await res.json(),attempts=0;
+   while(res.status===409&&result.code==="confirm_changes"&&attempts++<3){
+     if(!await confirmRoster(result)){currentStatus=null;stat.hidden=true;return;}
+     req.set("roster_confirm",result.confirm);
+     res=await submit();result=await res.json();
+   }
+   if(res.status===422&&result.code==="roster_identity"){
+     translations.mn.rosterIdentity="Багийн нэр, TAG эсвэл өмнөх ростерыг баталгаажуулж чадсангүй. Багийн албан ёсны мэдээллээ шалгаад Staff-д хандаарай.";
+     translations.en.rosterIdentity="Could not verify your existing team's name, tag or roster. Check your official details or contact Staff.";
+     return message("rosterIdentity");
+   }
    if(!res.ok||!result.ok){serverMessage(res.status,result.message);return}
    form.reset();for(const child of [...list.children].slice(5))child.remove();
    [...form.querySelectorAll("input,button")].forEach(el=>el.disabled=true);

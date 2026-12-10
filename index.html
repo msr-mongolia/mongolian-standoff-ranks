@@ -4041,7 +4041,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
     { nick: 'Merciless', from: '6LC', to: 'DS_61B25460306DC8DA991CE05E', toNick: 'Mitsuya', date: 1126 }, // Six Lence (removed from MSR) -> Welcome To 9k227 (Nov 22) -> MNKTeam-(black) (same Game ID 276179806, confirmed roster Nov 26, newest post wins)
     { nick: 'Finixxn', from: 'UxrN', to: 'DS_3C306378316BE910C904FFD9', toNick: 'Finixx', date: 1127 }, // Unioquiste Esports (free agent) -> Welcome To 9k227 (same Game ID 261904749, confirmed roster Nov 27 13:27 UTC, newest post wins)
   ];
-  window.msrVoidEloRows = function () { return window.msrVoidAll().map(function (r, i) { return [r, i]; }).sort(function (x, y) { return ((x[0].round || 1) - (y[0].round || 1)) || ((x[0].date || 0) - (y[0].date || 0)) || (y[1] - x[1]); }).map(function (x) { return x[0]; }) /* chronological: round, then date, then entry order (older entries sit lower in the list) */.filter(function (r) { return r.ea && r.eb && r.as !== r.bs && !r.pendingMap; }).map(function (r) { return { a: r.ea, b: r.eb, auto: r.auto ? { a: r.as, b: r.bs } : (r.autoMaps || null), maps: (r.maps || []).map(function (x) { return { map: x.map, aScore: x.aScore, bScore: x.bScore }; }), resetA: r.eloReset === 'a', resetB: r.eloReset === 'b', void: true, sps: !!r.sps, date: r.date }; }); };
+  window.msrVoidEloRows = function () { return window.msrVoidAll().map(function (r, i) { return [r, i]; }).sort(function (x, y) { return ((x[0].round || 1) - (y[0].round || 1)) || ((x[0].date || 0) - (y[0].date || 0)) || (y[1] - x[1]); }).map(function (x) { return x[0]; }) /* chronological: round, then date, then entry order (older entries sit lower in the list) */.filter(function (r) { return r.ea && r.eb && r.as !== r.bs && !r.pendingMap; }).map(function (r) { return { a: r.ea, b: r.eb, auto: r.auto ? { a: r.as, b: r.bs } : (r.autoMaps || null), maps: (r.maps || []).map(function (x) { return { map: x.map, aScore: x.aScore, bScore: x.bScore }; }), resetA: r.eloReset === 'a', resetB: r.eloReset === 'b', void: true, sps: !!r.sps, date: r.date, playedAt:r.eloSourceTimestamp||'' }; }); };
   /* Round 2 pairs: window.MSR_VOID_R2 (organiser draw) when given; otherwise R1 winners pair up in 1/0 and losers in 0/1 in result order. */
   window.msrVoidR2 = function () {
     var r1 = window.MSR_VOID_R1 || [], up = [], down = [];
@@ -11384,6 +11384,50 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         adjustments.push({tag:rr.tag,points:0,change:-(prev?prev.points:50),w:prev?prev.w:0,l:prev?prev.l:0,penalty:true,rosterChange:true,d:rr.day});
       });
     }
+    function rankEloCode(tag){
+      var exact=exactTeamNames[tag];
+      var match=exact&&Object.keys(T).find(function(code){return String(T[code].n||'').trim().toLowerCase()===exact.toLowerCase();});
+      if(!match&&tag==='SIXP'&&T.SIXP)match='SIXP';
+      if(!match&&tag==='XvrN'&&T.XVRN)match='XVRN';
+      if(!match&&tag==='2990 White'&&T.W2990)match='W2990';
+      if(!match&&tag==='EKS'&&T.ELKNG)match='ELKNG';
+      if(!match&&tag==='6LC'&&T.SIXL)match='SIXL';
+      if(!match&&window.msrTagToCode)match=window.msrTagToCode(tag);
+      return match;
+    }
+    var rosterResets=(window.MSR_ROSTER_ELO_RESETS||[]).filter(function(r){return r&&T[r.code]&&Number.isFinite(r.at);}).slice().sort(function(a,b){return a.at-b.at;});
+    var resetCodes=new Set(rosterResets.map(function(r){return r.code;})),seenResets=new Set(),codeMemo=new Map();
+    function eloCode(tag){
+      if(!codeMemo.has(tag))codeMemo.set(tag,rankEloCode(tag));
+      return codeMemo.get(tag);
+    }
+    function latestElo(tag){
+      var code=resetCodes.size?eloCode(tag):null;
+      for(var i=adjustments.length-1;i>=0;i--){
+        var z=adjustments[i];
+        if(z.tag===tag||(resetCodes.has(code)&&(z.rosterCode||eloCode(z.tag))===code))return z;
+      }
+      return null;
+    }
+    function applyConfirmedRosterResets(m){
+      if(!rosterResets.length)return;
+      // Timed result reports carry their source timestamp. Static event ledgers
+      // are 2026; with only a date, keep all games that day before the reset.
+      var t=m?Date.parse(m.playedAt||''):Infinity;
+      if(m&&!Number.isFinite(t)){
+        var d=msrAdjDay(m.date);
+        t=d?Date.UTC(2026,Math.floor(d/100)-1,d%100)-8*3600000:-Infinity;
+      }
+      var participants=m?[eloCode(m.a),eloCode(m.b)]:null;
+      rosterResets.forEach(function(rr){
+        var id=rr.code+'|'+rr.at;
+        if(seenResets.has(id)||!(rr.at<t)||(participants&&!participants.includes(rr.code)))return;
+        seenResets.add(id);
+        var prev=null;for(var j=adjustments.length-1;j>=0;j--){var z=adjustments[j];if((z.rosterCode||eloCode(z.tag))===rr.code){prev=z;break;}}
+        var day=new Date(rr.at+8*3600000).toISOString().slice(0,10);
+        adjustments.push({tag:prev?prev.tag:rr.code,rosterCode:rr.code,points:0,change:-(prev?prev.points:50),w:prev?prev.w:0,l:prev?prev.l:0,penalty:true,rosterChange:true,d:+day.slice(5).replace('-',''),md:day});
+      });
+    }
     function applyLatestRosterPenalties(){
       if(rosterPenaltiesApplied)return;
       rosterPenaltiesApplied=true;
@@ -11410,6 +11454,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var matchDate=String(m.date||'').match(/NOV\s+(\d+)/i);
       if(matchDate&&Number(matchDate[1])>=19)applyLatestRosterPenalties();
       applyDateRosterResets(m);
+      applyConfirmedRosterResets(m);
       // Auto-wins (forfeited maps) count as map wins but carry no round score.
       var au=m.auto||{a:0,b:0};
       var count=m.maps.length+(au.a||0)+(au.b||0),aw=m.maps.filter(x=>x.aScore>x.bScore).length+(au.a||0),bw=count-aw;
@@ -11418,7 +11463,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var mult=1+0.08*Math.max(0,count-2);
       // ELO is chained: start from each team's latest confirmed points (50 for a new team)
       // and use the opponent's ELO for the expected result, same as the Results page.
-      var lastAdj=function(tag){for(var i=adjustments.length-1;i>=0;i--)if(adjustments[i].tag===tag)return adjustments[i];return null;};
+      var lastAdj=latestElo;
       // Admin penalty: a team's ELO is wiped to 0 right before this match (e.g. roster rule broken); it is rebuilt from this match on.
       [[m.resetA,m.a],[m.resetB,m.b]].forEach(function(z){if(!z[0])return;var pz=lastAdj(z[1]),bz=pz?pz.points:50;adjustments.push({tag:z[1],points:0,change:-bz,w:pz?pz.w:0,l:pz?pz.l:0,penalty:true});});
       var pa=lastAdj(m.a),pb=lastAdj(m.b),ra=pa?pa.points:50,rb=pb?pb.points:50;
@@ -11449,6 +11494,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     });
     applyLatestRosterPenalties();
     applyDateRosterResets(null);
+    applyConfirmedRosterResets(null);
     Object.keys(T).forEach(function(code){if(/one true reign/i.test(String(T[code].n||'')))T[code].tag='OTR';});
     applyConfirmedScreenshotTags();
     // Exact registered team identity is authoritative. A clan TAG can belong
@@ -11465,24 +11511,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     });
     var msrLastChange={};adjustments.forEach(function(z){var c=msrLastChange[z.tag];if(!c||(z.d||0)>=c.d)msrLastChange[z.tag]={d:z.d||0,change:z.change};});
     adjustments.forEach(function(item){
-      var exact=exactTeamNames[item.tag];
-      var match=exact&&Object.keys(T).find(function(code){
-        return String(T[code].n||'').trim().toLowerCase()===exact.toLowerCase();
-      });
-      // Legacy static entries may have aliases, but never use ambiguous
-      // clan tags to select the first arbitrary team.
-      if(!match&&item.tag==='SIXP'&&T.SIXP)match='SIXP';
-      if(!match&&item.tag==='XvrN'&&T.XVRN)match='XVRN';
-      if(!match&&item.tag==='2990 White'&&T.W2990)match='W2990';
-      if(!match&&item.tag==='EKS'&&T.ELKNG)match='ELKNG';
-      if(!match&&item.tag==='6LC'&&T.SIXL)match='SIXL';
-      if(!match&&window.msrTagToCode)match=window.msrTagToCode(item.tag); // SPS rows: draw label or team code (when no unique tag exists) -> exact team
+      var match=item.rosterCode||rankEloCode(item.tag);
       if(!match)return;
       var row=RANK.find(function(x){return x[0]===match;});
       if(!row){row=[match,50,0,0,0,''];RANK.push(row);}
-      row[1]=item.points;row[2]=(msrLastChange[item.tag]||item).change;row[3]=item.w;row[4]=item.l;row[5]=(formByTag[item.tag]||'').slice(-5)||(item.w?'w':'l');row[6]=formByTag[item.tag]||row[5];
-      (window.MSR_ELO_HIST=window.MSR_ELO_HIST||{})[match]=[50].concat(adjustments.filter(function(z){return z.tag===item.tag;}).map(function(z){return z.points;}));
-      (window.MSR_ELO_META=window.MSR_ELO_META||{})[match]=[null].concat(adjustments.filter(function(z){return z.tag===item.tag;}).map(function(z){return {opp:z.opp||'',sc:z.sc||'',won:z.won,ch:z.change,pen:!!z.penalty,md:z.md||''};}));
+      row[1]=item.points;row[2]=resetCodes.has(match)?item.change:(msrLastChange[item.tag]||item).change;row[3]=item.w;row[4]=item.l;row[5]=(formByTag[item.tag]||'').slice(-5)||(item.w?'w':'l');row[6]=formByTag[item.tag]||row[5];
+      var history=adjustments.filter(function(z){return resetCodes.has(match)?(z.rosterCode||eloCode(z.tag))===match:z.tag===item.tag;});
+      (window.MSR_ELO_HIST=window.MSR_ELO_HIST||{})[match]=[50].concat(history.map(function(z){return z.points;}));
+      (window.MSR_ELO_META=window.MSR_ELO_META||{})[match]=[null].concat(history.map(function(z){return {opp:z.opp||'',sc:z.sc||'',won:z.won,ch:z.change,pen:!!z.penalty,md:z.md||''};}));
     });
     RANK.sort(function(a,b){return Number(b[1]||0)-Number(a[1]||0);});
     if (window.msrApplyBan) window.msrApplyBan();
@@ -11609,7 +11645,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     try {
       var rows = null;
       try {
-        var response = await fetch(cfg.SUPABASE_URL + '/rest/v1/msr_discord_teams?select=id,name,tag,roster,logo_url,points,player_ids,source_timestamp,source_message_id,vip_started_at,vip_expires_at&order=source_timestamp.asc,name.asc&limit=1000', {
+        var response = await fetch(cfg.SUPABASE_URL + '/rest/v1/msr_discord_teams?select=id,name,tag,roster,logo_url,points,player_ids,source_timestamp,source_message_id,vip_started_at,vip_expires_at,roster_elo_resets&order=source_timestamp.asc,name.asc&limit=1000', {
           headers: { apikey: cfg.SUPABASE_ANON_KEY }, signal: AbortSignal.timeout(10000)
         });
         if (response.ok) rows = await response.json(); else console.warn('MSR teams sync HTTP', response.status);
@@ -11623,6 +11659,11 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       window.MSR_LOGO_TAGS = window.MSR_LOGO_TAGS || {};
       rows.forEach(function (r) { var m = /\/team-logos\/([^\/.?]+)\./i.exec(String((r && r.logo_url) || '')); if (m) window.MSR_LOGO_TAGS[m[1]] = String(r.tag || r.name || '?'); });
       mergeDiscordTeams(rows);
+      window.MSR_ROSTER_ELO_RESETS=rows.flatMap(function(r){
+        var code=(window.MSR_REGISTERED_CODE||{})[String(r.id||'').toUpperCase()];
+        if(!code||!T[code]||!Array.isArray(r.roster_elo_resets))return [];
+        return r.roster_elo_resets.map(function(x){return {code:code,at:Date.parse(x)};}).filter(function(x){return Number.isFinite(x.at);});
+      });
       applyConfirmedScreenshotTags();
       sortPlayerRanking();
       window.MSR_REGISTERED_PLAYER_ROSTER = PLAYERS.filter(function(p){return !p.freeAgent && !p.screenshotOnly;}).map(function(p){
@@ -11662,7 +11703,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
                 var norm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
                 return [norm(x.a),norm(x.b)].sort().join('|')===[norm(r.a),norm(r.b)].sort().join('|');
               }))return;
-              var entry={ga:r.ga,gb:r.gb,a:r.a,b:r.b,as:r.a_score,bs:r.b_score,swissRound:r.swiss_round,date:r.match_date,sourceMessageId:r.message_id,maps:r.maps||[]};
+              var entry={ga:r.ga,gb:r.gb,a:r.a,b:r.b,as:r.a_score,bs:r.b_score,swissRound:r.swiss_round,date:r.match_date,sourceMessageId:r.message_id,eloSourceTimestamp:r.source_timestamp||'',maps:r.maps||[]};
               // Official result post: Province was awarded, and only Sandstone was played.
               if(r.message_id==='1580230012248789068'&&r.a==='FocuS'&&r.b==='2990 Red'&&r.a_score===2&&r.b_score===0&&entry.maps.length===1&&entry.maps[0].map==='Sandstone'){
                 entry.autoMaps={a:1,b:0};entry.firstAutoMap='Province';
