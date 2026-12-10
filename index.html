@@ -10115,53 +10115,39 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         }));
       });
       var EXPECT = { '0-0': 8, '1-0': 4, '0-1': 4, '2-0': 2, '1-1': 4, '0-2': 2, '2-1': 3, '1-2': 3, '2-2': 3 };
-      function slot(t,opt) {
-        var sl = t && t.sl, code = sl && sl.code && T[sl.code] ? sl.code : null;
-        var name = sl ? slName(sl) : 'TBD';
-        var o={class:'vd-po-player'+(!sl?' tbd':'')+(opt.won?' won':opt.lost?' lost':''),title:name};
-        if(code)o.href=teamHref(code);
-        return h(code?'a':'div',o,code?crest(code,'sm'):null,h('span',{class:'name'},name),opt.score==null?null:h('span',{class:'score'},String(opt.score)));
+      function slot(t) {
+        var sl = t && t.sl;
+        if (sl && sl.code && T[sl.code]) return h('a', { class: 'sw-t', href: teamHref(sl.code), title: T[sl.code].n, 'aria-label': T[sl.code].n }, crest(sl.code, 'md'));
+        if (sl) return h('span', { class: 'sw-q', title: sl.label, style: 'font-size:9px;width:auto;min-width:28px;padding:0 3px' }, sl.label.slice(0, 5));
+        return h('span', { class: 'sw-q', title: t && t.key ? t.key : '' }, t && t.key ? t.key : '?');
       }
-      function row(g,i) {
-        var r=g.res, aw=r&&r.a>r.b, bw=r&&r.b>r.a;
-        return h('div',{class:'vd-po-game sps-swiss-game','data-match-status':r?(r.auto?'walkover':'final'):'pending'},
-          h('div',{class:'vd-po-game-label'},h('span',null,'Match '+(i+1)),h('span',null,r?(r.auto?'W/O':'Final score'):'Bo3 · TBD')),
-          slot(g.a,{won:aw,lost:bw,score:r&&!r.auto?r.a:null}),
-          slot(g.b,{won:bw,lost:aw,score:r&&!r.auto?r.b:null}));
+      function row(g) {
+        var r = g.res, sa = slot(g.a), sb = slot(g.b);
+        if (r) { var wE = r.a > r.b ? sa : sb, lE = r.a > r.b ? sb : sa; lE.classList.add('sw-lose', r.auto ? 'msr-lg-auto' : 'msr-lg-loss'); wE.classList.add('sw-win', 'msr-lg-win'); }
+        return h('div', { class: 'sw-m' + (r ? ' done' : '') }, sa, h('span', { class: 'sw-vs' }, r ? (r.auto ? 'W/O' : r.a + ':' + r.b) : 'VS'), sb);
       }
       function grp(rec) {
-        var games=byRec[rec]||[], rows=games.map(row);
-        for(var i=rows.length;i<EXPECT[rec];i++)rows.push(row({},i));
-        return h('section',{class:'sps-swiss-record'},h('h4',null,rec.replace('-','/')),rows);
+        var games = byRec[rec] || [], rows = games.map(row);
+        for (var i = rows.length; i < EXPECT[rec]; i++) rows.push(h('div', { class: 'sw-m' }, h('span', { class: 'sw-q' }, '?'), h('span', { class: 'sw-vs', 'aria-hidden': 'true' }, 'VS'), h('span', { class: 'sw-q' }, '?')));
+        var w0 = +rec[0], l0 = +rec[2], cc = !w0 && !l0 ? 'blue' : (w0 >= 1 && !l0) ? 'green' : l0 >= 2 ? 'red' : 'yellow';
+        return h('div', { class: 'sw-g c-' + cc }, h('div', { class: 'sw-gh' }, h('b', null, rec.replace('-', '/'))), rows);
       }
-      function list(title,w,l,n,ok) {
-        var items=sw.seeds.filter(function(t){return t.w===w&&t.l===l;}).map(function(t){return slot(t,{});});
-        while(items.length<n)items.push(slot(null,{}));
-        return h('section',{class:'sps-swiss-record sps-swiss-outcome '+(ok?'qualified':'eliminated')},h('h4',null,title),h('div',{class:'vd-po-game'},items));
+      function list(title, w, l, n, ok) {
+        var items = sw.seeds.filter(function (t) { return t.w === w && t.l === l; }).map(slot);
+        while (items.length < n) items.push(h('span', { class: 'sw-q' }, '?'));
+        return h('div', { class: 'sw-list c-list ' + (ok ? 'ok' : 'no') }, h('h4', null, title), h('div', { class: 'sl' }, items));
       }
-      function col(title,note) {
-        return h('section',{class:'sps-swiss-round'},h('div',{class:'vd-po-colhead'},h('span',null,title),h('small',null,note)),[].slice.call(arguments,2));
-      }
-      var board=h('div',{class:'vd-po-scroll sps-swiss-scroller',role:'region','aria-label':'Scrollable SPS Swiss bracket',tabindex:'0'},
-        h('div',{class:'sps-swiss-grid'},
-          col('Round 1','8 matches',grp('0-0')),
-          col('Round 2','8 matches',grp('1-0'),grp('0-1')),
-          col('Round 3','8 matches',grp('2-0'),grp('1-1'),grp('0-2')),
-          col('Round 4','6 matches',list('3/0 · Qualified',3,0,2,true),grp('2-1'),grp('1-2'),list('0/3 · Eliminated',0,3,2,false)),
-          col('Round 5','3 matches',list('3/1 · Qualified',3,1,3,true),grp('2-2'),list('1/3 · Eliminated',1,3,3,false)),
-          col('Results','',list('3/2 · Qualified',3,2,3,true),list('2/3 · Eliminated',2,3,3,false))));
-      var shortcuts=h('nav',{class:'sps-swiss-shortcuts','aria-label':'Jump to Swiss round'},
-        ['R1','R2','R3','R4','R5','Results'].map(function(label,i){
-          return h('button',{type:'button',onclick:function(){
-            var columns=board.querySelectorAll('.sps-swiss-round');
-            board.scrollLeft=columns[i].getBoundingClientRect().left-columns[0].getBoundingClientRect().left;
-          }},label);
-        }));
-      return h('section',{class:'vd-po-card sps-swiss-board','aria-label':'SPS Swiss'},
-        h('div',{class:'vd-po-title'},h('h3',null,'SPS · STAGE 2 · SWISS'),h('span',{class:'vd-po-badge'},'16 TEAMS · BO3')),
-        h('p',{class:'vd-po-sub'},'3 wins advance to Playoff · 3 losses eliminate.'),
-        shortcuts,board,
-        h('p',{class:'msr-zone-note'},sw.ready?'Pairings appear before start times are confirmed. Unknown slots stay TBD.':'Teams fill in once their group is finished.'));
+      function col(title) { return h('div', { class: 'sw-col' }, h('div', { class: 'sw-ch' }, title), h('div', { class: 'sw-body' }, [].slice.call(arguments, 1))); }
+      return h('div', { class: 'sw2-wrap s3b' },
+        h('div', { class: 'sw2-zh' }, h('b', null, 'Stage 2 · Swiss'), h('span', null, '16 teams (top 2 of every group) · Bo3 · 3 wins = Playoff · 3 losses = eliminated')),
+        h('div', { class: 'sw-wrap' }, h('div', { class: 'sw' },
+          col('Round 1', grp('0-0')),
+          col('Round 2', grp('1-0'), grp('0-1')),
+          col('Round 3', grp('2-0'), grp('1-1'), grp('0-2')),
+          col('Round 4', list('3/0 · QUALIFIED', 3, 0, 2, true), grp('2-1'), grp('1-2'), list('0/3 · ELIMINATED', 0, 3, 2, false)),
+          col('Round 5', list('3/1 · QUALIFIED', 3, 1, 3, true), grp('2-2'), list('1/3 · ELIMINATED', 1, 3, 3, false)),
+          col('Result', list('3/2 · QUALIFIED', 3, 2, 3, true), list('2/3 · ELIMINATED', 2, 3, 3, false)))),
+        h('p', { class: 'msr-zone-note' }, sw.ready ? 'Organizer-confirmed pairings appear before start times are confirmed. Unknown pairings stay TBD.' : 'Teams fill in once their group is finished. Round 1: A1–B2, C1–D2, E1–F2, G1–H2, B1–A2, D1–C2, F1–E2, H1–G2.'));
     }
     // ---- Stage 3: 8-team single elimination (3-0 teams seeded first, then 3-1, then 3-2). ----
     function spsPlayoffState() {
@@ -14694,19 +14680,6 @@ html body #app .msr-desk-event-page .ap-ev.msr-anv-card{background:#22191d!impor
 @keyframes msr-anv-flurry{from{transform:translate(0,-8%)}to{transform:translate(var(--drift),100%)}}
 .msr-anv-card-fairy-lights{position:absolute;inset:auto 0 0;height:9px;pointer-events:none;background:radial-gradient(circle at 12px 5px,#fff3c8 0 1px,#ffb758 1.6px,rgba(248,166,65,.33) 3px,transparent 5px) repeat-x;background-size:27px 9px;opacity:.83}
 @media(prefers-reduced-motion:reduce){.msr-anv-card-flurries i::before{animation:none;will-change:auto;transform:translateY(23%)}.msr-anv-card-flurries i:nth-child(even)::before{transform:translateY(71%)}}
-.sps-swiss-grid{display:grid;grid-template-columns:repeat(6,clamp(214px,20vw,255px));gap:20px;width:max-content;min-width:100%}
-.sps-swiss-round{min-width:0}
-.sps-swiss-record{margin-top:13px}
-.sps-swiss-record h4{margin:0 0 7px;padding:0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a1b0b7}
-.sps-swiss-record .vd-po-game{overflow:hidden;margin-bottom:8px}
-.sps-swiss-record .vd-po-player .name{font-size:11px}
-.sps-swiss-record .vd-po-game-label{padding:5px 8px;text-transform:uppercase}
-.sps-swiss-outcome.qualified h4{color:#75eab6}.sps-swiss-outcome.qualified .vd-po-game{border-color:#365f51}
-.sps-swiss-outcome.eliminated h4{color:#ff999b}.sps-swiss-outcome.eliminated .vd-po-game{border-color:#6e4347}
-.sps-swiss-shortcuts{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
-.sps-swiss-shortcuts button{font:inherit;font-size:11px;font-weight:800;min-height:32px;padding:3px 9px;border:1px solid #38524c;border-radius:7px;background:#1a2529;color:#d9e9e4;cursor:pointer}
-.sps-swiss-shortcuts button:hover,.sps-swiss-shortcuts button:focus-visible{border-color:#79eab8}
-@media(max-width:530px){.vd-po-card.sps-swiss-board{padding:11px}.sps-swiss-grid{grid-template-columns:repeat(6,min(245px,75vw));gap:13px}.sps-swiss-shortcuts button{min-height:40px}}
 .msr-anv-card-link{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-decoration:none;color:inherit}
 .msr-anv-event{max-width:900px;margin-inline:auto;padding-bottom:22px}
 .msr-anv-event .msr-anv-hero,.msr-anv-event .msr-anv-panel{min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px}
