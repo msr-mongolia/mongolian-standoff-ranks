@@ -9143,7 +9143,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           evLogo(e.n,'lg'),h('span',{class:'tt'},h('b',null,'Anvex Championship'),status(e))),dcBtn(e)),chips(e));
       if(e.id==='winter-cup')return h('article',{class:'msr-winter-card'},
         h(e.detailsOpen?'a':'div',{class:'msr-winter-summary'+(e.detailsOpen?'':' msr-winter-summary-paused'),href:e.detailsOpen?'#event/'+e.id:null},
-          winterCupLogo(e),
+          h('span',{class:'msr-winter-card-logo'},winterCupLogo(e)),
           h('div',null,h('span',{class:'msr-winter-kicker'},'Upcoming · Digital Trophy'),h('h2',null,e.n),h('p',null,e.teams+' teams · Dec 15 registration · Jan 5 kickoff'))),
         dcBtn(e));
       var tag = e.id || e.discord ? (e.id ? 'a' : 'div') : 'div', href = e.id ? '#event/' + e.id : null;
@@ -14718,7 +14718,8 @@ html body #app .msr-desk-event-page :is(.ap-ev,.msr-winter-card){background:#202
 html body #app .msr-desk-event-page .ap-ev .top{min-height:0!important;gap:9px;padding:8px 9px!important}
 html body #app .msr-desk-event-page .ap-ev .ap-evlg.lg{width:40px!important;height:40px!important;border-radius:10px!important;background:#18222f}
 html body #app .msr-desk-event-page .msr-winter-card .msr-winter-summary{grid-template-columns:40px minmax(0,1fr);gap:9px}
-html body #app .msr-desk-event-page .msr-winter-card .msr-winter-logo{width:40px;height:40px;aspect-ratio:1;border-radius:10px}
+html body #app .msr-desk-event-page .msr-winter-card .msr-winter-card-logo{position:relative;display:block;width:40px;height:40px;overflow:hidden;border-radius:10px;background:#070b15}
+html body #app .msr-desk-event-page .msr-winter-card .msr-winter-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:47px;max-width:none;height:auto;aspect-ratio:248/169;border:0;border-radius:0}
 html body #app .msr-desk-event-page .ap-ev .tt b{font-size:15px!important;line-height:1.2}
 html body #app .msr-desk-event-page .ap-ev .ap-live{font-size:12px;color:#ff6766!important}
 html body #app .msr-desk-event-page .ap-ev .ap-soon{font-size:12px;color:#66dba9!important}
