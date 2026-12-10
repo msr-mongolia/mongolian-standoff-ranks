@@ -3435,7 +3435,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   if (Date.now() >= Date.UTC(2026, 10, 23, 16, 0, 0)) { EVENTS[1].st = 'past'; EVENTS[1].locked = true; }
   // MSL Major S2 finished Nov 28 (final 0kz 3-1 EknZ): shown LOCKED on Events like VOID (admin, Nov 29).
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
-  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-championship.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; } }); // admin Dec 5: ANVEX is the next upcoming event
+  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-championship.webp'; e.banner = 'assets/anvex-holiday-event-banner.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
   // Accel League Major S2: international (Asia) Standoff 2 tournament with Mongolian teams. Admin Dec 6: add it; registered teams go in MSR_ACCEL_TEAMS (team codes).
   window.MSR_ACCEL_TEAMS = window.MSR_ACCEL_TEAMS || [];
   EVENTS.splice(EVENTS.findIndex(function (e) { return e.n === 'Anvex'; }) + 1, 0, { id: 'accel', n: 'Accel League Major S2', st: 'soon', dt: 'Coming soon', loc: 'Online · Asia', teams: 24, prize: '20 000 Gold', dist: ['🥇 10 000 Gold', '🥈 6 000 Gold', '🥉 4 000 Gold'], notes: ['👑 King of the Hill', '💰 Paid in Standoff 2 Gold'], tier: 'A', intl: true, img: 'assets/accel_logo.png?v=1', discord: 'https://discord.gg/R7nuKx8d' }); // official Accel League Discord (admin Dec 6)
@@ -9127,6 +9127,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     function card(e, feat) {
       if(e.id==='anvex')return h('article',{class:'ap-card ap-ev msr-anv-card'},
+        h('a',{class:'msr-anv-card-banner',href:'#event/anvex',tabindex:'-1','aria-hidden':'true'},
+          h('img',{src:e.banner,width:714,height:260,loading:'lazy',decoding:'async',alt:''})),
         h('div',{class:'top'},h('a',{class:'msr-anv-card-link',href:'#event/anvex','aria-label':'Open Anvex Championship'},
           evLogo(e.n,'lg'),h('span',{class:'tt'},h('b',null,'Anvex Championship'),status(e))),dcBtn(e)),chips(e));
       if(e.id==='winter-cup')return h('article',{class:'msr-winter-card'},
@@ -12368,7 +12370,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           h('div',{class:'msr-anv-hero-trophy'},
             h('img',{src:'assets/anvex-season-3-trophy-clear.webp',width:145,height:153,decoding:'async',alt:'Anvex Championship Season 3 trophy'}))),
         h('dl',{class:'msr-anv-payouts','aria-label':'Anvex prizes and entry fee'},
-          [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']].map(function(item){
+          e.payouts.map(function(item){
             return h('div',null,h('dt',null,item[0]),h('dd',null,item[1]));
           })),
         h('a',{class:'msr-anv-discord',href:e.discord,target:'_blank',rel:'noopener noreferrer'},'Join Anvex Discord'),
@@ -14646,6 +14648,9 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-rr-game{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;font-size:11px}
 .msr-anv-rr-game>.wc-major-team:last-child{justify-self:end}.msr-anv-rr-game>b{color:var(--muted)}
 .msr-anv-round-robin .wc-major-schedule select{display:block;min-height:36px;max-width:100%;padding:4px 9px;background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:7px;margin:5px 0}
+.msr-anv-card-banner{display:block;overflow:hidden;aspect-ratio:3.75;border-radius:12px;background:#a31619;margin-bottom:12px}
+.msr-anv-card-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+@media(max-width:600px){.msr-anv-card-banner{aspect-ratio:714/260;margin-bottom:8px}}
 .msr-anv-card-link{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-decoration:none;color:inherit}
 .msr-anv-event{max-width:900px;margin-inline:auto;padding-bottom:22px}
 .msr-anv-event .msr-anv-hero,.msr-anv-event .msr-anv-panel{min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px}
