@@ -12343,7 +12343,6 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             col('SEMIFINALS','2 MATCHES',[pair(game('SF 1','Winner of QF 1','Winner of QF 2'),game('SF 2','Winner of QF 3','Winner of QF 4'))]),
             col('GRAND FINAL','1 MATCH',game('FINAL','Winner of SF 1','Winner of SF 2')),
             col('CHAMPION','WINNER',h('div',{class:'vd-po-champion'},
-              h('img',{src:'assets/anvex-season-3-trophy-clear.webp',width:145,height:153,loading:'lazy',decoding:'async',alt:'Anvex Championship Season 3 trophy',style:'display:block;max-width:100%;height:auto;margin:0 auto 10px;border-radius:8px'}),
               slot('Winner pending'))))));
     }
     msrSharedRoundRobin=anvexGroupRoundRobin;
@@ -12365,7 +12364,9 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         h('section',{class:'msr-anv-hero','aria-label':'Anvex Championship overview'},
           h('img',{src:e.img,width:92,height:92,alt:''}),
           h('div',null,h('span',{class:'ap-soon'},'UPCOMING'),h('h1',null,'Anvex Championship'),
-            h('p',null,'Prize pool: ',h('strong',null,e.prize)))),
+            h('p',null,'Prize pool: ',h('strong',null,e.prize))),
+          h('div',{class:'msr-anv-hero-trophy'},
+            h('img',{src:'assets/anvex-season-3-trophy-clear.webp',width:145,height:153,decoding:'async',alt:'Anvex Championship Season 3 trophy'}))),
         h('a',{class:'msr-anv-discord',href:e.discord,target:'_blank',rel:'noopener noreferrer'},'Join Anvex Discord'),
         h('nav',{class:'msr-anv-tabs','aria-label':'Anvex stages'},
           h('a',{href:rootHref,'aria-current':!isBracket&&!isPlayoff?'page':null},'Stage 1: Groups'),
@@ -14645,7 +14646,10 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-event{max-width:900px;margin-inline:auto;padding-bottom:22px}
 .msr-anv-event .msr-anv-hero,.msr-anv-event .msr-anv-panel{min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px}
 .msr-anv-hero{display:flex;align-items:center;gap:14px;margin:10px 0}
-.msr-anv-hero img{display:block;width:clamp(62px,17vw,92px);height:auto;border-radius:10px}
+.msr-anv-hero>img{display:block;width:clamp(50px,14vw,92px);height:auto;border-radius:10px;flex:none}
+.msr-anv-hero-trophy{position:relative;flex:none;margin-inline-start:auto;width:clamp(68px,14vw,140px);height:clamp(84px,13vw,116px);border-radius:12px;background:radial-gradient(ellipse at 52% 65%,rgba(200,35,48,.34),transparent 72%);overflow:hidden}
+.msr-anv-hero-trophy img{position:absolute;inset:0;display:block;width:100%;height:100%;padding:8px;box-sizing:border-box;object-fit:contain;filter:drop-shadow(0 7px 8px rgba(0,0,0,.55))}
+@media(max-width:480px){.msr-anv-event .msr-anv-hero{gap:9px;padding:10px}#app .msr-anv-event .msr-anv-hero h1{font-size:clamp(17px,5vw,21px)!important;overflow-wrap:normal}}
 .msr-anv-event h1{margin:3px 0;font-size:clamp(22px,5vw,36px);line-height:1.12}
 .msr-anv-event h2{font-size:21px;margin:16px 0 10px}
 .msr-anv-event h3{font-size:16px;margin:0 0 6px}
