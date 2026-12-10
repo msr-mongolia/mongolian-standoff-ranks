@@ -11319,6 +11319,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     window.msrTeamNameByCode=function(c){var x=T[c]||T[String(c).toUpperCase()];if(x&&x.n)return x.n;var G=window.MSR_SPS_GROUPS||{},u=String(c).toUpperCase(),lab=null;Object.keys(G).some(function(g){return (G[g]||[]).some(function(e){if((e[1]||[]).some(function(k){return String(k).toUpperCase()===u;})){lab=e[0];return true;}return false;});});return lab;}; // display name for a raw team code (DS_...)
     window.msrTeamLogo=function(tag){var c=window.msrTagToCode(tag);return c&&T[c]&&T[c].img?T[c].img:'';};
     (function(){
+      if(window.MSR_ELO_LOGO_OBSERVER_READY)return;
+      window.MSR_ELO_LOGO_OBSERVER_READY=true;
       var queued=false;
       function fill(){
         queued=false;
@@ -11622,6 +11624,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       try{(window.MSR_MANUAL_VETOS||[]).forEach(function(v){var k=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');},pr=[k(v.team_a),k(v.team_b)].sort().join('|');if(!MSR_REL_MATCHES.some(function(r){return [k(r.team_a),k(r.team_b)].sort().join('|')===pr&&String(r.source_timestamp)>=v.source_timestamp;}))MSR_REL_MATCHES.unshift(v);});}catch(_mv){}
       /* Results published by the server (edge function msr-results-ai reads the scoreboard screenshots, table msr_live_results).
          They need no commit: entries already hard-coded above (same sourceMessageId) win. */
+      var verifiedResultsAdded=false;
       try{
         var liveResponse=await afterRoster.liveResponse;
         if(liveResponse?.ok){
@@ -11642,10 +11645,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
                 entry.autoMaps={a:1,b:0};entry.firstAutoMap='Province';
               }
               window.MSR_SPS_SWISS.push(entry);
+              verifiedResultsAdded=true;
             });
           }
         }
       }catch(_liveError){}
+      // Replay the existing ELO ledger with verified live results before the bracket-only text fallback.
+      if(verifiedResultsAdded)applyVerifiedTeamEloToRank();
       /* Fixtures published by the server (edge function msr-fixtures-ai reads the sps-veto channel, table msr_live_schedule).
          They need no commit: a pair already listed on the same day in the hard-coded schedules wins. */
       try{
@@ -11673,7 +11679,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         if(feedResponse?.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
       }catch(_feedError){}
       window.MSR_RESULTS_REVISION=(window.MSR_RESULTS_REVISION||0)+1;
-      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results|mvps|players)(\/|$)/.test(H)) route(/^(?:results|mvps|players)(?:\/|$)/.test(H));
+      if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results|mvps|players)(\/|$)/.test(H) || (verifiedResultsAdded && /^ranking(\/|$)/.test(H))) route(/^(?:results|mvps|players)(?:\/|$)/.test(H));
 
     } catch (e) { console.warn('MSR teams sync error',e); if(window.MSR_ROSTER_LOAD_STATE!=='ready'){window.MSR_ROSTER_LOAD_STATE='error';if(/^(ranking|tpranking|players|player)(\/|$)/.test(H))route();} }
   }
