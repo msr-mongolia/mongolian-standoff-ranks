@@ -4632,17 +4632,17 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   /* ================= views ================= */
   var V = {};
 
-  var MSLIMG = 'assets/img/c5d00115b52e.jpg';
-  /* side banners (wallpaper-style), shown on wide screens: a slider that moves sideways by itself.
-     Slide 1 = MSL Major S2 Playoff (the 8 qualified teams, shown as the 4 quarterfinal pairs), slide 2 = SPS poster. */
+  /* Wide-screen rails: SPS playoff bracket and SPS event overview. */
   (function () {
     var st = document.createElement('style'); st.id = 'msr-skin-slider-css';
-    st.textContent = '.skin{--skimg:url("' + MSLIMG + '")}' +
+    st.textContent = '.skin{--skimg:url("assets/sps_card_banner.jpg?v=1")}' +
       '.skin .sk-track{position:absolute;inset:0;display:flex;width:200%;transition:transform .8s cubic-bezier(.65,0,.35,1)}' +
       '.skin[data-i="1"] .sk-track{transform:translateX(-50%)}' +
       '.skin .sk-slide{position:relative;flex:0 0 50%;width:50%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;padding:22px 12px 38px;text-align:center;color:#fff;box-sizing:border-box;' +
         'background:linear-gradient(180deg,rgba(9,10,11,.35) 0%,rgba(9,10,11,.05) 30%,rgba(9,10,11,.55) 62%,rgba(9,10,11,.95) 100%),var(--skimg) center / cover no-repeat}' +
       '.skin .sk-slide.sps{background:linear-gradient(180deg,rgba(9,10,11,0) 0%,rgba(9,10,11,0) 55%,rgba(9,10,11,.85) 78%,#090a0b 100%),url("assets/sps_banner.jpg") center top / 100% auto no-repeat #090a0b;gap:8px}' +
+      '.skin .sk-slide.sps-playoff{background:linear-gradient(180deg,#090a0b45 0%,transparent 24%,#130709e8 72%,#090a0b 100%),url("assets/sps_banner.jpg") center top / 100% auto no-repeat #14080c}' +
+      '.skin .sk-playoff-note{font-size:11px;color:#c7adb5}' +
       '.skin .sk-prize{display:flex;flex-direction:column;gap:5px;width:100%;margin:4px 0}' +
       '.skin .sk-prize span{display:flex;justify-content:space-between;align-items:center;padding:6px 9px;border-radius:8px;background:rgba(9,10,11,.6);box-shadow:inset 0 0 0 1px rgba(76,216,150,.25);font-size:12px;font-weight:700;white-space:nowrap}' +
       '.skin .sk-prize span:first-child{box-shadow:inset 0 0 0 1px rgba(255,200,60,.55);color:#ffd970}' +
@@ -4658,22 +4658,25 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       '@media (prefers-reduced-motion:reduce){.skin .sk-track{transition:none}}';
     document.head.appendChild(st);
     var sides = [];
-    function mslSlide() {
-      var s4 = null; try { s4 = window.msrS4 ? window.msrS4() : null; } catch (e) { s4 = null; }
-      var body = [h('span', { class: 'sk-tag' }, 'Event'), h('b', { class: 'sk-t' }, 'MSL', h('br'), 'MAJOR', h('br'), 'S2')];
-      if (s4 && s4.ready && window.msrTagToCode) {
-        body.push(h('span', { class: 'sk-s' }, 'Playoff', h('br'), '8 teams · Bo3'));
-        body.push(h('div', { class: 'sk-pairs' }, s4.qf.map(function (m) {
-          var ca = window.msrTagToCode(m.a), cb = window.msrTagToCode(m.b);
-          return h('div', { class: 'sk-pair', title: m.a + ' vs ' + m.b }, swCrest(ca), h('span', { class: 'sk-vs' }, 'VS'), swCrest(cb));
-        })));
-      } else body.push(h('span', { class: 'sk-s' }, 'Swiss stage', h('br'), '32 teams · Bo3'));
-      body.push(h('span', { class: 'sk-b' }, 'View bracket →'));
+    function spsPlayoffSlide() {
+      var bracket = window.msrSpsPlayoffState ? window.msrSpsPlayoffState() : null;
+      var section = null;
+      if (bracket) {
+        var rounds = [{n:'Grand Final',g:[bracket.final]},{n:'Semifinals',g:bracket.sf},{n:'Quarterfinals',g:bracket.qf}];
+        section = rounds.find(function(r){return r.g.some(function(m){return m.a&&m.b&&m.sc;})||r.g.every(function(m){return m.a&&m.b;});});
+      }
+      var body = [h('span',{class:'sk-tag'},'Event'), h('b',{class:'sk-t'},'SPS'), h('span',{class:'sk-s'},'Playoff',h('br'),section?section.n+' · Bo3':'8 teams · Bo3')];
+      if (section) body.push(h('div',{class:'sk-pairs'}, section.g.filter(function(m){return m.a&&m.b;}).map(function(m){
+        var a=m.a.code&&T[m.a.code]?T[m.a.code].n:m.a.label,b=m.b.code&&T[m.b.code]?T[m.b.code].n:m.b.label;
+        return h('div',{class:'sk-pair',title:a+' vs '+b,'aria-label':a+' vs '+b+(m.sc?', '+m.sc.join('–'):'')},swCrest(m.a.code),h('span',{class:'sk-vs'},m.sc?m.sc.join('–'):'VS'),swCrest(m.b.code));
+      })));
+      else body.push(h('span',{class:'sk-playoff-note'},'Pairings pending'));
+      body.push(h('span',{class:'sk-b'},'View bracket →'));
       return body;
     }
     function build(side, startIdx) {
-      var msl = h('a', { class: 'sk-slide msl', href: '#event/msl', 'aria-label': 'MSL Major S2 playoff' }, mslSlide());
-      var sps = h('a', { class: 'sk-slide sps', href: '#events', 'aria-label': 'SPS – Standoff Pro Series' },
+      var playoff = h('a', { class: 'sk-slide sps-playoff', href: '#event/sps/playoff', 'aria-label': 'SPS playoff bracket' }, spsPlayoffSlide());
+      var sps = h('a', { class: 'sk-slide sps', href: '#event/sps', 'aria-label': 'SPS – Standoff Pro Series' },
         h('span', { class: 'sk-tag' }, 'Event'),
         h('b', { class: 'sk-t' }, 'SPS'),
         h('span', { class: 'sk-s' }, 'Standoff Pro Series', h('br'), '40 teams · ', h('span', { style: 'white-space:nowrap' }, '1 000 000₮')),
@@ -4681,14 +4684,16 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         h('span', { class: 'sk-fee' }, '🎟️ Entry fee 35 000₮'),
         h('span', { class: 'sk-b' }, 'View event →'));
       var el = h('div', { class: 'skin ' + side, 'data-i': String(startIdx) },
-        h('div', { class: 'sk-track' }, msl, sps),
+        h('div', { class: 'sk-track' }, playoff, sps),
         h('div', { class: 'sk-dots', 'aria-hidden': 'true' }, h('i'), h('i')));
-      document.body.appendChild(el); sides.push({ el: el, msl: msl });
+      document.body.appendChild(el); sides.push({ el: el, playoff: playoff });
     }
     build('l', 0); build('r', 1);
-    function refresh() { sides.forEach(function (x) { x.msl.replaceChildren.apply(x.msl, mslSlide()); }); }
-    [1500, 4000, 9000, 15000].forEach(function (ms) { setTimeout(refresh, ms); });   // team logos resolve once Discord team data has loaded
-    window.addEventListener('hashchange', function () { setTimeout(refresh, 400); });
+    window.msrRefreshSpsRails = function () {
+      if (!window.msrSpsPlayoffState) return;
+      sides.forEach(function (x) { x.playoff.replaceChildren.apply(x.playoff, spsPlayoffSlide()); });
+    };
+    document.addEventListener('DOMContentLoaded',window.msrRefreshSpsRails);
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, paused = false;
     sides.forEach(function (x) { x.el.addEventListener('mouseenter', function () { paused = true; }); x.el.addEventListener('mouseleave', function () { paused = false; }); });
     if (!reduce) setInterval(function () { if (paused || document.hidden) return; sides.forEach(function (x) { x.el.setAttribute('data-i', x.el.getAttribute('data-i') === '0' ? '1' : '0'); }); }, 6000);
@@ -10145,13 +10150,25 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         h('p', { class: 'msr-zone-note' }, sw.ready ? 'Organizer-confirmed pairings appear before start times are confirmed. Unknown pairings stay TBD.' : 'Teams fill in once their group is finished. Round 1: A1–B2, C1–D2, E1–F2, G1–H2, B1–A2, D1–C2, F1–E2, H1–G2.'));
     }
     // ---- Stage 3: 8-team single elimination (3-0 teams seeded first, then 3-1, then 3-2). ----
-    function playoff() {
+    function spsPlayoffState() {
       var sw = swiss();
       var q = sw.seeds.filter(function (t) { return t.w >= 3; }).sort(function (x, y) { return x.l - y.l || x.seed - y.seed; });
-      var full = q.length === 8;
-      function seedSl(i) { return full ? q[i].sl : { label: 'Seed ' + (i + 1) + ' · TBD', code: null }; }
+      var full = sw.ready && q.length === 8 && !sw.seeds.some(function(t){return t.w<3&&t.l<3;});
       var po = window.MSR_SPS_PO || {};
-      function game(label, a, b, sc) {
+      function build(label,a,b,sc){
+        sc=a&&b&&Array.isArray(sc)&&sc[0]!==sc[1]?sc:null;
+        return {label:label,a:a,b:b,sc:sc,win:sc?(sc[0]>sc[1]?a:b):null};
+      }
+      var qf = [[0,7],[3,4],[1,6],[2,5]].map(function(p,i){
+        return build('QF '+(i+1)+' · #'+(p[0]+1)+' v #'+(p[1]+1),full?q[p[0]].sl:null,full?q[p[1]].sl:null,(po.qf||[])[i]);
+      });
+      var sf = [0,1].map(function(i){return build('SF '+(i+1),qf[i*2].win,qf[i*2+1].win,(po.sf||[])[i]);});
+      return {qf:qf,sf:sf,final:build('FINAL',sf[0].win,sf[1].win,po.final)};
+    }
+    window.msrSpsPlayoffState=spsPlayoffState;
+    function playoff() {
+      function game(m) {
+        var label=m.label,a=m.a,b=m.b,sc=m.sc;
         var done = sc && sc[0] !== sc[1], aw = done && sc[0] > sc[1], bw = done && sc[1] > sc[0];
         function side(sl, won, lost, score) {
           var o = { class: 'vd-po-player' + (!sl ? ' tbd' : '') + (won ? ' won' : lost ? ' lost' : '') };
@@ -10160,10 +10177,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         }
         return { el: h('div', { class: 'vd-po-game' }, h('div', { class: 'vd-po-game-label' }, h('span', null, label), h('span', null, done ? 'FINAL SCORE' : 'BO3 · TBD')), side(a, aw, bw, sc && sc[0]), side(b, bw, aw, sc && sc[1])), win: done ? (aw ? a : b) : null };
       }
-      var QF = [[0, 7], [3, 4], [1, 6], [2, 5]];
-      var qf = QF.map(function (p, i) { return game('QF ' + (i + 1) + ' · #' + (p[0] + 1) + ' v #' + (p[1] + 1), seedSl(p[0]), seedSl(p[1]), (po.qf || [])[i]); });
-      var sf = [0, 1].map(function (i) { return game('SF ' + (i + 1), qf[i * 2].win, qf[i * 2 + 1].win, (po.sf || [])[i]); });
-      var fin = game('FINAL', sf[0].win, sf[1].win, po.final);
+      var bracket = spsPlayoffState(), qf = bracket.qf.map(game), sf = bracket.sf.map(game), fin = game(bracket.final);
       function col(name, note, games) { return h('div', { class: 'vd-po-column' }, h('div', { class: 'vd-po-colhead' }, h('span', null, name), h('small', null, note)), h('div', { class: 'vd-po-round' }, games)); }
       function pairs(list) { var out = []; for (var i = 0; i < list.length; i += 2) out.push(h('div', { class: 'vd-po-pair' }, list[i].el, list[i + 1].el)); return out; }
       var champ = spsOfficialChampion();
@@ -10181,7 +10195,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         h('div', { class: 'vd-po-note' }, 'ⓘ Seeds: 3-0 teams first, then 3-1, then 3-2 (ties by Swiss seed). QF: #1–#8, #4–#5, #2–#7, #3–#6.'));
     }
     V.event = function (arg) {
-      if (arg !== 'sps') return baseEvent.apply(this, arguments);
+      if (arg !== 'sps' && arg !== 'sps/playoff') return baseEvent.apply(this, arguments);
       var ev = EVENTS.filter(function (e) { return e.id === 'sps'; })[0] || {};
       var dc = ev.discord ? h('a', { class: 'ap-dc', href: ev.discord, target: '_blank', rel: 'noopener noreferrer' }, 'Discord') : null;
       var stageStrip = h('div', { class: 'msr-stage-tabs', role: 'tablist', 'aria-label': 'SPS stages' },
@@ -10192,14 +10206,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       var stage2 = h('section', { style: 'display:none' }), stage3 = h('section', { style: 'display:none' });
       function showGroup(g) { cur = g; [].slice.call(tabs.children).forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-g') === g)); }); body.replaceChildren(groupPanel(g)); }
       tabs.addEventListener('click', function (e) { var b = e.target.closest('button[data-g]'); if (b) showGroup(b.getAttribute('data-g')); });
-      stageStrip.addEventListener('click', function (e) {
-        var b = e.target.closest('.msr-stage-tab'); if (!b) return; var n = b.getAttribute('data-stage');
-        [].slice.call(stageStrip.children).forEach(function (t) { t.setAttribute('aria-selected', String(t === b)); });
+      function selectSpsStage(n) {
+        [].slice.call(stageStrip.children).forEach(function (t) { t.setAttribute('aria-selected', String(t.getAttribute('data-stage') === n)); });
         stage1.style.display = n === '1' ? '' : 'none'; stage2.style.display = n === '2' ? '' : 'none'; stage3.style.display = n === '3' ? '' : 'none';
         if (n === '2') stage2.replaceChildren(swissPanel());
         if (n === '3') stage3.replaceChildren(playoff());
-      });
+      }
+      stageStrip.addEventListener('click', function(e){var b=e.target.closest('.msr-stage-tab');if(b)selectSpsStage(b.getAttribute('data-stage'));});
       showGroup(cur);
+      if (arg === 'sps/playoff') selectSpsStage('3');
       return h('div', null,
         h('a', { class: 'back', href: '#events', svg: ICON.back + '<span>All events</span>' }),
         ev.banner ? h('div', { class: 'sps-page-banner', role: 'img', 'aria-label': 'SPS banner', style: 'background:url(' + ev.banner + ') center / cover no-repeat #050505;aspect-ratio:2171/465;width:100%;border-radius:14px;margin:6px 0 14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)' }) : null,
@@ -11686,6 +11701,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         if(feedResponse?.ok&&window.msrSpsAutoResults)window.msrSpsAutoResults(await feedResponse.json());
       }catch(_feedError){}
       window.MSR_RESULTS_REVISION=(window.MSR_RESULTS_REVISION||0)+1;
+      if(window.msrRefreshSpsRails)window.msrRefreshSpsRails();
       if (/^($|news|team|stats|event|events|matches|live|mslmatch|voidmatch|spsmatch|results|mvps|players)(\/|$)/.test(H) || (verifiedResultsAdded && /^ranking(\/|$)/.test(H))) route(/^(?:results|mvps|players)(?:\/|$)/.test(H));
 
     } catch (e) { console.warn('MSR teams sync error',e); if(window.MSR_ROSTER_LOAD_STATE!=='ready'){window.MSR_ROSTER_LOAD_STATE='error';if(/^(ranking|tpranking|players|player)(\/|$)/.test(H))route();} }
