@@ -12367,6 +12367,10 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             h('p',null,'Prize pool: ',h('strong',null,e.prize))),
           h('div',{class:'msr-anv-hero-trophy'},
             h('img',{src:'assets/anvex-season-3-trophy-clear.webp',width:145,height:153,decoding:'async',alt:'Anvex Championship Season 3 trophy'}))),
+        h('dl',{class:'msr-anv-payouts','aria-label':'Anvex prizes and entry fee'},
+          [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']].map(function(item){
+            return h('div',null,h('dt',null,item[0]),h('dd',null,item[1]));
+          })),
         h('a',{class:'msr-anv-discord',href:e.discord,target:'_blank',rel:'noopener noreferrer'},'Join Anvex Discord'),
         h('nav',{class:'msr-anv-tabs','aria-label':'Anvex stages'},
           h('a',{href:rootHref,'aria-current':!isBracket&&!isPlayoff?'page':null},'Stage 1: Groups'),
@@ -14654,6 +14658,12 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-event h2{font-size:21px;margin:16px 0 10px}
 .msr-anv-event h3{font-size:16px;margin:0 0 6px}
 .msr-anv-event p{margin:0;color:var(--muted);line-height:1.45}
+.msr-anv-payouts{margin:0 0 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;padding:1px;border-radius:11px;background:var(--line);overflow:hidden}
+.msr-anv-payouts>div{background:var(--surface);padding:8px 11px}
+.msr-anv-payouts dt{color:var(--muted);font-size:11px}
+.msr-anv-payouts dd{margin:3px 0 0;color:var(--text);font-size:14px;font-weight:750;white-space:nowrap}
+.msr-anv-payouts>div:first-child dd{color:#ffcc74}
+@media(max-width:490px){.msr-anv-payouts{grid-template-columns:repeat(6,minmax(0,1fr))}.msr-anv-payouts>div{grid-column:span 2}.msr-anv-payouts>div:nth-child(n+4){grid-column:span 3}}
 .msr-anv-discord,.msr-anv-tabs a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;padding:7px 11px;color:var(--text);font-weight:700}
 .msr-anv-discord{background:#5849be;color:#fff}
 .msr-anv-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-block:14px}.msr-anv-tabs a{background:var(--surface);border:1px solid var(--line)}
