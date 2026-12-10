@@ -6154,7 +6154,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     tg.appendChild(h('button', { type: 'button', 'aria-pressed': String(yearly), onclick: function () { setY(true); } }, "Yearly", h('em', null, '−17%')));
     drawPlans();
     var H = P.host;
-    var stageDays = [1, 2].map(function (stage) {
+    var stageDays = [1, 2, 3, 4].map(function (stage) {
       return h('input', { type: 'number', id: 'pr-stage-' + stage, min: '0', step: '1', inputmode: 'numeric', placeholder: '0' });
     });
     var sum = h('div', { class: 'pr-sum' });
@@ -6167,7 +6167,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       var counts = stageDays.map(function (input) {
         return input.validity.valid && Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : 0;
       });
-      var days = counts[0] + counts[1];
+      var days = counts.reduce(function (total, count) { return total + count; }, 0);
       var total = days ? Math.max(H.minimum, days * H.daily) : 0;
       totals.replaceChildren();
       counts.forEach(function (count, index) {
