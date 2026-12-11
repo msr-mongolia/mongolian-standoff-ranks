@@ -9105,6 +9105,33 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           box.appendChild(panel); vpShown = true;
         });
       })();
+      /* SPS playoff: a bracket game shows on the day its published fixture (msr_live_schedule, info "Playoff") gives. */
+      (function () {
+        if (YEAR !== 2026 || typeof window.msrSpsPlayoffState !== 'function') return;
+        var nk = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        var st; try { st = window.msrSpsPlayoffState(); } catch (_e) { return; }
+        var games = [].concat(st.qf || [], st.sf || [], st.final ? [st.final] : []);
+        var rows = games.map(function (g) {
+          var A = g.a, B = g.b; if (!(A && B && A.code && B.code)) return null;
+          var f = (window.MSR_SPS_BRACKET_FIXTURES || []).find(function (r) {
+            var x = nk(r.a), y = nk(r.b), ka = nk(T[A.code].n), kb = nk(T[B.code].n);
+            return r.match_date && ((x === ka && y === kb) || (x === kb && y === ka));
+          });
+          if (!f) return null;
+          var d = Number(String(f.match_date).slice(5, 7)) * 100 + Number(String(f.match_date).slice(8, 10));
+          if (d !== APM.sel) return null;
+          if (APM.fav && !isFav(A.code) && !isFav(B.code)) return null;
+          return { team_a: T[A.code].n, team_b: T[B.code].n, _keys: [A.code, B.code], _bo: 'Bo3', time_label: f.match_time || '',
+            _res: g.sc && g.sc[0] !== g.sc[1] ? { a: g.sc[0], b: g.sc[1] } : null, _href: null, _lbl: g.label };
+        }).filter(Boolean);
+        if (!rows.length) return;
+        rows.sort(function (a, b) { return String(a.time_label).localeCompare(String(b.time_label)); });
+        var open = APM.spsPlayoffOpen !== false, panel = h('section', { class: 'ap-card msr-rel-tournament msr-void-day' });
+        panel.appendChild(h('button', { type: 'button', class: 'ap-gh', 'aria-expanded': String(open), onclick: function () { APM.spsPlayoffOpen = !open; draw(); } },
+          evLogo('SPS'), h('b', null, 'SPS \u00b7 Playoff'), h('span', { class: 'ct' }, rows.length + (rows.length === 1 ? ' match' : ' matches')), h('i', { class: 'chv', svg: APIC.chev })));
+        if (open) panel.appendChild(h('div', { class: 'msr-rel-group-panel' }, h('div', { class: 'msr-rel-match-list' }, rows.map(msrRelMatchCard))));
+        box.appendChild(panel); vpShown = true;
+      })();
       var list = ALLM.filter(function (m) { return (m.state !== 'done' || m.s3fix) && !m.s2fix && m.date === APM.sel && (!APM.fav || isFav(m.a) || isFav(m.b)); }).sort(function (a, b) { return String(a.when || '').localeCompare(String(b.when || '')) || a.id - b.id; });
       var groups = [], seen = {};
       list.forEach(function (m) { if (!seen[m.ev]) { seen[m.ev] = []; groups.push([m.ev, seen[m.ev]]); } seen[m.ev].push(m); });
