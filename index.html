@@ -9111,14 +9111,17 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var nk = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
         var st; try { st = window.msrSpsPlayoffState(); } catch (_e) { return; }
         var games = [].concat(st.qf || [], st.sf || [], st.final ? [st.final] : []);
+        window.__poDbg = { sel: APM.sel, n: games.length, fx: (window.MSR_SPS_BRACKET_FIXTURES || []).length };
         var rows = games.map(function (g) {
           var A = g.a, B = g.b; if (!(A && B && A.code && B.code)) return null;
           var f = (window.MSR_SPS_BRACKET_FIXTURES || []).find(function (r) {
             var x = nk(r.a), y = nk(r.b), ka = nk(T[A.code].n), kb = nk(T[B.code].n);
-            return r.match_date && ((x === ka && y === kb) || (x === kb && y === ka));
+            var cx = msrRelTeamKey(r.a), cy = msrRelTeamKey(r.b);
+            return r.match_date && (((x === ka && y === kb) || (x === kb && y === ka)) || (cx && cy && ((cx === A.code && cy === B.code) || (cx === B.code && cy === A.code))));
           });
           if (!f) return null;
           var d = Number(String(f.match_date).slice(5, 7)) * 100 + Number(String(f.match_date).slice(8, 10));
+          (window.__poDbg.hits = window.__poDbg.hits || []).push([A.code, B.code, d, f.match_time]);
           if (d !== APM.sel) return null;
           if (APM.fav && !isFav(A.code) && !isFav(B.code)) return null;
           return { team_a: T[A.code].n, team_b: T[B.code].n, _keys: [A.code, B.code], _bo: 'Bo3', time_label: f.match_time || '',
