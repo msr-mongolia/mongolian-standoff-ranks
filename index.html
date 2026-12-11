@@ -6974,7 +6974,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var time=row.time_label||'';
     var href=row._href||((rk[0]&&rk[1])?('#mslmatch/'+rk[0]+'/'+rk[1]+'/'+(1104+(row.day||0))+'/'+(row.group||'')):null);
     var rowEl=h('div',{class:'msr-hl-row',role:href?'link':null,tabindex:href?'0':null},
-      h('div',{class:'msr-hl-time'},h('b',null,res&&res.auto?'AUTO':time?(/^\d{1,2}:\d{2}$/.test(time)?time:time+'?'):(res?'Final':'TBA')),h('small',null,row._bo||'Bo3')),
+      h('div',{class:'msr-hl-time'},h('b',null,res&&res.auto?'AUTO':time?(/^\d{1,2}:\d{2}$/.test(time)?time:time+'?'):(res?'Final':'TBA')),row._bo === '' ? null : h('small',null,row._bo||'Bo3')),
       h('i',{class:'msr-hl-sep'}),
       h('div',{class:'msr-hl-teams'},team(row.team_a,true),team(row.team_b,false)),
       (function(){var lv=!res&&rk[0]&&rk[1]&&window.msrLiveFor?window.msrLiveFor(rk[0],rk[1],new Date(Date.now()+288e5).toISOString().slice(0,10)):null;
@@ -9103,6 +9103,40 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           panel.appendChild(h('button', { type: 'button', class: 'ap-gh', 'aria-expanded': String(open), onclick: function () { APM[k2] = !open; draw(); } }, evLogo('SPS'), h('b', null, 'SPS · Swiss · Round ' + round.n), h('span', { class: 'ct' }, rows.length + (rows.length === 1 ? ' match' : ' matches')), h('i', { class: 'chv', svg: APIC.chev })));
           if (open) panel.appendChild(h('div', { class: 'msr-rel-group-panel' }, h('div', { class: 'msr-rel-match-list' }, rows.map(msrRelMatchCard))));
           box.appendChild(panel); vpShown = true;
+        });
+      })();
+      // Published fixtures for tournament pages registered in EVENTS.
+      (function () {
+        var date = YEAR + '-' + String(Math.floor(APM.sel / 100)).padStart(2, '0') + '-' + String(APM.sel % 100).padStart(2, '0');
+        var groups = new Map(), seen = new Set();
+        var key = function (value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        (window.MSR_CALENDAR_FIXTURES || []).forEach(function (fixture) {
+          if (fixture.match_date !== date || !fixture.a || !fixture.b) return;
+          var tournament = key(fixture.tournament);
+          if (!tournament) return;
+          var event = EVENTS.find(function (entry) { return entry.id && (key(entry.id) === tournament || key(entry.n) === tournament); });
+          if (!event) return;
+          var a = msrRelTeamKey(fixture.a), b = msrRelTeamKey(fixture.b);
+          if (APM.fav && !(a && isFav(a)) && !(b && isFav(b))) return;
+          var pair = [a || key(fixture.a), b || key(fixture.b)].sort().join('|');
+          var identity = [event.id, pair, fixture.match_time, fixture.info].join('|');
+          if (seen.has(identity)) return;
+          if (ALLM.some(function (match) {
+            return match.date === APM.sel && key(match.ev) === key(event.n) && [match.a, match.b].sort().join('|') === pair;
+          })) return;
+          seen.add(identity);
+          if (!groups.has(event)) groups.set(event, []);
+          groups.get(event).push({ team_a: fixture.a, team_b: fixture.b, _keys: [a, b], _bo: '',
+            time_label: fixture.match_time === 'TBD' ? '' : fixture.match_time, _res: null,
+            _href: '#event/' + encodeURIComponent(event.id), _lbl: fixture.info });
+        });
+        groups.forEach(function (rows, event) {
+          rows.sort(function (a, b) { return (a.time_label || '99:99').localeCompare(b.time_label || '99:99'); });
+          var panel = h('section', { class: 'ap-card msr-rel-tournament' },
+            h('a', { class: 'ap-gh', href: '#event/' + encodeURIComponent(event.id) }, evLogo(event.n), h('b', null, event.n)),
+            h('div', { class: 'msr-rel-group-panel' }, h('div', { class: 'msr-rel-match-list' }, rows.map(msrRelMatchCard))));
+          box.appendChild(panel);
+          vpShown = true;
         });
       })();
       /* SPS playoff: a bracket game shows on the day its published fixture (msr_live_schedule, info "Playoff") gives. */
@@ -11771,6 +11805,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       // These reads are independent. Start them together, but apply verified series before the fallback text feed.
       var afterRoster={relResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_discord_rel_matches?select=team_a,team_b,time_label,picks,decider,bans,source_timestamp&order=source_timestamp.desc&limit=100',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
         liveResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps,hidden,published_at,source_timestamp&tournament=eq.sps&hidden=eq.false&order=source_timestamp.desc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
+        calendarResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=tournament,a,b,match_date,match_time,info&tournament=neq.sps&hidden=eq.false&order=match_date.desc,match_time.asc&limit=1000',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
         fixResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_schedule?select=a,b,match_date,match_time,maps,info&tournament=eq.sps&hidden=eq.false&order=match_date.asc,match_time.asc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
         feedResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_sps_result_feed?select=message_id,content,source_timestamp&order=source_timestamp.asc&limit=300',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;})};
       try{
@@ -11812,6 +11847,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       /* Fixtures published by the server (edge function msr-fixtures-ai reads the sps-veto channel, table msr_live_schedule).
          They need no commit: a pair already listed on the same day in the hard-coded schedules wins. */
       try{
+        try {
+          var calendarResponse = await afterRoster.calendarResponse;
+          if (calendarResponse && calendarResponse.ok) {
+            var calendarFixtures = await calendarResponse.json();
+            if (Array.isArray(calendarFixtures)) window.MSR_CALENDAR_FIXTURES = calendarFixtures;
+          }
+        } catch (_error) {}
         var fixResponse=await afterRoster.fixResponse;
         if(fixResponse?.ok){
           var fixRows=await fixResponse.json();
