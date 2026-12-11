@@ -81,7 +81,13 @@ const expected = hosted.map(x=>pair(x.a,x.b)).concat(pair('2990 White','FocuS'),
    assert.deepEqual(r3.map(([a,b])=>pair(a,b)).sort(),expected,'Swiss board must match the exact Result pairs');
    assert.equal(r3.filter(row=>row[2]==='W/O').length,1);
    const r4=await sides(col(4).locator('.sw-m'));
-   assert(r4.some(([a,b,s])=>s==='VS' && pair(a,b)===pair('2990 White','R9')),'2990 White–R9 pairing must remain visible while time is TBD');
+   // R9 beat 2990 White 2–1 on Dec 8 (recorded in 4ac1e62): the pairing stays in Round 4,
+   // shown as VS/time before the result and as R9's 2:1 once it is recorded.
+   const r4pair=r4.find(([a,b])=>pair(a,b)===pair('2990 White','R9'));
+   assert(r4pair,'2990 White–R9 pairing must stay visible in Swiss Round 4');
+   const [r4a,,r4s]=r4pair;
+   const r9score=norm(r4a)==='r9'?'2:1':'1:2';
+   assert(r4s==='VS' || /^\d+\/\d+/.test(r4s) || r4s===r9score,'2990 White–R9 must show VS/time or R9 winning 2–1, got '+r4s);
    assert.deepEqual(errors,[]);
    await p.close();
   }
