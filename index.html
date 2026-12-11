@@ -10204,6 +10204,12 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     }
     window.msrSpsPlayoffState=spsPlayoffState;
     function playoff() {
+      function poTime(a, b) {
+        if (!(a && a.code && b && b.code)) return 'TBD';
+        var nk = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }, ka = nk(T[a.code].n), kb = nk(T[b.code].n);
+        var f = (window.MSR_SPS_BRACKET_FIXTURES || []).find(function (r) { var x = nk(r.a), y = nk(r.b); return (x === ka && y === kb) || (x === kb && y === ka); });
+        return f && f.match_date && f.match_time ? Number(String(f.match_date).slice(5, 7)) + '/' + Number(String(f.match_date).slice(8, 10)) + ' ' + f.match_time : 'TBD';
+      }
       function game(m) {
         var label=m.label,a=m.a,b=m.b,sc=m.sc;
         var done = sc && sc[0] !== sc[1], aw = done && sc[0] > sc[1], bw = done && sc[1] > sc[0];
@@ -10212,7 +10218,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           if (sl && sl.code) { o.href = teamHref(sl.code); o.title = T[sl.code].n; }
           return h(sl && sl.code ? 'a' : 'div', o, sl && sl.code ? crest(sl.code, 'sm') : null, h('span', { class: 'name' }, slName(sl)), done ? h('span', { class: 'score' }, String(score)) : null);
         }
-        return { el: h('div', { class: 'vd-po-game' }, h('div', { class: 'vd-po-game-label' }, h('span', null, label), h('span', null, done ? 'FINAL SCORE' : 'BO3 · TBD')), side(a, aw, bw, sc && sc[0]), side(b, bw, aw, sc && sc[1])), win: done ? (aw ? a : b) : null };
+        return { el: h('div', { class: 'vd-po-game' }, h('div', { class: 'vd-po-game-label' }, h('span', null, label), h('span', null, done ? 'FINAL SCORE' : 'BO3 · ' + poTime(a, b))), side(a, aw, bw, sc && sc[0]), side(b, bw, aw, sc && sc[1])), win: done ? (aw ? a : b) : null };
       }
       var bracket = spsPlayoffState(), qf = bracket.qf.map(game), sf = bracket.sf.map(game), fin = game(bracket.final);
       function col(name, note, games) { return h('div', { class: 'vd-po-column' }, h('div', { class: 'vd-po-colhead' }, h('span', null, name), h('small', null, note)), h('div', { class: 'vd-po-round' }, games)); }
