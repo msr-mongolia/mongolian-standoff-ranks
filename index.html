@@ -12437,7 +12437,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     // Anvex data only: stable MSR team codes and official fixtures/results.
     // Confirmed entrants, separate from the organizer's group draw.
     var ANVEX_CONFIRMED_TEAMS=['KGTSS'];
-    var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}},D:{teams:[],rounds:{}},E:{teams:[],rounds:{}},F:{teams:[],rounds:{}},G:{teams:[],rounds:{}},H:{teams:[],rounds:{}}};
+    var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}},D:{teams:[],rounds:{}},E:{teams:[],rounds:{}},F:{teams:[],rounds:{}},G:{teams:[],rounds:{}},H:{teams:['KGTSS'],rounds:{}}};
     function anvexConfirmedTeams(e){
       var codes=ANVEX_CONFIRMED_TEAMS.filter(function(c){return T[c];});
       if(!codes.length)return null;
