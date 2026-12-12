@@ -5931,8 +5931,21 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     return { maps: maps, sa: maps.filter(function (x) { return x.aScore > x.bScore; }).length, sb: maps.filter(function (x) { return x.bScore > x.aScore; }).length };
   }
   function msrLiveVeto(item) {
-    var a = msrNk(item.a), b = msrNk(item.b);
-    return (MSR_REL_MATCHES || []).find(function (r) { var x = msrNk(r.team_a), y = msrNk(r.team_b); return (x === a && y === b) || (x === b && y === a); }) || null;
+    function key(name) {
+      var normalized = msrNk(name);
+      var code = msrRelTeamKey(name);
+      if (!code) return normalized;
+      if (msrNk(T[code].n) === normalized) return code;
+      var sameTag = Object.keys(T).filter(function (id) { return msrNk(T[id].tag) === normalized; });
+      return sameTag.length === 1 && sameTag[0] === code ? code : normalized;
+    }
+    var rawA = msrNk(item.a), rawB = msrNk(item.b), a = key(item.a), b = key(item.b);
+    return (MSR_REL_MATCHES || []).find(function (row) {
+      var rawX = msrNk(row.team_a), rawY = msrNk(row.team_b);
+      if ((rawX === rawA && rawY === rawB) || (rawX === rawB && rawY === rawA)) return true;
+      var x = key(row.team_a), y = key(row.team_b);
+      return (x === a && y === b) || (x === b && y === a);
+    }) || null;
   }
   function msrLiveStat(name) {
     var c = msrLiveTeam(name); if (!c) return null;
