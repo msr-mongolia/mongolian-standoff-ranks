@@ -3876,7 +3876,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
       var t = TT[code] || {}, tag = String(t.tag || '');
       return tag && Object.keys(TT).filter(function (c) { return U(TT[c].tag) === U(tag); }).length === 1 ? tag : (t.n || null);
     };
-    R.concat((window.MSR_SPS_SWISS || []).filter(function(x){return x.ga && x.gb && x.sourceMessageId;})).forEach(function (x) {
+    R.concat((window.MSR_SPS_SWISS || []).filter(function(x){return x.ga && x.gb && x.sourceMessageId;})).concat((window.MSR_SPS_PO_MATCHES || []).filter(function(x){return x.ga && x.gb && x.sourceMessageId;})).forEach(function (x) {
       if (!x || x.as === x.bs) return;
       var a = codeOf(x.ga || x.g, x.a), b = codeOf(x.gb || x.g, x.b); if (!a || !b) return;
       var o = {}; Object.keys(x).forEach(function (q) { o[q] = x[q]; });
@@ -3931,7 +3931,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
         return copy;
       });
       o.a = a; o.b = b; var ownLabel = function (code) { if(code==='ANLVL')return 'Peaceda'; var ok = function (l) { return l && window.msrTagToCode && window.msrTagToCode(l) === code; }, l = eloLabel(code), n = (TT[code] || {}).n; if (!window.msrTagToCode) return l || n || code; return ok(l) ? l : ok(n) ? n : code; }; // label must resolve back to this exact team (ranking/team page); else use the team code itself
-      o.ea = x.ea || ownLabel(a); o.eb = x.eb || ownLabel(b); o.sps = true; o.spsLabel = x.ga && x.gb ? 'Swiss Round ' + (x.swissRound || 1) : 'Group ' + x.g; o.round = x.ga && x.gb ? 20 + (x.swissRound || 1) : 20; o.date = x.date || 0;
+      o.ea = x.ea || ownLabel(a); o.eb = x.eb || ownLabel(b); o.sps = true; o.spsLabel = x.poStage ? 'Playoff ' + x.poStage + (x.poSlot ? ' ' + x.poSlot : '') : x.ga && x.gb ? 'Swiss Round ' + (x.swissRound || 1) : 'Group ' + x.g; o.round = x.poStage ? ({QF:26,SF:27,F:28,FINAL:28})[String(x.poStage).toUpperCase()] || 26 : x.ga && x.gb ? 20 + (x.swissRound || 1) : 20; o.date = x.date || 0;
       out.push(o);
     });
     return out;
@@ -9912,6 +9912,10 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   ];
   // Playoff results by bracket slot, e.g. { r16: [[2, 0], null, ...], qf: [], sf: [], final: [2, 1] }. Teams come from the group standings.
   window.MSR_SPS_PO = window.MSR_SPS_PO || { r16: [], qf: [], sf: [], final: null };
+  // SPS playoff (QF1 = #1 v #8 ...) scores by bracket slot; full match details (maps, K/D/A) go into MSR_SPS_PO_MATCHES so stats/ELO count them.
+  window.MSR_SPS_PO.qf[0] = window.MSR_SPS_PO.qf[0] || [2, 0]; // QF1 Eknz 2-0 FocuS (Dec 12)
+  window.MSR_SPS_PO_MATCHES = window.MSR_SPS_PO_MATCHES || [];
+  window.MSR_SPS_PO_MATCHES.push({"ga":"H","gb":"D","a":"Eknz","b":"FocuS","as":2,"bs":0,"poStage":"QF","poSlot":1,"date":1212,"sourceMessageId":"1581286707905691849","maps":[{"map":"Province","aScore":13,"bScore":7,"a":[["Keiji",26,14,1],["koldplay",18,12,2],["AzN.HumbleHead",12,12,2],["Persica",11,13,5],["NotVeteran",7,12,3]],"b":[["1ngenu1ty",14,15,3],["NeverMind",12,14,5],["Gems",15,15,4],["Wonder",11,16,3],["Kz",9,14,3]]},{"map":"Dune","aScore":13,"bScore":6,"a":[["Keiji",18,11,5],["Hypexl",20,11,0],["Tengerist",18,10,5],["koldplay",16,10,6],["AzN.HumbleHead",9,11,4]],"b":[["Wonder",11,15,4],["Gems",11,16,1],["1ngenu1ty",11,16,3],["Kz",11,15,2],["NeverMind",9,19,3]]}]});
   (function () {
     var baseEvent = V.event;
     var GROUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
