@@ -12495,6 +12495,29 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var roundSelect=h('select',{'aria-label':'Group '+letter+' match round',onchange:function(ev){paintRound(Number(ev.target.value));}},
         Array.from({length:rounds},function(_,i){return h('option',{value:String(i+1)},'Round '+(i+1));}));
       paintRound(1);
+      if(opts.msl){
+        var mslRows=Array.from({length:size},function(_,i){
+          var code=group.teams[i], st=stats[code], known=st&&st.played&&st.roundsKnown===st.played;
+          return h('tr',null,h('td',null,String(i+1)),
+            h('td',null,code&&T[code]?h('a',{href:teamHref(code),class:'msr-rr-standing-team'},crest(code,'md'),h('span',null,T[code].n)):h('span',null,'Team slot '+(i+1))),
+            [st?st.played:0,st?st.w:0,st?st.l:0].map(function(n){return h('td',null,String(n));}),
+            h('td',null,h('strong',{class:'msr-rr-pts'},st&&st.played&&st.played===st.scored?String(st.p):'0')),
+            h('td',{class:'msr-anv-rd'+(known?(st.rd>0?' pos':st.rd<0?' neg':''):'')},known?(st.rd>0?'+'+st.rd:String(st.rd)):'-'));
+        });
+        return h('section',{class:'box msr-rr-summary msr-anv-round-robin','aria-label':'Group '+letter+' standings and round robin information'},
+          h('div',{class:'msr-rr-summary-head'},h('span',{class:'msr-rr-trophy'},'\ud83c\udfc6'),
+            h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,'ROUND ROBIN STAGE'))),
+          h('div',{class:'msr-rr-summary-grid'},
+            h('div',{class:'msr-rr-standings'},h('h3',null,'GROUP '+letter+' STANDINGS'),
+              h('div',{class:'msr-rr-table-scroll'},h('table',{class:'msr-rr-table'},
+                h('thead',null,h('tr',null,['#','TEAM','MP','W','L','PTS','RD'].map(function(x){return h('th',null,x);}))),
+                h('tbody',null,mslRows)))),
+            h('div',{class:'msr-rr-rules'},h('h3',null,'ROUND ROBIN FORMAT'),
+              h('div',{class:'msr-rr-facts'},[[size,'TEAMS'],[rounds,'ROUNDS'],[matches,'MATCHES'],[rounds,'PER TEAM']].map(function(x){return h('div',null,h('b',null,String(x[0])),h('small',null,x[1]));})),
+              h('p',null,'Each team plays every other team in its group once. Top 2 teams of each group advance to Stage 2 (16 teams).'),
+              h('div',{class:'wc-major-schedule'},h('h3',null,'MATCH SCHEDULE'),roundSelect,
+                h('p',null,'Official pairings and start times are pending.'),fixtures))));
+      }
       return h('section',{class:'wc-major-summary msr-anv-round-robin','aria-label':'Group '+letter+' Round Robin'},
         h('div',{class:'wc-major-summary-head'},h('span',{class:'wc-major-trophy'},h('img',{src:e.logo||e.img,width:34,height:34,alt:''})),
           h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,title+' | STAGE 1'))),
@@ -12587,10 +12610,10 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var isPlayoff=path[1]==='playoff'||(isBracket&&path[2]==='playoff');
       var names=['A','B','C','D','E','F','G','H'];
       var group=names.indexOf(String(path[1]||'').replace('group-','').toUpperCase())>=0?path[1].slice(-1).toUpperCase():'A';
-      var groups=(isBracket||isPlayoff)?null:h('div',null,
-        h('nav',{class:'wc-major-groups msr-anv-compact-groups','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'GROUP '+g),h('small',null,'6 TEAMS'));})),
-        anvexGroupRoundRobin(group,e));
+      var groups=(isBracket||isPlayoff)?null:h('div',{class:'msr-zones msr-round-robin-page'},
+        anvexGroupRoundRobin(group,e,{msl:true}),
+        h('div',{class:'msr-zone-tabs',role:'tablist','aria-label':'Select Anvex group'},
+          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();}},'GROUP '+g,h('small',null,'6 teams'));})));
       return h('div',{class:'ap msr-anv-event wc-major-skin'},
         h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
         h('section',{class:'msr-anv-hero','aria-label':'Anvex Championship overview'},
@@ -14873,6 +14896,14 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-swiss-jump button{padding:5px 8px;min-height:34px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;font-size:12px;cursor:pointer}
 .msr-anv-swiss-scroll .sw{display:grid;grid-template-columns:repeat(6,minmax(145px,1fr));min-width:910px}
 .msr-anv-group-section{min-width:0}.msr-anv-group-section>h3{margin-top:12px}
+#app .msr-anv-event .msr-zone-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(min-width:700px){#app .msr-anv-event .msr-zone-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}}
+#app .msr-anv-event .msr-zone-tabs button{--tab-color:#44df97;border-color:color-mix(in srgb,var(--tab-color) 45%,#2f353e)}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(1){--tab-color:#ffb627}
+#app .msr-anv-event .msr-zone-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--tab-color) 24%,#191d22);border-color:var(--tab-color);color:#fff}
+#app .msr-anv-event .msr-rr-standings tbody tr:nth-child(-n+2) td:first-child{box-shadow:inset 4px 0 0 #35f0a0}
+#app .msr-anv-event .msr-rr-standings tbody tr:nth-child(n+3) td:first-child{box-shadow:inset 4px 0 0 #ff5470}
+#app .msr-anv-event .msr-rr-standings::after{content:"Green: top 2 advance to Stage 2 \00b7  Red: out"}
 #app .msr-anv-compact-groups{grid-template-columns:repeat(8,minmax(0,1fr))}@media(max-width:570px){#app .msr-anv-compact-groups{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .msr-anv-round-robin .wc-major-team{display:inline-flex;align-items:center;gap:5px;min-width:0;color:inherit;text-decoration:none}
 .msr-anv-rr-fixtures{display:grid;gap:4px;margin-top:7px}
