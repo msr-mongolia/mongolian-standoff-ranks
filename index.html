@@ -12504,7 +12504,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             h('td',null,h('strong',{class:'msr-rr-pts'},st&&st.played&&st.played===st.scored?String(st.p):'0')),
             h('td',{class:'msr-anv-rd'+(known?(st.rd>0?' pos':st.rd<0?' neg':''):'')},known?(st.rd>0?'+'+st.rd:String(st.rd)):'-'));
         });
-        return h('section',{class:'box msr-rr-summary msr-anv-round-robin','aria-label':'Group '+letter+' standings and round robin information'},
+        var mslSummary=h('section',{class:'box msr-rr-summary msr-anv-round-robin','aria-label':'Group '+letter+' standings and round robin information'},
           h('div',{class:'msr-rr-summary-head'},h('span',{class:'msr-rr-trophy'},'\ud83c\udfc6'),
             h('div',null,h('h2',null,'GROUP ',h('em',null,letter)),h('p',null,'ROUND ROBIN STAGE'))),
           h('div',{class:'msr-rr-summary-grid'},
@@ -12515,8 +12515,34 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             h('div',{class:'msr-rr-rules'},h('h3',null,'ROUND ROBIN FORMAT'),
               h('div',{class:'msr-rr-facts'},[[size,'TEAMS'],[rounds,'ROUNDS'],[matches,'MATCHES'],[rounds,'PER TEAM']].map(function(x){return h('div',null,h('b',null,String(x[0])),h('small',null,x[1]));})),
               h('p',null,'Each team plays every other team in its group once. Top 2 teams of each group advance to Stage 2 (16 teams).'),
-              h('div',{class:'wc-major-schedule'},h('h3',null,'MATCH SCHEDULE'),roundSelect,
-                h('p',null,'Official pairings and start times are pending.'),fixtures))));
+              h('p',null,'Official pairings and start times are pending.'))));
+        var rrIdx=Array.from({length:size},function(_,i){return i;}), rrDays=[];
+        for(var di=0;di<rounds;di++){
+          rrDays.push(Array.from({length:size/2},function(_,k){return [rrIdx[k],rrIdx[size-1-k]];}));
+          rrIdx.splice(1,0,rrIdx.pop());
+        }
+        var mslTeam=function(code,slot){
+          return code&&T[code]?h('a',{class:'msr-rr-team',href:teamHref(code),title:'Open '+T[code].n+' clan profile'},crest(code,'md'),
+            h('span',{class:'msr-rr-identity'},h('b',{class:'msr-rr-clan-tag'},T[code].tag||T[code].n),h('small',null,T[code].n))):
+            h('span',{class:'msr-rr-team msr-rr-unlinked'},h('span',{class:'msr-rr-fallback'},'?'),h('span',null,'Team slot '+(slot+1)));
+        };
+        var mslSchedule=h('section',{class:'box msr-zone-card msr-rr-card','aria-label':'Group '+letter+' round robin schedule'},
+          h('div',{class:'msr-zone-title'},h('h2',null,'GROUP '+letter),h('span',{class:'tag soft'},'ROUND ROBIN \u00b7 '+size+' TEAMS')),
+          h('p',{class:'msr-zone-note'},rounds+' rounds \u00b7 '+matches+' matches \u00b7 Each team plays '+rounds+' matches'),
+          h('div',{class:'msr-rr-schedule'},rrDays.map(function(day,di){
+            var known=group.rounds[di+1]||[];
+            return h('section',{class:'msr-rr-day'},
+              h('div',{class:'msr-rr-day-head'},h('strong',null,'ROUND '+(di+1)),h('small',null,day.length+' MATCHES')),
+              h('div',{class:'msr-rr-matches'},day.map(function(pair,mi){
+                var r=known.find(function(x){return x&&((x.a===group.teams[pair[0]]&&x.b===group.teams[pair[1]])||(x.a===group.teams[pair[1]]&&x.b===group.teams[pair[0]]));}),
+                    done=r&&Number.isInteger(r.as)&&Number.isInteger(r.bs)&&r.as!==r.bs,flip=r&&r.a!==group.teams[pair[0]];
+                return h('div',{class:'msr-rr-match','data-match':letter+'-R'+(di+1)+'-M'+(mi+1)},
+                  mslTeam(group.teams[pair[0]],pair[0]),h('span',{class:'msr-rr-versus'},done?(flip?r.bs:r.as)+' : '+(flip?r.as:r.bs):'VS'),
+                  mslTeam(group.teams[pair[1]],pair[1]),h('span',{class:'msr-rr-status'},done?'FINAL':'UPCOMING'));
+              })));
+          })),
+          h('div',{class:'msr-rr-foot'},'Each team plays the other '+rounds+' teams once. Pairings and times are set by tournament staff. Results pending.'));
+        return h('div',null,mslSummary,mslSchedule);
       }
       return h('section',{class:'wc-major-summary msr-anv-round-robin','aria-label':'Group '+letter+' Round Robin'},
         h('div',{class:'wc-major-summary-head'},h('span',{class:'wc-major-trophy'},h('img',{src:e.logo||e.img,width:34,height:34,alt:''})),
