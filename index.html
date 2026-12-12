@@ -12636,10 +12636,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var isPlayoff=path[1]==='playoff'||(isBracket&&path[2]==='playoff');
       var names=['A','B','C','D','E','F','G','H'];
       var group=names.indexOf(String(path[1]||'').replace('group-','').toUpperCase())>=0?path[1].slice(-1).toUpperCase():'A';
-      var groups=(isBracket||isPlayoff)?null:h('div',{class:'msr-zones msr-round-robin-page'},
-        anvexGroupRoundRobin(group,e,{msl:true}),
-        h('div',{class:'msr-zone-tabs',role:'tablist','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();}},'GROUP '+g,h('small',null,'6 teams'));})));
+      var groups=null;
+      if(!isBracket&&!isPlayoff){
+        var rrView=anvexGroupRoundRobin(group,e,{msl:true});
+        var zoneTabs=h('div',{class:'msr-zone-tabs',role:'tablist','aria-label':'Select Anvex group'},
+          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();}},'GROUP '+g,h('small',null,'6 teams'));}));
+        rrView.insertBefore(zoneTabs,rrView.children[1]||null);
+        groups=h('div',{class:'msr-zones msr-round-robin-page'},rrView);
+      }
       return h('div',{class:'ap msr-anv-event wc-major-skin'},
         h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
         h('section',{class:'msr-anv-hero','aria-label':'Anvex Championship overview'},
