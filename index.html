@@ -14004,7 +14004,7 @@ summary.replaceChildren(summaryLogo(match.a,'a'),topScore,summaryLogo(match.b,'b
 // Match IDs remain internal; standings update when group tabs rerender.
 function updateVerifiedGroupStandings(){
  const root=document.querySelector('#app .msr-rr-summary');
- if(!root||root.hidden)return;
+ if(!root||root.hidden||root.closest('.msr-anv-event'))return;
  const table=root.querySelector('.msr-rr-standings tbody');
  if(!table)return;
  const rawLabel=(document.querySelector('#app [data-active-group]')?.getAttribute('data-active-group')||root.querySelector('.msr-rr-standings h3')?.textContent||root.querySelector('.msr-rr-summary-head em')?.textContent||'').trim().toUpperCase();
