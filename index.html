@@ -14237,7 +14237,8 @@ let queued=false;const obs=new MutationObserver(()=>{if(queued)return;queued=tru
   if(days.length<2)return;
   card.setAttribute('data-daytabs','1');
   var bar=document.createElement('div');bar.className='msr-day-tabs';
-  var today=Math.floor((Date.now()+8*3600000)/86400000)-Math.floor(Date.UTC(2026,10,4)/86400000)+1;
+  var anv=!!card.closest('.msr-anv-event');var base=anv?Date.UTC(2026,11,16):Date.UTC(2026,10,4);
+  var today=Math.floor((Date.now()+8*3600000)/86400000)-Math.floor(base/86400000)+1;
   var cur=Math.min(days.length,Math.max(1,today));
   function show(n){
    cur=n;
@@ -14247,7 +14248,7 @@ let queued=false;const obs=new MutationObserver(()=>{if(queued)return;queued=tru
   days.forEach(function(d,i){
    var b=document.createElement('button');b.type='button';b.className='msr-day-tab';
    var small=d.querySelector('.msr-rr-day-head small');
-   b.innerHTML='DAY '+(i+1)+'<small>NOV '+(i+4)+'</small>';
+   b.innerHTML='DAY '+(i+1)+'<small>'+(anv?'DEC '+(i+16):'NOV '+(i+4))+'</small>';
    b.addEventListener('click',function(){show(i+1);});
    bar.appendChild(b);
   });
