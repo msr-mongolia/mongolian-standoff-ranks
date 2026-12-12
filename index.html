@@ -12438,6 +12438,16 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     // Confirmed entrants, separate from the organizer's group draw.
     var ANVEX_CONFIRMED_TEAMS=['KGTSS'];
     var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}},D:{teams:[],rounds:{}},E:{teams:[],rounds:{}},F:{teams:[],rounds:{}},G:{teams:[],rounds:{}},H:{teams:['KGTSS'],rounds:{}}};
+    // Provisional random draw: every confirmed team not placed above gets a stable pseudo-random group (hash of its code), next free slot, max 6 per group.
+    (function(){
+      var L='ABCDEFGH'.split(''),placed={};
+      L.forEach(function(g){ANVEX_GROUP_DATA[g].teams.forEach(function(c){placed[c]=1;});});
+      ANVEX_CONFIRMED_TEAMS.forEach(function(c){
+        if(placed[c])return;
+        var hs=0;for(var i=0;i<c.length;i++)hs=(hs*31+c.charCodeAt(i))>>>0;
+        for(var k=0;k<8;k++){var g=L[(hs+k)%8];if(ANVEX_GROUP_DATA[g].teams.length<6){ANVEX_GROUP_DATA[g].teams.push(c);placed[c]=1;break;}}
+      });
+    })();
     function anvexConfirmedTeams(e){
       var codes=ANVEX_CONFIRMED_TEAMS.filter(function(c){return T[c];});
       if(!codes.length)return null;
