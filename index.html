@@ -12640,7 +12640,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       if(!isBracket&&!isPlayoff){
         var rrView=anvexGroupRoundRobin(group,e,{msl:true});
         var zoneTabs=h('div',{class:'msr-zone-tabs',role:'tablist','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();}},'GROUP '+g,h('small',null,'6 teams'));}));
+          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();}},g);}));
         rrView.insertBefore(zoneTabs,rrView.children[1]||null);
         groups=h('div',{class:'msr-zones msr-round-robin-page'},rrView);
       }
@@ -14927,11 +14927,16 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-swiss-jump button{padding:5px 8px;min-height:34px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;font-size:12px;cursor:pointer}
 .msr-anv-swiss-scroll .sw{display:grid;grid-template-columns:repeat(6,minmax(145px,1fr));min-width:910px}
 .msr-anv-group-section{min-width:0}.msr-anv-group-section>h3{margin-top:12px}
-#app .msr-anv-event .msr-zone-tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-#app .msr-anv-event .msr-zone-tabs button{padding-left:4px;padding-right:4px;font-size:11px;white-space:nowrap}
-#app .msr-anv-event .msr-zone-tabs button small{font-size:9px}
-#app .msr-anv-event .msr-zone-tabs button{--tab-color:#44df97;border-color:color-mix(in srgb,var(--tab-color) 45%,#2f353e)}
+#app .msr-anv-event .msr-zone-tabs{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#app .msr-anv-event .msr-zone-tabs button{--tab-color:#44df97;padding:10px 0;font-size:15px;font-weight:900;letter-spacing:0;border-color:color-mix(in srgb,var(--tab-color) 55%,#2f353e);color:var(--tab-color)}
 #app .msr-anv-event .msr-zone-tabs button:nth-child(1){--tab-color:#ffb627}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(2){--tab-color:#44df97}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(3){--tab-color:#4fc3ff}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(4){--tab-color:#ff6b8a}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(5){--tab-color:#b388ff}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(6){--tab-color:#ff9f43}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(7){--tab-color:#2ee6d6}
+#app .msr-anv-event .msr-zone-tabs button:nth-child(8){--tab-color:#e8e84a}
 #app .msr-anv-event .msr-zone-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--tab-color) 24%,#191d22);border-color:var(--tab-color);color:#fff}
 #app .msr-anv-event .msr-rr-standings tbody tr:nth-child(-n+2) td:first-child{box-shadow:inset 4px 0 0 #35f0a0}
 #app .msr-anv-event .msr-rr-standings tbody tr:nth-child(n+3) td:first-child{box-shadow:inset 4px 0 0 #ff5470}
