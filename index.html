@@ -12589,9 +12589,9 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var group=names.indexOf(String(path[1]||'').replace('group-','').toUpperCase())>=0?path[1].slice(-1).toUpperCase():'A';
       var groups=(isBracket||isPlayoff)?null:h('div',null,
         h('nav',{class:'wc-major-groups msr-anv-compact-groups','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'Group '+g),h('small',null,'6 teams'));})),
+          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'GROUP '+g),h('small',null,'6 TEAMS'));})),
         anvexGroupRoundRobin(group,e));
-      return h('div',{class:'ap msr-anv-event'},
+      return h('div',{class:'ap msr-anv-event wc-major-skin'},
         h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
         h('section',{class:'msr-anv-hero','aria-label':'Anvex Championship overview'},
           h('img',{src:e.img,width:92,height:92,alt:''}),
@@ -12605,10 +12605,10 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
           })),
         h('a',{class:'msr-anv-discord',href:e.discord,target:'_blank',rel:'noopener noreferrer'},'Join Anvex Discord'),
         !isBracket&&!isPlayoff?anvexConfirmedTeams(e):null,
-        h('nav',{class:'msr-anv-tabs','aria-label':'Anvex stages'},
-          h('a',{href:rootHref,'aria-current':!isBracket&&!isPlayoff?'page':null},'Stage 1: Groups'),
-          h('a',{href:rootHref+'/bracket','aria-current':isBracket&&!isPlayoff?'page':null},'Stage 2: Swiss'),
-          h('a',{href:rootHref+'/playoff','aria-current':isPlayoff?'page':null},'Stage 3: Playoff')),
+        h('nav',{class:'msr-wc-tabs msr-wc-stage-tabs','aria-label':'Anvex stages'},
+          h('a',{href:rootHref,'aria-current':!isBracket&&!isPlayoff?'page':null},'1 \u00b7 Groups'),
+          h('a',{href:rootHref+'/bracket','aria-current':isBracket&&!isPlayoff?'page':null},'2 \u00b7 Swiss'),
+          h('a',{href:rootHref+'/playoff','aria-current':isPlayoff?'page':null},'3 \u00b7 Playoff')),
         h('section',{'aria-labelledby':'anvex-active-stage'},
           h('h2',{id:'anvex-active-stage'},isPlayoff?'Stage 3: Playoff':isBracket?'Stage 2: Swiss':'Stage 1: Round Robin'),
           isPlayoff?anvexPlayoff():isBracket?anvexSwissBoard():groups));
