@@ -12640,9 +12640,9 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       if(!isBracket&&!isPlayoff){
         var rrView=anvexGroupRoundRobin(group,e,{msl:true});
         var zoneTabs=h('div',{class:'msr-zone-tabs',role:'tablist','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();}},g);}));
+          names.map(function(g){return h('button',{type:'button',role:'tab','aria-selected':String(g===group),onclick:function(){var y=window.pageYOffset||document.documentElement.scrollTop||0;location.hash=rootHref.replace(/^#/,'')+'/group-'+g.toLowerCase();[0,40,120,260,500,900].forEach(function(t){setTimeout(function(){window.scrollTo(0,y);},t);});}},g);}));
         rrView.insertBefore(zoneTabs,rrView.children[1]||null);
-        groups=h('div',{class:'msr-zones msr-round-robin-page'},rrView);
+        groups=h('div',{class:'msr-zones msr-round-robin-page','data-anv-group':group},rrView);
       }
       return h('div',{class:'ap msr-anv-event wc-major-skin'},
         h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
@@ -14938,6 +14938,14 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 #app .msr-anv-event .msr-zone-tabs button:nth-child(7){--tab-color:#2ee6d6}
 #app .msr-anv-event .msr-zone-tabs button:nth-child(8){--tab-color:#e8e84a}
 #app .msr-anv-event .msr-zone-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--tab-color) 24%,#191d22);border-color:var(--tab-color);color:#fff}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="A"]{--group-accent:#ffb627;--group-soft:rgba(255,182,39,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="B"]{--group-accent:#44df97;--group-soft:rgba(68,223,151,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="C"]{--group-accent:#4fc3ff;--group-soft:rgba(79,195,255,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="D"]{--group-accent:#ff6b8a;--group-soft:rgba(255,107,138,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="E"]{--group-accent:#b388ff;--group-soft:rgba(179,136,255,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="F"]{--group-accent:#ff9f43;--group-soft:rgba(255,159,67,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="G"]{--group-accent:#2ee6d6;--group-soft:rgba(46,230,214,.18)}
+#app .msr-anv-event .msr-round-robin-page[data-anv-group="H"]{--group-accent:#e8e84a;--group-soft:rgba(232,232,74,.18)}
 #app .msr-anv-event .msr-rr-standings tbody tr:nth-child(-n+2) td:first-child{box-shadow:inset 4px 0 0 #35f0a0}
 #app .msr-anv-event .msr-rr-standings tbody tr:nth-child(n+3) td:first-child{box-shadow:inset 4px 0 0 #ff5470}
 #app .msr-anv-event .msr-rr-standings::after{content:"Green: top 2 advance to Stage 2 \00b7  Red: out"}
