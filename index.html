@@ -12437,7 +12437,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     // Anvex data only: stable MSR team codes and official fixtures/results.
     // Confirmed entrants, separate from the organizer's group draw.
     var ANVEX_CONFIRMED_TEAMS=['KGTSS'];
-    var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}}};
+    var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}},D:{teams:[],rounds:{}},E:{teams:[],rounds:{}},F:{teams:[],rounds:{}}};
     function anvexConfirmedTeams(e){
       var codes=ANVEX_CONFIRMED_TEAMS.filter(function(c){return T[c];});
       if(!codes.length)return null;
@@ -12448,8 +12448,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         })));
     }
     function anvexGroupRoundRobin(letter,e,spec){
-      var opts=spec||{}, group=(opts.data||ANVEX_GROUP_DATA)[letter], size=opts.size||16, rounds=size-1;
-      var matches=size*(size-1)/2, title=opts.title||'ANVEX CHAMPIONSHIP', groupCount=opts.groupCount||3;
+      var opts=spec||{}, group=(opts.data||ANVEX_GROUP_DATA)[letter], size=opts.size||8, rounds=size-1;
+      var matches=size*(size-1)/2, title=opts.title||'ANVEX CHAMPIONSHIP', groupCount=opts.groupCount||6;
       var stats=Object.create(null);
       group.teams.forEach(function(code){if(T[code])stats[code]={played:0,w:0,l:0,p:0,scored:0,rd:0,roundsKnown:0};});
       var counted=new Set();
@@ -12585,11 +12585,11 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var e=EVENTS.find(function(x){return x.id==='anvex';});
       var isBracket=path[1]==='bracket'||path[1]==='swiss';
       var isPlayoff=path[1]==='playoff'||(isBracket&&path[2]==='playoff');
-      var names=['A','B','C'];
+      var names=['A','B','C','D','E','F'];
       var group=names.indexOf(String(path[1]||'').replace('group-','').toUpperCase())>=0?path[1].slice(-1).toUpperCase():'A';
       var groups=(isBracket||isPlayoff)?null:h('div',null,
         h('nav',{class:'wc-major-groups msr-anv-compact-groups','aria-label':'Select Anvex group'},
-          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'Group '+g),h('small',null,'16 teams'));})),
+          names.map(function(g){return h('a',{href:rootHref+'/group-'+g.toLowerCase(),'aria-current':g===group?'page':null},h('strong',null,'Group '+g),h('small',null,'8 teams'));})),
         anvexGroupRoundRobin(group,e));
       return h('div',{class:'ap msr-anv-event'},
         h('a',{class:'back',href:'#events',svg:ICON.back+'<span>All events</span>'}),
