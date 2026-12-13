@@ -6720,7 +6720,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     { nick: 'Iwnna漂亮', id: '282041060', team: '', from: '2026-12-09', until: '9999-12-31', perm: true },
     { nick: 'c1ntex', id: '83200145', team: 'DS_45CE87E719BF421295A5516B', from: '2026-12-09', until: '9999-12-31', perm: true },
     /* Discord #BLACKLIST Dec 12 (permanent, cheating). Not on any site roster or free agents. */
-    { nick: 'XiNN', id: '281674451', team: '', from: '2026-12-12', until: '9999-12-31', perm: true }
+    { nick: 'XiNN', id: '281674451', team: '', from: '2026-12-12', until: '9999-12-31', perm: true },
+    /* Discord #BLACKLIST Dec 13 (1 month, toxic). Clan CioR; Game ID not on any current site roster or free agents (ex-8MNA list); taken off free agents (old Manai list entry has no ID, matched by faTeam). */
+    { nick: 'Finn', id: '111270184', team: '', faTeam: 'MANAI', from: '2026-12-13', until: '2027-01-13', perm: false }
   ];
   window.msrPlayerBanFor = function (nick, teamCode) {
     var n = String(nick || '').toLowerCase(), tc = String(teamCode || '').toUpperCase(), idt = window.MSR_ID_TEAM || {}, now = new Date().toISOString().slice(0, 10);
@@ -6739,8 +6741,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     Object.keys(PROWS).forEach(function (k) { if (bp[k.toLowerCase()]) delete PROWS[k]; });
     for (i = PLAYERS.length - 1; i >= 0; i--) if (bp[String(PLAYERS[i].nick).toLowerCase()]) PLAYERS.splice(i, 1);
     for (i = RANK.length - 1; i >= 0; i--) if (MSR_BAN.teams[RANK[i][0]]) RANK.splice(i, 1);
-    var tb = {}; (window.MSR_PLAYER_BANS || []).forEach(function (b) { if (new Date().toISOString().slice(0, 10) < b.until) tb[b.id] = 1; });
-    var notBanned = function (f) { return !bp[String(f.nick).toLowerCase()] && !(f.id && tb[String(f.id)]); };
+    var tb = {}, tfa = {}; (window.MSR_PLAYER_BANS || []).forEach(function (b) { if (new Date().toISOString().slice(0, 10) < b.until) { tb[b.id] = 1; if (b.faTeam) tfa[String(b.faTeam).toUpperCase() + '|' + b.nick.toLowerCase()] = 1; } });
+    var notBanned = function (f) { return !bp[String(f.nick).toLowerCase()] && !(f.id && tb[String(f.id)]) && !(!f.id && tfa[String(f.team || '').toUpperCase() + '|' + String(f.nick).toLowerCase()]); };
     if (window.MSR_FREE_AGENTS) window.MSR_FREE_AGENTS = window.MSR_FREE_AGENTS.filter(notBanned);
     if (window.MSR_FREE_AGENT_RECORDS) window.MSR_FREE_AGENT_RECORDS = window.MSR_FREE_AGENT_RECORDS.filter(notBanned);
     Object.keys(window.MSR_FORMER_PLAYERS || {}).forEach(function (k) { if (bp[String((window.MSR_FORMER_PLAYERS[k] || {}).nick).toLowerCase()]) delete window.MSR_FORMER_PLAYERS[k]; });
