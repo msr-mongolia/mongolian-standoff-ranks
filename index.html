@@ -9167,6 +9167,14 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         var nk = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
         var st; try { st = window.msrSpsPlayoffState(); } catch (_e) { return; }
         var games = [].concat(st.qf || [], st.sf || [], st.final ? [st.final] : []);
+        /* 3rd place: the two semifinal losers (score in MSR_SPS_PO.third, [SF1 loser, SF2 loser]). */
+        (function () {
+          var sfs = st.sf || [], lose = function (g) { return g && g.win ? (g.win === g.a ? g.b : g.a) : null; };
+          if (sfs.length === 2 && lose(sfs[0]) && lose(sfs[1])) {
+            var t = (window.MSR_SPS_PO || {}).third;
+            games.push({ label: '3RD PLACE', a: lose(sfs[0]), b: lose(sfs[1]), sc: Array.isArray(t) && t[0] !== t[1] ? t : null });
+          }
+        })();
         var rows = games.map(function (g) {
           var A = g.a, B = g.b; if (!(A && B && A.code && B.code)) return null;
           var f = (window.MSR_SPS_BRACKET_FIXTURES || []).find(function (r) {
@@ -9862,6 +9870,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   window.MSR_SPS_PO.qf[1] = window.MSR_SPS_PO.qf[1] || [2, 0]; // QF2 2990 Purple 2-0 R9 (Dec 12)
   window.MSR_SPS_PO.qf[2] = window.MSR_SPS_PO.qf[2] || [2, 0]; // QF3 Okz 2-0 X5L (Dec 12)
   window.MSR_SPS_PO.qf[3] = window.MSR_SPS_PO.qf[3] || [0, 2]; // QF4 (top = SNT #3, bottom = 2990 white #6): SNT 0-2 2990 white (Dec 12; XvrN-tagged players = 2990 white)
+  window.MSR_SPS_PO.third = window.MSR_SPS_PO.third || [0, 2]; // 3RD PLACE: [SF1 loser 2990 Purple, SF2 loser Okz] = Okz 2-0 2990 Purple (Dec 14)
   window.MSR_SPS_PO.sf[0] = window.MSR_SPS_PO.sf[0] || [2, 1]; // SF1 Eknz 2-1 2990 Purple (Dec 13)
   window.MSR_SPS_PO.sf[1] = window.MSR_SPS_PO.sf[1] || [0, 2]; // SF2 Okz 0-2 2990 white (Dec 13); shows once QF4 (SNT v 2990 white) is entered
   window.MSR_SPS_PO_MATCHES = window.MSR_SPS_PO_MATCHES || [];
