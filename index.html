@@ -7157,6 +7157,11 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     var vSched=function(a,b,n){var r=spsMode?(window.msrSpsSched?window.msrSpsSched(a,b):null):(window.msrVoidSched?window.msrVoidSched(a,b,n):null);
       // SPS Swiss games pair teams from different groups (no group schedule): take maps/time from the #sps-veto post.
       if(!r&&spsMode&&/swiss/i.test(rlab)&&window.msrVetoFor){try{var vt=window.msrVetoFor(a,b);if(vt&&String(vt.source_timestamp||'')>='2026-12-03'){r={maps:(vt.picks||[]).map(function(p){return p.map;}).concat(vt.decider?[vt.decider]:[]),time:/^\d{1,2}:\d{2}$/.test(vt.time_label||'')?vt.time_label:'',bo:'Bo3'};}}catch(e){}}
+      // SPS playoff games: time, maps and Bo come from the published bracket fixture (msr_live_schedule), not a group schedule.
+      if(!r&&spsMode&&/playoff/i.test(rlab)){try{var nz=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');},hit=function(x,c){var q=nz(x);return !!q&&(q===nz(T[c].n)||q===nz(T[c].tag)||(window.msrRelTeamKeyPublic&&window.msrRelTeamKeyPublic(x)===c));};
+        var fx=(window.MSR_SPS_BRACKET_FIXTURES||[]).filter(function(f){return /playoff/i.test(f.info||'')&&((hit(f.a,a)&&hit(f.b,b))||(hit(f.a,b)&&hit(f.b,a)));});
+        var f1=fx.filter(function(f){return !dn||Number(String(f.match_date||'').replace(/-/g,'').slice(4))===dn;})[0]||fx[0];
+        if(f1)r={maps:(f1.maps||[]).slice(),time:/^\d{1,2}:\d{2}$/.test(f1.match_time||'')?f1.match_time:'',bo:/final/i.test(f1.info||'')?'Bo5':'Bo3',label:String(f1.info||'').replace(/^Playoff\s*\u00b7\s*/i,'')};}catch(e){}}
       return r;};
     var raw=(rnum?cands.filter(function(m){return (m.round||1)===rnum;})[0]:(dn&&cands.filter(function(m){return m.date===dn;})[0])||cands[0])||null;
     var flip=raw&&U(raw.a)!==U(ka),res=raw?{a:flip?raw.bs:raw.as,b:flip?raw.as:raw.bs,auto:!!raw.auto}:null;
@@ -7199,14 +7204,15 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       return h('section',{class:'msr-mm-sec'},h('h2',null,T[k].n+(res?' Lineup':' Expected Lineup')),
         h('div',{class:'msr-mm-lineup'},list.length?list.map(function(p){return h('a',{class:'msr-mm-pl',href:playerHref(p.nick,k)},h('span',{class:'bigav sg'+tc({team:k}),'aria-hidden':'true'},sig(p.nick,52)),h('b',null,p.nick),h('small',null,p.rating?rt(p.rating):'—'));}):h('div',{class:'empty'},'Roster not available.')));
     }
+    var isPO=spsMode&&/playoff/i.test(rlab),poS=isPO?vSched(ka,kb):null;
     var center=res?h('div',{class:'msr-mm-mid'},h('b',{class:'msr-mm-score'},res.a+' – '+res.b),h('small',null,(res.auto?'Auto win':'Final')+(dateTxt?' · '+dateTxt:'')))
       :(function(){var vrn=+((rlab.match(/\d+/)||[])[0])||0,sc=vSched(ka,kb,vrn);if(sc&&dn&&sc.date&&sc.date!==dn)sc=null;var sd=sc&&sc.date?(('0'+(sc.date%100)).slice(-2)+' '+MON[Math.floor(sc.date/100)-1]+' '+YEAR):dateTxt;return h('div',{class:'msr-mm-mid'},h('b',{class:'msr-mm-score'},sc&&sc.time?sc.time:'TBA'),h('small',null,sd||'Not announced yet'));})();
     var stats=maps.length?h('section',{class:'msr-mm-sec'},h('h2',null,'Player stats'),h('div',{class:'msr-finished-stats two'},statTable(ka,'pa'),statTable(kb,'pb'))):null;
     return h('div',{class:'msr-mm'},
       h('a',{class:'back',href:'#matches',svg:ICON.back+'<span>Matches</span>'}),
       h('div',{class:'msr-mm-head',style:'--ca:'+mmCol(ka)+';--cb:'+mmCol(kb)},headTeam(ka),center,headTeam(kb)),
-      spsMode?h('section',{class:'msr-mm-sec'},h('h2',null,'Information',h('span',{class:'msr-mm-pill'},'Bo3')),
-        h('div',{class:'msr-mm-info'},'SPS · Group stage · '+rlab.replace(/^SPS\s*/i,'')+' · Bo3 · ',h('a',{href:'#event/sps'},'Open groups ›'))):h('section',{class:'msr-mm-sec'},h('h2',null,'Information',h('span',{class:'msr-mm-pill'},'Swiss')),
+      spsMode?h('section',{class:'msr-mm-sec'},h('h2',null,'Information',h('span',{class:'msr-mm-pill'},(isPO&&poS&&poS.bo)||'Bo3')),
+        isPO?h('div',{class:'msr-mm-info'},'SPS · Playoff'+(poS&&poS.label?' · '+poS.label:'')+' · '+((poS&&poS.bo)||'Bo3')+' · ',h('a',{href:'#event/sps'},'Open bracket ›')):h('div',{class:'msr-mm-info'},'SPS · Group stage · '+rlab.replace(/^SPS\s*/i,'')+' · Bo3 · ',h('a',{href:'#event/sps'},'Open groups ›'))):h('section',{class:'msr-mm-sec'},h('h2',null,'Information',h('span',{class:'msr-mm-pill'},'Swiss')),
         h('div',{class:'msr-mm-info'},'VOID Tournament · Stage 1 · Swiss'+(rlab?' · '+rlab:'')+' · ',h('a',{href:'#event/void'},'Open bracket ›'))),
       h('section',{class:'msr-mm-sec'},h('h2',null,'Maps'),h('div',{class:'msr-mm-maps'},cards),raw&&raw.pendingMap?h('div',{class:'msr-mm-info'},raw.pendingMap+' · final scoreboard pending; ELO pending'):raw&&raw.pendingKda?h('div',{class:'msr-mm-info'},raw.pendingKda+' · final player KDA pending'):null),
       stats,lineup(ka),lineup(kb),
