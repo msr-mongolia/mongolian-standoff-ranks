@@ -8016,7 +8016,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       }));
   };
   // VIP+ (admin Dec 6): a separate paid tier. Team codes in window.MSR_VIP_PLUS are VIP+; a VIP longer than 6 months also stays VIP+ (legacy rule).
-  window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || [];
+  window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for 30 days from 2026-12-18 (admin); applies only while VIP is active
   function msrVipPlus(code){
     code=msrCanonicalVipCode(code);
     var t=T[code]||{},end=Date.parse(t.vipExpiresAt),start=Date.parse(t.vipStartedAt);
