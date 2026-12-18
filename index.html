@@ -3439,6 +3439,8 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   if (Date.now() >= Date.UTC(2026, 10, 23, 16, 0, 0)) { EVENTS[1].st = 'past'; EVENTS[1].locked = true; }
   // MSL Major S2 finished Nov 28 (final 0kz 3-1 EknZ): shown LOCKED on Events like VOID (admin, Nov 29).
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
+  // SPS finished Dec 16 (Grand Final EknZ 3-2 2990 White): shown LOCKED on Events like VOID and MSL (admin, Dec 18).
+  EVENTS.forEach(function (e) { if (e.id === 'sps') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
   EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-championship.webp'; e.banner = 'assets/anvex-holiday-event-banner.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
   var SCL_EVENT={id:'scl',n:'SCL',st:'soon',img:'assets/scl-holiday-logo.png',banner:'assets/scl-championship-banner.jpg',discord:'https://discord.gg/JF99CJyZa',tier:'S',capacity:40,registration:'2026-12-16',registrationLabel:'Dec 16, 2026',fee:'35,000₮',prize:'1,000,000₮',payouts:[['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮']]};
   EVENTS.splice(EVENTS.findIndex(function(e){return e.id==='anvex';})+1,0,SCL_EVENT);
