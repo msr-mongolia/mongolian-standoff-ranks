@@ -168,6 +168,43 @@ Deno.serve(async(req)=>{
  try{const gr=await fetch(D+'/guilds/'+GUILD+'/channels',{headers:auth});if(gr.ok){const all:any[]=await gr.json();for(const c of all){if(![0,5,15].includes(c.type))continue;const n=String(c.name||'').normalize('NFKC').toLowerCase();names[c.id]=c.name;if(c.parent_id===SPS_CATEGORY&&/result|scoreboard|score|үр дүн/.test(n)){spsResults.add(c.id);if(!CHANNELS.includes(c.id))CHANNELS.push(c.id);}else if(/veto|vote/.test(n)&&!CHANNELS.includes(c.id))CHANNELS.push(c.id);}}}catch(_e){}
  if(opts?.list)return Response.json({ok:true,channels:CHANNELS.map(id=>({id,name:names[id]||null}))});
  try{await syncReportTickets(GUILD,auth,db);}catch(_e){console.warn('report_ticket_sync_failed');}
+ // Verified feedback queued by the MSR admin workflow, never inferred from message text.
+ try {
+  const rows=await db('msr_result_feedback_queue?status=eq.queued&select=source_message_id,channel_id,action,reply_text&order=created_at.asc&limit=20');
+  for(const row of Array.isArray(rows)?rows:[]){
+   const mid=String(row.source_message_id||''),cid=String(row.channel_id||''),act=String(row.action||'');
+   if(!/^\d{17,22}$/.test(mid)||!/^\d{17,22}$/.test(cid)||!['heart','reply'].includes(act))continue;
+   const isVeto=cid==='1571086556033187860'&&/veto/i.test(String(names[cid]||'').normalize('NFKC'));
+   if(!isVeto&&!spsResults.has(cid)&&!(FIXED.includes(cid)&&/result|scoreboard|үр дүн/i.test(String(names[cid]||'').normalize('NFKC'))))continue;
+   const original=await fetch(D+'/channels/'+cid+'/messages/'+mid,{headers:auth});
+   if(!original.ok)continue;
+   const message=await original.json();
+   if(message.id!==mid||message.channel_id!==cid||message.author?.bot||!message.author?.id)continue;
+   const src=message.message_snapshots?.[0]?.message||message;
+   if(isVeto){
+    const match=await db('msr_discord_rel_matches?message_id=eq.'+mid+'&select=team_a,team_b,time_label,picks,decider');
+    const veto=Array.isArray(match)&&match.length===1?match[0]:null;
+    const completeBo3=act==='heart'&&veto?.team_a&&veto.team_b&&veto.time_label&&veto.decider&&Array.isArray(veto.picks)&&veto.picks.length===2;
+    if(!completeBo3){
+     // Use the published fixture to verify replies and vetoes whose time or format is absent from the parser.
+     const fixtures=await db('msr_live_schedule?source_message_id=eq.'+mid+'&tournament=eq.sps&hidden=eq.false&select=a,b,match_date,match_time,maps');
+     const fixture=Array.isArray(fixtures)&&fixtures.length===1?fixtures[0]:null;
+     if(!fixture?.a||!fixture.b||!fixture.match_date||!fixture.match_time||!Array.isArray(fixture.maps)||![3,5].includes(fixture.maps.length))continue;
+    }
+   }else if(!(src.attachments||[]).some((x:any)=>String(x.content_type||'').startsWith('image/')||/\.(png|jpe?g|webp)$/i.test(String(x.filename||''))))continue;
+   const path='msr_result_feedback_queue?source_message_id=eq.'+mid+'&action=eq.'+act;
+   const claimed=await db(path+'&status=eq.queued',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status:'sending',processed_at:new Date().toISOString()})});
+   if(!Array.isArray(claimed)||claimed.length!==1)continue;
+   let status='failed',result='delivery_unknown',discordId=null;
+   try{
+    const h=new Headers(auth);h.set('Content-Type','application/json');
+    const response=act==='heart'?await fetch(D+'/channels/'+cid+'/messages/'+mid+'/reactions/'+encodeURIComponent('❤️')+'/@me',{method:'PUT',headers:h}):await fetch(D+'/channels/'+cid+'/messages',{method:'POST',headers:h,body:JSON.stringify({content:String(claimed[0].reply_text),message_reference:{message_id:mid,channel_id:cid,fail_if_not_exists:true},allowed_mentions:{parse:[],replied_user:false}})});
+    result='discord_'+response.status;
+    if(response.ok){if(act==='heart'){status='sent';}else{const j=await response.json();if(typeof j.id==='string'){status='sent';discordId=j.id;}}}
+   }catch(_e){}
+   await db(path+'&status=eq.sending',{method:'PATCH',body:JSON.stringify({status,result_code:result,discord_message_id:discordId,processed_at:new Date().toISOString()})});
+  }
+ }catch(_e){console.warn('result_feedback_queue_failed');}
  let activeThreads:any[]|null=null;
  for(const channel of CHANNELS){
   let status='ok',scanned=0,parsed=0,threads=0;
