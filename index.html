@@ -6729,7 +6729,9 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     /* Discord #BLACKLIST Dec 13 (1 month, toxic). Clan CioR; Game ID not on any current site roster or free agents (ex-8MNA list); taken off free agents (old Manai list entry has no ID, matched by faTeam). */
     { nick: 'Finn', id: '111270184', team: '', faTeam: 'MANAI', from: '2026-12-13', until: '2027-01-13', perm: false },
     /* Discord #BLACKLIST Dec 14 (permanent, scam). Clan WoArt; was on Celestex [Cel2x] -> removed from that roster, stats kept. */
-    { nick: 'Yori', id: '213223938', team: 'DS_7C03F1F6DA5F993B4CC9BB28', from: '2026-12-14', until: '9999-12-31', perm: true }
+    { nick: 'Yori', id: '213223938', team: 'DS_7C03F1F6DA5F993B4CC9BB28', from: '2026-12-14', until: '9999-12-31', perm: true },
+    /* Discord #BLACKLIST Dec 19 (permanent, toxic + cheat). Clan mgIL; Game ID not on any site roster or free agents. */
+    { nick: 'Murn', id: '213841463', team: '', from: '2026-12-19', until: '9999-12-31', perm: true }
   ];
   window.msrPlayerBanFor = function (nick, teamCode) {
     var n = String(nick || '').toLowerCase(), tc = String(teamCode || '').toUpperCase(), idt = window.MSR_ID_TEAM || {}, now = new Date().toISOString().slice(0, 10);
