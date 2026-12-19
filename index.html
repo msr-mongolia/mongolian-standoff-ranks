@@ -7999,6 +7999,18 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     if (P.__mslS2Done) return; Object.defineProperty(P, '__mslS2Done', { value: true, enumerable: false });
     Object.keys(place).forEach(function (c) { P[c] = (P[c] || 0) + window.msrTpAward('MSL Major S2', place[c]); });
   })();
+  /* SPS (S tier, finished Dec 16): placement points. Grand Final EknZ 3-2 2990 White, 3rd-place match Okz 2-0 2990 Purple (admin Dec 19).
+     5-8 = playoff quarterfinal losers, 9-16 = Swiss-stage eliminated, every other team from the 40-team group stage = participated. */
+  (function () {
+    var P = window.MSR_TOURNAMENT_POINTS, place = {
+      'DS_286B21B874899423C6F7C160': 1, 'W2990': 2, 'OMGZ': 3, 'P2990': 4,
+      'DS_C51FAA148557A08CBF790156': 5, 'DS_D6455B09E6560710B5A3666C': 5, 'DS_318C2EBC826F7A5AC3CFAF9D': 5, 'SNT': 5,
+      'DS_433CD7FC8060E08212804DE5': 9, 'DS_REVOLUTION_5RV_1572281163': 9, 'DS_CD3641F18D306E725A580C82': 9, 'DS_61B25460306DC8DA991CE05E': 9, 'DS_9C51EF940061FE6EA58D69FC': 9, 'MANAI': 9, 'DS_645F40C8157D67C9E95312FA': 9, 'DS_FF990EBDA1BF42F4152EB59B': 9
+    };
+    [ 'DS_47546CB9C5D6818BE10F3E88', 'ANLVL', 'DS_B9D09F2201AB5655D5810ED3', 'DS_779FBD131741477AF32F9268', 'DS_96589BA3B4B1A9105B27FCE2', 'DS_752D2420BEA0465EC064967F', 'DS_CA8378A9370706FED23DE128', 'DS_D9C14CF463458E6D605CBBCD', 'DS_2FFDE4947EC7D3B5EA243C8E', 'DS_8EFC62B43B84507D0E559C7D', 'DS_4E839731B0F6161A89D9FE17', 'DS_500FEC15C03BAECAD3137925', 'DS_3C306378316BE910C904FFD9', 'DS_358780B66F569ECE0F4E38F2', 'DS_22F83076AA7A9955CE280140', 'DS_12FA441844EEC25CFF987BF4', 'DS_D33B57E3138875E9FCE0A017', 'DS_F1C9FDB9DAA7BF021B336DEE', 'DS_D1764CAF48B74A2D0B7B3E59', 'DS_45CE87E719BF421295A5516B', 'DS_637035FF96CD88CCA260D39B', 'DS_5E67C1B8721D736CA5B5A960', 'DS_0E5B1C07E5CF9FAFE336E9CB2', 'KGTSS' ].forEach(function (c) { if (place[c] == null) place[c] = 'participated'; });
+    if (P.__spsDone) return; Object.defineProperty(P, '__spsDone', { value: true, enumerable: false });
+    Object.keys(place).forEach(function (c) { P[c] = (P[c] || 0) + window.msrTpAward('SPS', place[c]); });
+  })();
   window.msrTP = function (code) {
     var raw = Number((window.MSR_TOURNAMENT_POINTS || {})[code] || 0), vip = msrVipTeamActive(code);
     var pts = Math.max(0, vip ? raw : Math.min(500, raw));
