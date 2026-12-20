@@ -1478,6 +1478,16 @@ html .pl-grid .plc .av.sg{width:42px!important;height:42px!important;min-width:4
 .msr-sponsor-section{max-width:1200px;margin:26px auto 40px;padding:0 16px}.msr-sponsor-panel{border:1px solid #414a56;background:linear-gradient(135deg,#1f2328,#171a1e);border-radius:20px;padding:24px}.msr-sponsor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.msr-sponsor-heading h2{font-size:22px;margin:0;color:#f8f8f9}.msr-sponsor-heading p{margin:8px 0 0;color:#b3bac4;font-size:14px}.msr-sponsor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:20px}.msr-sponsor-card{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;min-height:125px;border-radius:15px;border:1px solid #2fbc7a;background:#282d34;text-decoration:none;color:#f9fafb;font-weight:800;transition:transform .2s,border-color .2s}.msr-sponsor-card:hover,.msr-sponsor-card:focus-visible{transform:translateY(-2px);border-color:#5ceba8}.msr-sponsor-card img{max-width:135px;max-height:64px;object-fit:contain}.msr-sponsor-empty{padding:22px 12px;text-align:center;border:1px dashed #53647b;border-radius:13px;color:#c1c7cf;margin-top:18px}.msr-sponsor-contact{display:inline-block;margin-top:12px;color:#c7ccd3;font-weight:700;text-decoration:underline}@media(max-width:600px){.msr-sponsor-panel{padding:17px}.msr-sponsor-heading h2{font-size:19px}.msr-sponsor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style id="msr-sponsor-every-page">.msr-sponsor-section{margin:12px auto!important;padding:0 16px!important}.msr-sponsor-panel{padding:12px 16px!important;border-radius:14px!important}.msr-sponsor-heading h2{font-size:17px!important}.msr-sponsor-heading p{font-size:12px!important;margin:2px 0 0!important}.msr-sponsor-empty{margin-top:8px!important;padding:9px 12px!important;font-size:12px!important}.msr-sponsor-contact{margin-top:4px!important}.msr-sponsor-grid{margin-top:10px!important}.msr-sponsor-card{min-height:75px!important}@media(max-width:760px){.msr-sponsor-section{margin:8px auto!important;padding:0 12px!important}.msr-sponsor-panel{padding:10px 12px!important}.msr-sponsor-heading p{display:none}}</style>
+<style id="msr-player-borders">
+/* Player VIP+ avatar borders (presets). Applied by syncPlayerClanAvatars from window.MSR_PLAYER_BORDERS. */
+.sg.msr-pb{--pb:#e9ac38;box-shadow:0 0 0 3px var(--pb),0 0 16px 2px var(--pb)!important}
+.sg.msr-pb-gold{--pb:#e9ac38}.sg.msr-pb-silver{--pb:#cfd8e3}.sg.msr-pb-neon{--pb:#22e5ff}.sg.msr-pb-crimson{--pb:#ff3355}.sg.msr-pb-violet{--pb:#b46bff}.sg.msr-pb-emerald{--pb:#2ee59d}
+.sg.msr-pb-neon,.sg.msr-pb-violet{animation:msr-pb-pulse 2.4s ease-in-out infinite}
+.sg.msr-pb-rainbow{animation:msr-pb-rainbow 4s linear infinite}
+@keyframes msr-pb-pulse{0%,100%{box-shadow:0 0 0 3px var(--pb),0 0 10px 1px var(--pb)}50%{box-shadow:0 0 0 3px var(--pb),0 0 24px 5px var(--pb)}}
+@keyframes msr-pb-rainbow{0%{--pb:#ff3355;box-shadow:0 0 0 3px #ff3355,0 0 18px 3px #ff3355}25%{box-shadow:0 0 0 3px #ffd23f,0 0 18px 3px #ffd23f}50%{box-shadow:0 0 0 3px #2ee59d,0 0 18px 3px #2ee59d}75%{box-shadow:0 0 0 3px #22e5ff,0 0 18px 3px #22e5ff}100%{box-shadow:0 0 0 3px #b46bff,0 0 18px 3px #b46bff}}
+@media (prefers-reduced-motion:reduce){.sg.msr-pb-neon,.sg.msr-pb-violet,.sg.msr-pb-rainbow{animation:none}}
+</style>
 <style id="msr-player-clan-avatar-fix">.sg.msr-clan-avatar{position:relative!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}.sg.msr-clan-avatar .sigtxt{position:relative;z-index:2;text-shadow:0 2px 5px #000,0 0 12px #000}.sg.msr-clan-avatar:not(.msr-has-clan-logo)::before{content:attr(data-clan-initials);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(230,192,104,.34);font-size:clamp(13px,3vw,44px);font-weight:900;letter-spacing:-1px;pointer-events:none}</style>
 <style id="msr-compact-player-stats">
 /* Compact only the player statistics card, preserving the rest of the profile. */
@@ -8032,7 +8042,8 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       }));
   };
   // VIP+ (admin Dec 6): a separate paid tier. Team codes in window.MSR_VIP_PLUS are VIP+; a VIP longer than 6 months also stays VIP+ (legacy rule).
-  window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for 30 days from 2026-12-18 (admin); applies only while VIP is active
+  window.MSR_PLAYER_BORDERS = window.MSR_PLAYER_BORDERS || {}; // Player VIP+ avatar borders: {'nick (normalized)': {style:'gold|silver|neon|crimson|violet|emerald|rainbow', until:'YYYY-MM-DD'}}
+window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for 30 days from 2026-12-18 (admin); applies only while VIP is active
   function msrVipPlus(code){
     code=msrCanonicalVipCode(code);
     var t=T[code]||{},end=Date.parse(t.vipExpiresAt),start=Date.parse(t.vipStartedAt);
@@ -10796,6 +10807,11 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         if(avatar.isConnected)avatar.style.setProperty('--signature-color',color);
       });});
       avatar.classList.add('msr-clan-avatar');
+      (function(){ // Player VIP+ avatar border: preset style from window.MSR_PLAYER_BORDERS (nick -> {style, until}); expired entries show nothing.
+        var B=window.MSR_PLAYER_BORDERS||{},e=B[__msrNk(nick)],ok=e&&/^(gold|silver|neon|crimson|violet|emerald|rainbow)$/.test(e.style)&&(!e.until||Date.now()<Date.parse(e.until+'T23:59:59Z'));
+        [].slice.call(avatar.classList).forEach(function(c){if(c==='msr-pb'||c.indexOf('msr-pb-')===0)avatar.classList.remove(c);});
+        if(ok)avatar.classList.add('msr-pb','msr-pb-'+e.style);
+      })();
       (function(){var f=teamFrameSrc(p.team);var ex=avatar.querySelector(':scope > .msr-avf-img');
         if(f&&f.tag)avatar.style.setProperty('--avf-tag',f.tag);else avatar.style.removeProperty('--avf-tag');
         if(!f||avatar.closest('.msr-avf-wrap')){if(ex&&!f)ex.remove();return;}
