@@ -6741,7 +6741,14 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     /* Discord #BLACKLIST Dec 14 (permanent, scam). Clan WoArt; was on Celestex [Cel2x] -> removed from that roster, stats kept. */
     { nick: 'Yori', id: '213223938', team: 'DS_7C03F1F6DA5F993B4CC9BB28', from: '2026-12-14', until: '9999-12-31', perm: true },
     /* Discord #BLACKLIST Dec 19 (permanent, toxic + cheat). Clan mgIL; Game ID not on any site roster or free agents. */
-    { nick: 'Murn', id: '213841463', team: '', from: '2026-12-19', until: '9999-12-31', perm: true }
+    { nick: 'Murn', id: '213841463', team: '', from: '2026-12-19', until: '9999-12-31', perm: true },
+    /* Discord #BLACKLIST Dec 20 (permanent, cheating). Vexx = HUMAN4Z '웩스 ~ 바부' (same Game ID) -> removed from that roster, stats kept. Others: Game ID not on any site roster or free agents. */
+    { nick: 'Juli', id: '228802780', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
+    { nick: 'Vexx', id: '278575187', team: 'HUMN7', from: '2026-12-20', until: '9999-12-31', perm: true },
+    { nick: '웩스 ~ 바부', id: '278575187', team: 'HUMN7', from: '2026-12-20', until: '9999-12-31', perm: true },
+    { nick: 'Anzadlagch', id: '269831862', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
+    { nick: 'Tianfusurpas', id: '272778089', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
+    { nick: 'Julia', id: '198351264', team: '', from: '2026-12-20', until: '9999-12-31', perm: true }
   ];
   window.msrPlayerBanFor = function (nick, teamCode) {
     var n = String(nick || '').toLowerCase(), tc = String(teamCode || '').toUpperCase(), idt = window.MSR_ID_TEAM || {}, now = new Date().toISOString().slice(0, 10);
@@ -11132,6 +11139,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     MSR_ROSTER_UPDATES.ds_358780b66f569ece0f4e38f2 = {"roster": ["mathenjoyer", "Dukk", "Mitsuuuu.", "dwynixx", "muji", "DeJaVu"], "ids": {"mathenjoyer": "170879947", "Dukk": "258945917", "Mitsuuuu.": "258748493", "dwynixx": "268318956", "muji": "222366553", "DeJaVu": "50157869"}};
     // Discord #BLACKLIST 2026-12-09: c1ntex / cintex888 (83200145) permanently banned (cheat) -> removed from Team Legend roster (stats kept).
     MSR_ROSTER_UPDATES.ds_45ce87e719bf421295a5516b = {"roster": ["MuckKing", "Heavy", "Ryowhs", "Kairos", "Lance armstrong", "thezz"], "ids": {"MuckKing": "250311397", "Heavy": "212543848", "Ryowhs": "166518470", "Kairos": "87463821", "Lance armstrong": "235279995", "thezz": "247469538"}};
+    // Discord #BLACKLIST 2026-12-20: Vexx / 웩스 ~ 바부 (278575187) permanently banned (cheat) -> removed from HUMAN4Z [Humn7] roster (stats kept).
+    MSR_ROSTER_UPDATES.ds_3c8eb77a3beafd5d6a7bd3e7 = {"roster": ["Osaka", "나나", "August", "K", "Empty", "Cold"], "ids": {"Osaka": "279697670", "나나": "100742806", "August": "234013780", "K": "262110189", "Empty": "275673830", "Cold": "259885622"}};
     // Discord #BLACKLIST 2026-12-14: Yori (213223938) permanently banned (scam, clan WoArt) -> removed from Celestex [Cel2x] roster (stats kept). 6/8.
     MSR_ROSTER_UPDATES.ds_7c03f1f6da5f993b4cc9bb28 = {"roster": ["Zyron", "rexOzkxm1", "60kkscerato", "I love", "Haise", "Weso"], "ids": {"Zyron": "264308218", "rexOzkxm1": "138698603", "60kkscerato": "115595850", "I love": "136365813", "Haise": "241098859", "Weso": "280222631"}};
     // Preserve former SNT Game IDs for old match and player links, not for current roster membership.
