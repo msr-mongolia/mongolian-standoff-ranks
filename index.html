@@ -11823,6 +11823,17 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
   }
   setInterval(function(){if(!document.hidden){msrVipRedrawIfChanged();msrVipPoll();}},15000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden){msrVipRedrawIfChanged();msrVipPoll();}});
+  /* Owner rule (Dec 21): ELO -> 0 when a confirmed roster brings 4+ new Game IDs (from that roster post), and for teams
+     with fewer than 5 registered players (from Dec 21). Match records, player stats and ELO history stay. */
+  var MSR_MANUAL_ELO_RESETS={
+    ds_34794a02bac83461450702bc:['2026-11-29T09:21:15Z','2026-12-21T15:25:00Z'], // Peaceda / Name Another Level: 6 new IDs; now 1 player
+    ds_779fbd131741477af32f9268:['2026-11-27T11:09:00Z'], // MNKTeam-(purple): 6 new IDs
+    ds_47546cb9c5d6818be10f3e88:['2026-11-26T03:47:10Z'], // Ascendd: 5 new IDs
+    ds_cd3641f18d306e725a580c82:['2026-11-28T10:19:23Z'], // NeonRiderSS: 6 new IDs
+    ds_637035ff96cd88cca260d39b:['2026-11-27T02:56:52Z'], // EternalRaigenOctogram R1: 4 new IDs
+    ds_64f2e3e8d5101bf0be8af122:['2026-12-21T15:25:00Z'], // Team Lunaris: 1 player
+    ds_1777105f96769efea0121a7e:['2026-12-21T15:25:00Z']  // CioR White: 4 players
+  };
   async function loadDiscordTeams() {
     var cfg = window.MSR_CONFIG;
     if (!cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {window.MSR_ROSTER_LOAD_STATE='error';route();return;}
@@ -11847,7 +11858,10 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         var code=(window.MSR_REGISTERED_CODE||{})[String(r.id||'').toUpperCase()];
         if(!code||!T[code]||!Array.isArray(r.roster_elo_resets))return [];
         return r.roster_elo_resets.map(function(x){return {code:code,at:Date.parse(x)};}).filter(function(x){return Number.isFinite(x.at);});
-      });
+           }).concat(Object.keys(MSR_MANUAL_ELO_RESETS).flatMap(function(id){
+        var code=(window.MSR_REGISTERED_CODE||{})[id.toUpperCase()];
+        return code&&T[code]?MSR_MANUAL_ELO_RESETS[id].map(function(x){return {code:code,at:Date.parse(x)};}).filter(function(x){return Number.isFinite(x.at);}):[];
+      }));
       applyConfirmedScreenshotTags();
       sortPlayerRanking();
       window.MSR_REGISTERED_PLAYER_ROSTER = PLAYERS.filter(function(p){return !p.freeAgent && !p.screenshotOnly;}).map(function(p){
