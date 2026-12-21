@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSR 3D оффис</title>
+<meta name="claude:search" content="Interactive 3D virtual office where the eight MSR AI agents (team lead, roster, results, cleanup, tournament, poster, deploy) sit at desks. Drag to rotate, tap an agent to see its duties and what it may or may not do. Isometric low-poly look, also called 3D office or virtual team room.">
+<style>
+:root{--bg:#10131a;--fg:#e9edf5;--mut:#8b94a7;--card:#171c27;--line:#262d3d;--acc:#ff5a3c}
+@media (prefers-color-scheme:light){:root{--bg:#eef1f6;--fg:#141824;--mut:#5b6478;--card:#fff;--line:#d9deea}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;left:14px;top:12px;right:14px;pointer-events:none}
+.top h1{margin:0;font-size:18px;letter-spacing:.2px}.top p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.tag{position:fixed;transform:translate(-50%,-100%);padding:2px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;white-space:nowrap;pointer-events:none;opacity:.95}
+.tag.dc{border:2px solid #ff4fa3;background:#ffe3f1;color:#8a1b55;font-weight:600;padding:1px 8px}
+@media (prefers-color-scheme:dark){.tag.dc{background:#4a1631;color:#ffc2e0}}
+.panel{position:fixed;left:12px;right:12px;bottom:12px;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.panel h2{margin:0 0 2px;font-size:17px}.panel .role{color:var(--mut);font-size:13px;margin-bottom:8px}
+.panel h3{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.panel ul{margin:0;padding-left:18px}.panel li{margin:2px 0}
+.ok li::marker{color:#34c77b}.ask li::marker{color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.panel{max-height:58vh;overflow:auto}
+.btns{display:flex;gap:8px;margin-top:10px}
+button.b{font:inherit;font-size:13px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+button.b.ok{background:#1f9d5b;border-color:#1f9d5b;color:#fff}
+.act{border:1px solid var(--acc);border-radius:12px;padding:10px;margin:8px 0;font-size:13px}
+.act code{display:block;white-space:pre-wrap;word-break:break-all;font-size:12px;background:rgba(127,127,127,.12);border-radius:8px;padding:6px;margin:6px 0}
+button.b.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.rep{border-top:1px solid var(--line);padding:8px 0}.rep:first-of-type{border-top:0}
+.rep .h{display:flex;gap:6px;align-items:baseline;font-size:12px;color:var(--mut)}
+.rep .t{font-weight:600;font-size:14px;margin:1px 0}.rep .x{font-size:13px;color:var(--mut)}
+.lv{display:inline-block;width:8px;height:8px;border-radius:50%}
+.lv.ok{background:#34c77b}.lv.warn{background:#f0a030}.lv.ask{background:#e5484d}
+#log .m{margin:6px 0;font-size:14px;white-space:pre-wrap}#log .me{color:var(--mut)}
+#cf{display:flex;gap:6px;margin-top:8px}#cf input{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit}
+.deskTag{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tag.room{background:transparent;border:0;color:var(--mut);font-size:11px;letter-spacing:.5px;text-transform:uppercase;opacity:.9;font-weight:600}
+.hint{position:fixed;right:14px;top:14px;color:var(--mut);font-size:12px;pointer-events:none}
+</style>
+<canvas id="c" aria-label="MSR agent-уудын 3D оффис"></canvas>
+<div class="top"><h1>MSR 3D оффис</h1><p>Чирж эргүүл. Agent ажилгүй үедээ унтана; дарж ярилцвал сэрнэ. Хайрцаг дээр дарж тайлан унш.</p></div>
+<div id="tags"></div>
+<div class="panel" id="panel"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const AGENTS=[
+ {id:'team',name:'msr-team',role:'Багийн ахлагч',color:0xff5a3c,pos:[2,0,-3.6],
+  ok:['Хүсэлтийг зөв agent-д хуваарилна','Үр дүнг нэг тайлан болгож нэгтгэнэ','Өдрийн шалгалтыг дарааллаар ажиллуулна'],
+  ask:['Өөрөө өөрчлөлт хийхгүй','Ростер, Discord пост, устгал: зөвхөн таны зөвшөөрлөөр']},
+ {id:'roster',name:'msr-roster',role:'Ростер шалгагч',color:0x3c9bff,pos:[-6,0,-3.6],
+  ok:['msr_discord_teams-ийг зөвхөн уншина','Давхар Game ID, 5-аас бага баг, клон мөрийг олно','Давхар мөрийг сайтын кодоос хасна'],
+  ask:['Ростер, Game ID засах: санал болгоод хүлээнэ']},
+ {id:'results',name:'msr-results',role:'Үр дүн, veto',color:0xffc43c,pos:[-2,0,-3.6],
+  ok:['Алдаатай msr_result_pending мөрийг олно','Credit дууссан алдааг дахин ажиллуулна','Багийн нэр тааруулах санал гаргана'],
+  ask:['Үр дүнг гараар засах: санал болгоно']},
+ {id:'cleanup',name:'msr-cleanup',role:'Ticket цэвэрлэгээ',color:0x34c77b,pos:[6,0,-3.6],
+  ok:['Хоосон ticket сувгийг жагсаана','Хүн бичсэн сувгийг тусад нь ялгана'],
+  ask:['Устгахгүй: устгал таны зөвшөөрлөөр']},
+ {id:'tour',name:'msr-tournament',role:'Тэмцээн, оноо, MVP',color:0xb06bff,pos:[2,0,6.2],
+  ok:['Байр, Tournament Points тооцно','MVP, EVP-г rating-аар гаргана','news ноорог бэлдэнэ'],
+  ask:['Discord пост хийхгүй, @everyone зөвхөн таны хэлсний дараа']},
+ {id:'poster',name:'msr-poster',role:'Постер дизайнер',color:0xff6fb1,pos:[-6,0,6.2],
+  ok:['Тоглолт, MVP, ялагчийн постер зурна','Нэр, тоог сайтын өгөгдлөөс шалгана'],
+  ask:['Kling фон (~2 credit): эхлээд асууна','Discord руу өөрөө илгээхгүй']},
+ {id:'deploy',name:'msr-deploy',role:'Deploy шалгагч',color:0x20d4d0,pos:[-2,0,6.2],
+  ok:['check.py ажиллуулна','Light data экспортлож, push хийнэ','Production дээр шалгана'],
+  ask:['Force push, мэдээллийн сан өөрчлөх: хориотой']},
+ {id:'bugfix',name:'msr-bugfix',role:'Алдаа хайж засагч',color:0xe84a5f,pos:[6,0,6.2],
+  ok:['Сайтыг desktop + mobile-аар нээж алдаа хайна','JS/UI-ийн алдааг бага өөрчлөлтөөр засна','check.py-аар шалгаад push хийнэ'],
+  ask:['Өгөгдлийн алдаа (баг, ростер, үр дүн): зөвхөн тайлагнана','Discord пост, мэдээллийн сан бичих: хориотой']}
+];
+const ROOMCFG={};
+[['roster',-6,0],['results',-2,0],['team',2,0],['cleanup',6,0],['poster',-6,1],['deploy',-2,1],['tour',2,1],['bugfix',6,1]].forEach(function(r){const a=AGENTS.find(x=>x.id===r[0]),cx=r[1],fr=!!r[2];
+  ROOMCFG[r[0]]={cx,front:fr,inP:{x:cx,z:fr?5.85:-2.75},outP:{x:cx,z:fr?4.6:-1.3},spot:{x:cx*.1,z:fr?2.85:1.05},home:{x:cx,z:a.pos[2]+.95}}});
+const $=s=>document.querySelector(s);
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const dark=!matchMedia('(prefers-color-scheme: light)').matches;
+scene.background=new THREE.Color(dark?0x12151b:0xd3d6d8);
+scene.fog=new THREE.Fog(scene.background,18,34);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);
+cam.position.set(10,9.5,12.5);
+const controls=new THREE.OrbitControls(cam,canvas);
+controls.target.set(1,.8,1.6);controls.enableDamping=true;controls.maxPolarAngle=1.38;controls.minDistance=5;controls.maxDistance=20;
+scene.add(new THREE.HemisphereLight(0xffffff,dark?0x1c2233:0x9aa4b8,dark?.75:.95));
+const sun=new THREE.DirectionalLight(0xffffff,dark?.8:.7);sun.position.set(6,10,5);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});scene.add(sun);
+renderer.shadowMap.enabled=true;
+const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o));
+function box(w,h,d,c,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),std(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m}
+// room
+const floor=box(16,.2,13.2,dark?0x2b2220:0x5a4642,0,-.1,1.6);scene.add(floor);
+const rug=box(11,.02,3.2,dark?0x33292a:0x4d3a37,0,.01,1.4);scene.add(rug);
+scene.add(box(16,4,.2,dark?0x8a909c:0xf0f1f3,0,1.9,-5));
+scene.add(box(.2,4,13.2,dark?0x7d8390:0xe2e4e8,-8,1.9,1.6));
+[-6,-2,6].forEach(x=>{scene.add(box(1.5,.95,.05,0x232a36,x,3.0,-4.92));scene.add(box(1.6,.05,.09,0x3a4150,x,3.5,-4.9));scene.add(box(1.6,.05,.09,0x3a4150,x,2.52,-4.9))});
+// wall logo
+const lc=document.createElement('canvas');lc.width=512;lc.height=128;const lx=lc.getContext('2d');
+lx.fillStyle='#ff5a3c';lx.font='bold 84px system-ui,sans-serif';lx.textBaseline='middle';lx.fillText('MSR',10,64);
+lx.fillStyle=dark?'#e9edf5':'#141824';lx.font='34px system-ui,sans-serif';lx.fillText('Standoff 2 Mongolia',200,66);
+const logo=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lc),transparent:true}));
+logo.position.set(2,3.3,-4.88);logo.scale.set(.74,.74,1);scene.add(logo);
+// desks + agents
+const bots=[],pick=[];
+function addAgent(a){
+  const g=new THREE.Group();g.position.set(a.pos[0],0,a.pos[2]);
+  g.add(box(2.2,.1,1.1,0xc9772f,0,.75,0));
+  [-1.05,1.05].forEach(x=>g.add(box(.06,.7,1.0,0x2b2f38,x,.35,0)));g.add(box(2.1,.5,.04,0x2b2f38,0,.5,-.5));
+  g.add(box(2.5,1.05,.06,0xc9ccd2,0,1.0,-.62));g.add(box(.06,1.05,1.3,0xc9ccd2,-1.22,1.0,.0));
+  const scr=box(.9,.55,.06,0x0c0f16,0,1.28,-.3);g.add(scr);
+  const glow=box(.82,.47,.02,a.color,0,1.28,-.265,{emissive:a.color,emissiveIntensity:.9,roughness:.4});g.add(glow);
+  g.add(box(.1,.25,.1,0x222733,0,.95,-.3));
+  g.add(box(.7,.04,.25,0x2a3040,0,.82,.15));
+  // desk props: lamp, mug, papers, under-desk cabinet
+  g.add(box(.2,.03,.2,0x2a3040,-.85,.82,-.3));g.add(box(.03,.4,.03,0x2a3040,-.85,1.02,-.3));g.add(box(.22,.06,.14,a.color,-.8,1.24,-.26,{emissive:a.color,emissiveIntensity:.6}));
+  g.add(box(.09,.1,.09,0xf1f3f8,.85,.85,.05));g.add(box(.3,.02,.38,0xf1f3f8,.55,.82,.28));g.add(box(.28,.02,.36,0xdde3ee,.57,.84,.3));
+  g.add(box(.5,.6,.55,0xe9dcb0,.62,.37,-.1));[.18,.37,.56].forEach(y=>g.add(box(.44,.015,.02,0x222733,.62,y,.18)));
+  const b=new THREE.Group();b.position.set(0,0,.95);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.24,.32,.95,16),std(a.color,{roughness:.45}));
+  body.position.y=.62;body.castShadow=true;b.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.26,18,14),std(0xf1f3f8,{roughness:.35}));head.position.y=1.28;head.castShadow=true;b.add(head);
+  const visor=box(.34,.1,.08,0x0b0e15,0,1.3,-.2);b.add(visor);
+  [-.08,.08].forEach(x=>b.add(box(.05,.05,.03,a.color,x,1.3,-.245,{emissive:a.color,emissiveIntensity:1})));
+  const chair=box(.6,.08,.6,0x1f2430,0,.35,0);chair.position.z=.1;b.add(chair);b.add(box(.56,.5,.07,0x1f2430,0,.62,.42));b.add(box(.06,.3,.06,0x555b68,0,.18,.1));b.add(box(.5,.05,.5,0x1f2430,0,.04,.1));
+  const armL=box(.1,.42,.1,a.color,-.34,.8,-.12),armR=box(.1,.42,.1,a.color,.34,.8,-.12);b.add(armL);b.add(armR);
+  const paper=box(.3,.02,.4,0xffffff,0,.95,-.5);paper.visible=false;b.add(paper);
+  g.add(b);
+  g.userData={a,b,head,body,glow,armL,armR,paper};
+  g.traverse(o=>{if(o.isMesh){o.userData.agent=a;pick.push(o)}});
+  scene.add(g);bots.push(g);
+}
+AGENTS.forEach(addAgent);
+const SAY={
+ team:['хүсэлт хуваарилж байна','тайлан нэгтгэж байна','багийг шалгаж байна'],
+ roster:['давхар Game ID хайж байна','ростер уншиж байна','5-аас бага баг шалгаж байна'],
+ results:['pending мөр шалгаж байна','veto тааруулж байна','credit шалгаж байна'],
+ cleanup:['хоосон ticket хайж байна','суваг уншиж байна','жагсаалт гаргаж байна'],
+ tour:['TP оноо бодож байна','MVP rating тооцож байна','news ноорог бичиж байна'],
+ poster:['постер зурж байна','лого тааруулж байна','фон сонгож байна'],
+ deploy:['check.py ажиллуулж байна','push хийж байна','сайт шалгаж байна'],
+ bugfix:['сайтыг нээж алдаа хайж байна','console шалгаж байна','алдаа засаж байна']};
+const DOORY=-0.55; // lead's podium front
+bots.forEach((g,i)=>{const u=g.userData;u.awakeUntil=0;u.st='sleep';u.say='унтаж байна 💤';u.t=0;u.next=3+Math.random()*7+i;u.say=SAY[u.a.id][0];u.k=0;u.home=new THREE.Vector3(0,0,.95);u.tgt=new THREE.Vector3(0,0,.95)});
+function localOf(g,wx,wz){return new THREE.Vector3(wx-g.position.x,0,wz-g.position.z)}
+function wakeAgent(id,ms,deliver){const g=bots.find(b=>b.userData.a.id===id);if(!g)return;const u=g.userData;u.awakeUntil=Math.max(u.awakeUntil,Date.now()+ms);if(deliver&&u.st==='work'){u.t=0;u.next=.8}}
+function scheduleWindow(){const h=new Date(Date.now()+8*3600e3);const hh=h.getUTCHours(),mm=h.getUTCMinutes();return (hh===0||hh===12)&&mm<20}
+function think(u,now){u.k=(u.k+1)%3;u.say=SAY[u.a.id][u.k]}
+// report desk
+const deskMeshes=[];
+(function(){const add=(m)=>{m.userData.desk=true;deskMeshes.push(m);pick.push(m);scene.add(m)};
+ add(box(1.5,.08,.8,dark?0x4a5470:0xb08a5a,0,.72,2.0));
+ [[-.65,-.3],[.65,-.3],[-.65,.3],[.65,.3]].forEach(l=>add(box(.08,.7,.08,0x3a3f4f,l[0],.35,2.0+l[1])));
+ add(box(.9,.12,.5,0xe9edf5,0,.82,2.0));add(box(.9,.12,.5,0xffd36e,.03,.94,2.0));add(box(.9,.1,.5,0xf1f3f8,-.02,1.05,2.0));
+ add(box(.34,.34,.34,0xff5a3c,.55,.97,1.85,{emissive:0xff5a3c,emissiveIntensity:.5}));
+})();
+const deskTag=document.createElement('div');deskTag.className='tag deskTag';deskTag.textContent='Тайлангийн хайрцаг';$('#tags').appendChild(deskTag);
+// team lead podium
+const pod=box(3.4,.12,2.4,dark?0x2b3550:0x9aa7c4,2,.06,-3.4);scene.add(pod);
+
+// ---- office furniture (original low-poly pieces, inspired by office-furniture catalogs) ----
+const wood=dark?0x7a5a3a:0xa07a52,wood2=dark?0x5d4630:0x8d6a45,metal=dark?0x58627c:0x98a2b6,white=0xe9edf5;
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const bookCols=[0xd9453d,0x3c82d9,0xe2b13c,0x3cb878,0x8a5cd6,0xf0f0f0,0xe5772f];
+function bookcase(x,z,ry,w){w=w||1.3;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;
+  const mt=0xb9bec8,mt2=0xd6d9df;g.add(box(w,2.3,.06,mt2,0,1.15,-.19));[-1,1].forEach(k=>g.add(box(.07,2.3,.42,mt,k*(w/2-.035),1.15,0)));
+  [.05,.62,1.14,1.66,2.2].forEach(y=>g.add(box(w,.06,.42,mt,0,y,0)));
+  [.66,1.18,1.7].forEach(y0=>{let px=-w/2+.1;while(px<w/2-.14){const bw=.07+rnd()*.06,bh=.3+rnd()*.17;g.add(box(bw,bh,.28,bookCols[Math.floor(rnd()*bookCols.length)],px+bw/2,y0+bh/2+.03,0));px+=bw+.01}});
+  g.add(box(w-.1,.5,.4,mt2,0,.33,.0));[-1,1].forEach(k=>g.add(box(w/2-.08,.42,.02,mt,k*(w/4),.33,.21)));
+  scene.add(g)}
+function filing(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;
+  g.add(box(.6,1.3,.6,metal,0,.65,0));[.25,.65,1.05].forEach(y=>{g.add(box(.52,.32,.02,dark?0x6b7592:0xaab3c6,0,y,.31));g.add(box(.2,.03,.03,0x222733,0,y+.08,.335))});scene.add(g)}
+function printerStation(x,z){const g=new THREE.Group();g.position.set(x,0,z);
+  g.add(box(1.5,.08,.7,wood,0,.8,0));[[-.65,-.28],[.65,-.28],[-.65,.28],[.65,.28]].forEach(p=>g.add(box(.07,.8,.07,0x3a3f4f,p[0],.4,p[1])));
+  g.add(box(.7,.32,.5,white,-.3,.99,0));g.add(box(.66,.06,.46,0x2a3040,-.3,1.18,0));g.add(box(.5,.02,.3,0xffffff,-.3,1.22,.12));g.add(box(.2,.05,.03,0x34c77b,-.5,1.0,.26,{emissive:0x34c77b,emissiveIntensity:.8}));
+  g.add(box(.5,.04,.35,0xf1f3f8,.45,.86,0));g.add(box(.5,.14,.35,0xf1f3f8,.45,.93,0));
+  g.add(box(.8,.9,.7,white,1.4,.45,0));g.add(box(.78,.1,.68,0x2a3040,1.4,.95,0));g.add(box(.3,.15,.02,0x3c9bff,1.4,.78,.36,{emissive:0x3c9bff,emissiveIntensity:.7}));scene.add(g)}
+function waterCooler(x,z){const g=new THREE.Group();g.position.set(x,0,z);
+  g.add(box(.42,.95,.42,white,0,.475,0));g.add(box(.2,.06,.06,0x3c9bff,0,.8,.23));g.add(box(.2,.06,.06,0xe5484d,0,.7,.23));
+  const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.5,16),std(0x6ec3ff,{transparent:true,opacity:.7,roughness:.15}));bottle.position.y=1.22;bottle.castShadow=true;g.add(bottle);scene.add(g)}
+function sofa(x,z,ry,len){len=len||2.2;const c=dark?0x4a6a96:0x5b86bf,c2=dark?0x587bab:0x6e98d1;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;
+  g.add(box(len,.4,.9,c,0,.3,0));g.add(box(len,.65,.22,c,0,.75,-.34));[-1,1].forEach(k=>g.add(box(.22,.6,.9,c,k*(len/2-.11),.6,0)));
+  g.add(box(len/2-.2,.14,.62,c2,-len/4+.05,.57,.1));g.add(box(len/2-.2,.14,.62,c2,len/4-.05,.57,.1));scene.add(g)}
+function table(x,z,w,d,col){const g=new THREE.Group();g.position.set(x,0,z);
+  g.add(box(w,.06,d,col||wood,0,.45,0));[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(p=>g.add(box(.06,.45,.06,0x3a3f4f,p[0]*(w/2-.08),.22,p[1]*(d/2-.08))));scene.add(g);return g}
+function chair(x,z,ry,col){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;
+  g.add(box(.45,.06,.45,col,0,.45,0));g.add(box(.45,.5,.06,col,0,.75,-.2));g.add(box(.05,.42,.05,0x2a3040,0,.22,0));g.add(box(.4,.04,.4,0x2a3040,0,.03,0));scene.add(g)}
+function bin(x,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.45,14),std(metal));m.position.set(x,.22,z);m.castShadow=true;scene.add(m)}
+function floorLamp(x,z){const p=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.6,8),std(0x2a3040));p.position.set(x,.8,z);scene.add(p);
+  scene.add(box(.3,.03,.3,0x2a3040,x,.02,z));const sh=new THREE.Mesh(new THREE.CylinderGeometry(.14,.26,.3,14),std(0xffe9b0,{emissive:0xffd36e,emissiveIntensity:.7}));sh.position.set(x,1.65,z);scene.add(sh)}
+// back wall: bookcases, cabinets, whiteboard, pinboard, clock
+bookcase(-6,-4.72,0);bookcase(-2,-4.72,0);bookcase(6,-4.72,0);filing(.45,-4.55,0);filing(3.55,-4.55,0);bookcase(-6,7.92,Math.PI);bookcase(2,7.92,Math.PI);bookcase(6,7.92,Math.PI);filing(-2,7.85,Math.PI);
+(function(){const wb=box(2.4,1.3,.05,0xf6f8fc,2,1.85,-4.88);scene.add(wb);scene.add(box(2.5,1.4,.04,0x5a6176,2,1.85,-4.9));
+  const wc=document.createElement('canvas');wc.width=768;wc.height=400;const wx=wc.getContext('2d');
+  const wtex=new THREE.CanvasTexture(wc);const wp=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.2),new THREE.MeshBasicMaterial({map:wtex}));wp.position.set(2,1.85,-4.84);scene.add(wp);
+  window.updateWB=function(){const now=new Date();
+    const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ulaanbaatar',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(now);
+    const g=k=>Number((f.find(x=>x.type===k)||{}).value||0);const H=g('hour')%24,M=g('minute'),S=g('second');
+    const ub=new Date(now.getTime()+8*3600e3);const d=(ub.getUTCMonth()+1)+'-р сарын '+ub.getUTCDate()+', '+['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'][ub.getUTCDay()]+' гараг';
+    const nextH=H<12?12:24;let mins=(nextH-H)*60-M-(S>0?1:0);if(mins<0)mins=0;
+    wx.fillStyle='#f6f8fc';wx.fillRect(0,0,768,400);
+    wx.fillStyle='#ff5a3c';wx.font='bold 34px system-ui,sans-serif';wx.textAlign='center';wx.fillText('УБ ЦАГ',384,52);
+    wx.fillStyle='#141824';wx.font='bold 150px system-ui,sans-serif';wx.fillText(String(H).padStart(2,'0')+':'+String(M).padStart(2,'0'),384,205);
+    wx.fillStyle='#5a6176';wx.font='30px system-ui,sans-serif';wx.fillText(d,384,255);
+    wx.fillStyle='#3c9bff';wx.fillRect(60,285,648,4);
+    wx.fillStyle='#141824';wx.font='28px system-ui,sans-serif';wx.fillText('Дараагийн шалгалт '+String(nextH%24).padStart(2,'0')+':00 · '+Math.floor(mins/60)+' ц '+(mins%60)+' мин',384,340);
+    wtex.needsUpdate=true};
+  window.updateWB();
+  scene.add(box(2,.04,.1,0x5a6176,2,1.2,-4.82));
+  const cl=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,24),std(0xf6f8fc));cl.rotation.x=Math.PI/2;cl.position.set(-2,3.3,-4.85);scene.add(cl);
+  scene.add(box(.03,.24,.02,0x141824,-2,3.38,-4.81));scene.add(box(.2,.03,.02,0xff5a3c,-1.92,3.3,-4.81));})();
+waterCooler(-7.4,-.7);bin(7.4,-.8);bin(-7.4,3.5);
+// left wall: pinboard + lounge
+(function(){scene.add(box(.04,1.2,1.8,0xc79a63,-7.88,2.3,1.3));
+  [[-.5,.3,0xffe066],[0,.35,0xff8fa3],[.5,.25,0x8fd3ff],[-.3,-.25,0xb8f0b0],[.35,-.2,0xffe066]].forEach(n=>scene.add(box(.02,.28,.28,n[2],-7.85,2.3+n[1]*.7,1.3+n[0]*1.4)))})();
+floorLamp(-7.5,3.3);
+// front right: meeting corner
+// meeting room (right end of the hall), cubicle cluster + reception (left), pillars, shelves, sofa
+scene.add(box(3.8,.2,3.8,dark?0x2b2220:0x5a4642,9.9,-.1,2.0));
+wallSeg(8,.2,11.8,.2);wallSeg(8,3.8,11.8,3.8);wallSeg(11.8,.2,11.8,3.8);
+scene.add(box(.05,.9,1.8,0x232a36,11.72,2.9,2.0));
+table(9.9,2.0,2.2,1.0,wood);[[9.0,1.45,0],[9.9,1.45,0],[10.8,1.45,0],[9.0,2.55,Math.PI],[9.9,2.55,Math.PI],[10.8,2.55,Math.PI]].forEach(c=>chair(c[0],c[1],c[2],0x1f2430));
+function cubicle(x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const cream=0xe9dcb0,pan=0xc9ccd2;
+  g.add(box(1.3,.06,.62,cream,0,.72,-.1));g.add(box(.6,.06,.9,cream,-.35,.72,.15));g.add(box(.05,.7,.55,cream,.62,.35,-.1));g.add(box(.05,.7,.8,cream,-.62,.35,.2));
+  g.add(box(1.5,1.25,.07,pan,0,.63,-.45));g.add(box(.07,1.25,1.1,pan,-.75,.63,.1));
+  g.add(box(.42,.3,.04,0x1d222c,.1,.93,-.3));g.add(box(.08,.12,.08,0x1d222c,.1,.8,-.3));
+  g.add(box(.4,.07,.4,0x2a303c,.1,.45,.45));g.add(box(.4,.4,.06,0x2a303c,.1,.7,.68));g.add(box(.06,.42,.06,0x555b68,.1,.22,.45));scene.add(g)}
+cubicle(-6.35,1.0,0);cubicle(-5.0,1.0,0);cubicle(-6.35,2.2,Math.PI);cubicle(-5.0,2.2,Math.PI);
+cubicle(4.7,1.0,0);cubicle(6.05,1.0,0);cubicle(4.7,2.2,Math.PI);cubicle(6.05,2.2,Math.PI);
+scene.add(box(.6,1.05,2.2,0xa5784f,-7.5,.52,1.5));scene.add(box(.7,.06,2.3,0x6e4b2f,-7.5,1.06,1.5));scene.add(box(.3,.5,.05,0x232a36,-7.4,1.4,1.2));
+[[-3.3,1.4],[3.3,1.4]].forEach(p=>{scene.add(box(.5,2.7,.5,0xe4e6ea,p[0],1.35,p[1]));scene.add(box(.56,.1,.56,0xc3c7ce,p[0],.05,p[1]))});
+sofa(7.45,4.0,-Math.PI/2);
+
+// ---- rooms: glass partitions with doorways ----
+const glassMat=()=>new THREE.MeshStandardMaterial({color:0x9fd3ff,transparent:true,opacity:.16,roughness:.1,depthWrite:false});
+function wallSeg(x1,z1,x2,z2){const L=Math.hypot(x2-x1,z2-z1),cx=(x1+x2)/2,cz=(z1+z2)/2,ang=Math.atan2(-(z2-z1),x2-x1);
+  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=ang;
+  g.add(box(L+.06,1.3,.14,dark?0xb4b9c4:0xf4f5f7,0,.65,0));g.add(box(L+.06,.05,.18,0xc3c7ce,0,1.32,0));g.add(box(L+.06,.12,.16,0x5a4642,0,.06,0));scene.add(g)}
+// one room per agent: back row (roster, results, team, cleanup) and front row (poster, deploy, tournament, bugfix)
+[-4,0,4].forEach(x=>wallSeg(x,-5,x,-2));wallSeg(8,-5,8,-2);wallSeg(8,-2,8,1.2);wallSeg(8,2.4,8,5.2);
+(function(){const BX=[-8,-4,0,4,8],C=[-6,-2,2,6];for(let i=0;i<4;i++){wallSeg(BX[i],-2,C[i]-.8,-2);wallSeg(C[i]+.8,-2,BX[i+1],-2)}
+  const FX=[-8,-4,0,4,8],F=[-6,-2,2,6];[-4,0,4,8].forEach(x=>wallSeg(x,5.2,x,8.2));
+  for(let i=0;i<4;i++){wallSeg(FX[i],5.2,F[i]-.8,5.2);wallSeg(F[i]+.8,5.2,FX[i+1],5.2)}})();
+const ROOMS=[['Ростер',-6,3.05,-3.0],['Үр дүн',-2,3.05,-3.0],['Багийн ахлагч',2,3.05,-3.0],['Ticket',6,3.05,-3.0],['Постер',-6,3.05,7.4],['Deploy',-2,3.05,7.4],['Тэмцээн',2,3.05,7.4],['Алдаа засагч',6,3.05,7.4],['Ширээний хэсэг',-5.7,1.9,.5],['Ширээний хэсэг',5.3,1.9,.5],['Хүлээн авалт',-7.5,1.9,1.5],['Уулзалтын өрөө',9.8,1.9,2.0]];
+const roomEls=ROOMS.map(r=>{const d=document.createElement('div');d.className='tag room';d.textContent=r[0];$('#tags').appendChild(d);return d});
+// plants
+[[-7.3,4.0],[7.3,-.8]].forEach(p=>{scene.add(box(.5,.5,.5,0x7a5a3a,p[0],.25,p[1]));const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.6,0),std(0x2f9e5b));l.position.set(p[0],.95,p[1]);l.castShadow=true;scene.add(l)});
+// labels
+const DISCORD=['team','roster','results','cleanup','poster','tour'];
+const tagEls=AGENTS.map(a=>{const d=document.createElement('div');d.className='tag'+(DISCORD.includes(a.id)?' dc':'');d.textContent=a.name;$('#tags').appendChild(d);return d});
+const REPORTS=[];let reportsLoaded=false;
+const NAME={};AGENTS.forEach(a=>NAME[a.id]=a.name);
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+const history={};
+function panel(a){
+  const P=$('#panel');P.textContent='';
+  const hex='#'+a.color.toString(16).padStart(6,'0');
+  const h2=el('h2');const dot=el('span','dot');dot.style.background=hex;h2.append(dot,a.name);
+  P.append(h2,el('div','role',a.role));
+  P.append(el('h3',null,'Автоматаар хийнэ'));const u1=el('ul','ok');a.ok.forEach(x=>u1.append(el('li',null,x)));P.append(u1);
+  P.append(el('h3',null,'Зөвшөөрөл хэрэгтэй / хориотой'));const u2=el('ul','ask');a.ask.forEach(x=>u2.append(el('li',null,x)));P.append(u2);
+  const mine=REPORTS.filter(r=>r.agent===a.id).slice(0,2);
+  if(mine.length){P.append(el('h3',null,'Сүүлийн тайлан'));mine.forEach(r=>P.append(repRow(r)))}
+  const bt=el('div','btns');const cb=el('button','b pri','Ярилцах');bt.append(cb);P.append(bt);
+  cb.onclick=()=>{bt.remove();chatUI(a,P)};
+  if(history[a.id]&&history[a.id].length){bt.remove();chatUI(a,P)}
+}
+function repRow(r){const d=el('div','rep');const h=el('div','h');const lv=el('span','lv '+(r.level||'ok'));
+  let when='';try{when=new Date(r.ts).toLocaleString('mn-MN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){when=String(r.ts||'')}
+  h.append(lv,(NAME[r.agent]||r.agent)+' · '+when);d.append(h,el('div','t',r.title||''));if(r.text)d.append(el('div','x',r.text));return d}
+function reportsPanel(){
+  sel=null;const P=$('#panel');P.textContent='';
+  P.append(el('h2',null,'Тайлангийн хайрцаг'),el('div','role',reportsLoaded?(REPORTS.length?REPORTS.length+' тайлан':'Одоогоор тайлан алга'):'Ачаалж байна...'));
+  REPORTS.slice(0,12).forEach(r=>P.append(repRow(r)));
+  if(!REPORTS.length&&reportsLoaded)P.append(el('div','x','12:00 ба 00:00-ийн шалгалтын дараа тайлан энд орж ирнэ.'));
+}
+async function chatUI(a,P){
+  P.append(el('h3',null,'Ярилцах'));const log=el('div');log.id='log';P.append(log);
+  (history[a.id]||[]).forEach(m=>log.append(el('div','m '+(m.r==='u'?'me':''),(m.r==='u'?'Та: ':a.name+': ')+m.t)));
+  const f=el('form');f.id='cf';const inp=el('input');inp.placeholder=a.name+'-аас асуух...';inp.autocomplete='off';const sb=el('button','b pri','Илгээх');sb.type='submit';f.append(inp,sb);P.append(f);
+  const sample=await claude.use('sample').catch(()=>null);
+  if(!sample){f.remove();log.append(el('div','m me','Энд ярилцах боломжгүй байна (нэвтэрсэн үед ажиллана).'));return}
+  f.onsubmit=async ev=>{ev.preventDefault();const q=inp.value.trim();if(!q)return;inp.value='';
+    wakeAgent(a.id,90000,true);const H=history[a.id]=history[a.id]||[];H.push({r:'u',t:q});log.append(el('div','m me','Та: '+q));
+    const out=el('div','m',a.name+': ...');log.append(out);sb.disabled=true;
+    const tools=makeTools(a,log,P);
+    const reps=REPORTS.slice(0,8).map(r=>'- ['+(r.ts||'')+'] '+(NAME[r.agent]||r.agent)+' ('+(r.level||'ok')+'): '+(r.title||'')+' — '+(r.text||'')).join('\n')||'(тайлан алга)';
+    const prompt='Чи MSR (Mongolian Standoff Ranks, Standoff 2 Mongolia) төслийн "'+a.name+'" agent. Үүрэг: '+a.role+'.\nАвтоматаар хийдэг: '+a.ok.join('; ')+'.\nЗөвшөөрөл хэрэгтэй/хориотой: '+a.ask.join('; ')+'.\nХамгийн сүүлийн тайлангууд (хайрцаг дахь):\n'+reps+'\n\nДүрэм: Монгол хэлээр, богино (2-4 өгүүлбэр), найрсаг. Зөвхөн дээрх тайлан болон үүргээсээ хариул; мэдэхгүй зүйлийг зохиохгүй, "тайланд алга" гэж хэл. Чи run_select хэрэгслээр Supabase-ээс (project gqepygqtgosvpfirahgd, msr_ хүснэгтүүд: msr_discord_teams, msr_result_pending, msr_live_results, msr_live_schedule гэх мэт) зөвхөн SELECT-ээр шалгаж болно — тоо баримтыг таамаглахгүй, эхлээд шалга. Өөрчлөлт хэрэгтэй бол propose_change-ээр яг SQL болон тайлбарыг санал болго; хэрэглэгч өөрөө картан дээрх товчоор зөвшөөрнө, чи өөрөө гүйцэтгэхгүй. Discord пост, устгал, сайтын код хийхгүй — эдгээрийг Claude-д чатаар хүсэхийг хэл.\n\nЯриа:\n'+H.slice(-8).map(m=>(m.r==='u'?'Хэрэглэгч: ':'Чи: ')+m.t).join('\n')+'\nЧи:';
+    try{const res=await sample(prompt,{cache:false,modelTier:'default',tools,onText:({text})=>{out.textContent=a.name+': '+text}});
+      const t=(res.text||'').trim();out.textContent=a.name+': '+t;H.push({r:'a',t})}
+    catch(e){out.textContent=a.name+': '+(e&&e.code==='rate_limited'?'Түр хүлээгээд дахин оролдоно уу.':'Хариулж чадсангүй.')}
+    wakeAgent(a.id,25000);sb.disabled=false;P.scrollTop=P.scrollHeight};
+}
+const SQL_BAD=/\b(delete|drop|alter|truncate|grant|revoke|copy|create|vacuum)\b|pg_|net\.|\bdo\b|;/i;
+const WRITE_OK={roster:['msr_discord_teams'],results:['msr_result_pending'],team:[],cleanup:[],tour:[],poster:[],deploy:[],bugfix:[]};
+function cleanSql(q){return String(q||'').trim().replace(/;+\s*$/,'')}
+function makeTools(a,log,P){
+  const run=async sql=>{const mcp=await claude.use('mcp');if(!mcp)throw new Error('Supabase холболт алга');
+    const r=await mcp.callTool('Supabase','execute_sql',{project_id:'gqepygqtgosvpfirahgd',query:sql});
+    return typeof r.payload==='string'?r.payload:JSON.stringify(r.payload)};
+  const t=[{name:'run_select',description:'Run ONE read-only SQL SELECT on the MSR Supabase database and return rows as text. No semicolons, no writes.',
+    inputSchema:{type:'object',properties:{sql:{type:'string'}},required:['sql']},
+    execute:async({sql})=>{const q=cleanSql(sql);
+      if(!/^(select|with)\b/i.test(q)||SQL_BAD.test(q)||/\b(insert|update)\b/i.test(q)||q.length>1500)throw new Error('Зөвхөн нэг SELECT зөвшөөрнө');
+      const o=el('div','m me','⚙ шалгаж байна: '+q.slice(0,90));log.append(o);
+      const r=await run(q);return r.length>3500?r.slice(0,3500)+'…(таслав)':r}}];
+  const tables=WRITE_OK[a.id]||[];
+  if(tables.length)t.push({name:'propose_change',description:'Propose ONE UPDATE or INSERT (tables: '+tables.join(', ')+'). It is NOT executed: the user sees a card and approves with a button. Give a plain Mongolian description and exact SQL.',
+    inputSchema:{type:'object',properties:{description:{type:'string'},sql:{type:'string'}},required:['description','sql']},
+    execute:async({description,sql})=>{const q=cleanSql(sql);
+      const m=q.match(/^(?:update\s+(?:public\.)?(\w+)|insert\s+into\s+(?:public\.)?(\w+))/i);const tb=m&&(m[1]||m[2]);
+      if(!tb||!tables.includes(tb.toLowerCase())||SQL_BAD.test(q)||/\bwhere\b/i.test(q)===false&&/^update/i.test(q))throw new Error('Энэ agent зөвхөн '+tables.join(', ')+'-д WHERE-тэй UPDATE эсвэл INSERT санал болгоно');
+      actionCard(a,log,P,description,q,run);return 'Карт харууллаа. Хэрэглэгчийн зөвшөөрлийг хүлээж байна; гүйцэтгээгүй.'}});
+  return t}
+function actionCard(a,log,P,desc,sql,run){
+  const c=el('div','act');c.append(el('div',null,'Зөвшөөрөл хэрэгтэй: '+desc));c.append(el('code',null,sql));
+  const bt=el('div','btns');const ok=el('button','b ok','Зөвшөөрөх'),no=el('button','b','Болих');bt.append(ok,no);c.append(bt);log.append(c);
+  no.onclick=()=>{c.textContent='Цуцалсан.'};
+  ok.onclick=async()=>{ok.disabled=no.disabled=true;
+    try{const r=await run(sql);c.textContent='Хийгдлээ: '+desc+(r&&r!=='[]'?' ('+r.slice(0,200)+')':'');
+      try{const db=await claude.use('db');if(db)await db.doc('reports/a'+Date.now()).set({agent:a.id,title:desc.slice(0,120),text:'Таны зөвшөөрлөөр гүйцэтгэсэн.',level:'ok',ts:new Date().toISOString()})}catch(e){}}
+    catch(e){c.textContent='Алдаа: '+((e&&e.message)||'гүйцэтгэж чадсангүй')}}}
+const seen=new Set();let seenInit=false;
+(async function loadReports(){
+  const db=await (typeof claude!=='undefined'?claude.use('db'):Promise.resolve(null)).catch(()=>null);reportsLoaded=true;
+  if(!db){return}
+  try{db.collection('reports').orderBy('ts','desc').limit(30).onSnapshot(snap=>{
+    REPORTS.length=0;snap.docs.forEach(d=>{const x=d.data();REPORTS.push(x);if(seenInit&&!seen.has(d.id))wakeAgent(x.agent,120000,true);seen.add(d.id)});seenInit=true;reportsLoaded=true;
+    deskTag.textContent='Тайлангийн хайрцаг · '+REPORTS.length;
+    if(!sel)reportsPanel();else panel(sel)})}catch(e){}
+})();
+let sel=AGENTS[0];panel(sel);
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+canvas.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,cam);
+  const h=ray.intersectObjects(pick,false)[0];if(h&&h.object.userData.agent){sel=h.object.userData.agent;panel(sel)}else if(h&&h.object.userData.desk){reportsPanel()}
+});
+function size(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  if(innerWidth<600){cam.position.multiplyScalar(1.0)}}
+addEventListener('resize',size);size();
+if(innerWidth<600){cam.position.set(13.5,13.5,18);controls.target.set(1,.4,3)}
+const v=new THREE.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(t){
+  t*=.001;
+  const dt=Math.min(.05,(t-(frame.l||t)));frame.l=t;
+  bots.forEach((g,i)=>{const u=g.userData,sl=u.a===sel,bp=u.b.position;
+    u.t+=dt;
+    const awake=scheduleWindow()||Date.now()<u.awakeUntil;
+    if(!awake&&u.st==='work'){u.st='sleep';u.say='унтаж байна 💤'}
+    if(awake&&u.st==='sleep'){u.st='work';u.t=0;u.next=1.2;u.say=SAY[u.a.id][u.k]}
+    if(u.st==='sleep'){u.say='унтаж байна 💤';bp.y=0;u.b.rotation.y=0;u.head.rotation.x=.55;u.head.rotation.y=0;u.armL.rotation.x=u.armR.rotation.x=0;u.glow.material.emissiveIntensity=.08;u.b.scale.setScalar(sl?1.08:1);if(!reduce)bp.y=Math.sin(t*1.1+i)*.012;return}
+    u.head.rotation.x=0;
+    const C=ROOMCFG[u.a.id];
+    if(u.st==='work'){
+      u.b.rotation.y=0;u.paper.visible=false;
+      if(!reduce){u.armL.rotation.x=Math.sin(t*14+i)*.5;u.armR.rotation.x=Math.sin(t*14+i+1.7)*.5;u.head.rotation.y=Math.sin(t*.8+i)*.3;u.glow.material.emissiveIntensity=.7+.3*Math.sin(t*3+i)+(sl?.4:0)}
+      if(u.t>u.next){think(u,t);u.t=0;
+        if(u.a.id==='team'){const others=bots.filter(x=>x!==g),o=others[Math.floor(Math.random()*others.length)],oc=ROOMCFG[o.userData.a.id];
+          u.path=oc.front?[C.inP,C.outP,{x:C.cx,z:3.9},{x:oc.outP.x,z:3.9}]:[C.inP,C.outP,{x:oc.outP.x,z:-.85}];u.faceY=oc.front?Math.PI:0;u.say='шалгахаар явж байна';u.carry=false;u.vis=oc.front}
+        else{u.path=[C.inP,C.outP,C.spot];u.faceY=C.front?0:Math.PI;u.say='тайлан барьж яваа';u.carry=true;u.vis=false}
+        u.path=u.path.slice();u.back=(u.vis?[{x:C.cx,z:3.9}]:[]).concat([C.outP,C.inP,C.home]);u.st='go';u.next=9+Math.random()*10}
+    }else if(u.st==='go'||u.st==='back'){
+      const list=u.st==='go'?u.path:u.back,tg=list[0];
+      const dx=tg.x-g.position.x-bp.x,dz=tg.z-g.position.z-bp.z,d=Math.hypot(dx,dz);
+      u.paper.visible=!!u.carry&&u.st==='go';
+      if(d<.08){list.shift();
+        if(!list.length){if(u.st==='go'){u.st='stand';u.t=0;u.b.rotation.y=u.faceY;u.say=u.a.id==='team'?'шалгаж байна':'тайлан өглөө';u.paper.visible=false}
+          else{u.st='work';u.t=0;u.say=SAY[u.a.id][u.k];u.armL.rotation.x=u.armR.rotation.x=0;bp.y=0}}
+      }else{
+        const sp=1.5*dt;bp.x+=dx/d*Math.min(sp,d);bp.z+=dz/d*Math.min(sp,d);
+        u.b.rotation.y=Math.atan2(-dx,-dz);
+        if(!reduce){bp.y=Math.abs(Math.sin(t*9+i))*.07;const ca=u.paper.visible;u.armL.rotation.x=ca?-.9:Math.sin(t*9)*.5;u.armR.rotation.x=ca?-.9:-Math.sin(t*9)*.5}
+      }
+    }else if(u.st==='stand'){
+      bp.y=0;
+      if(u.t>2.2){u.st='back';u.say='буцаж яваа'}
+    }
+    if(u.st==='work'||u.st==='stand'){bp.y=reduce?0:Math.sin(t*1.6+i)*.02}
+    u.b.scale.setScalar(sl?1.08:1)});
+  if(Math.floor(t)!==frame.sec){frame.sec=Math.floor(t);if(window.updateWB)window.updateWB()}
+  controls.update();
+  bots.forEach((g,i)=>{v.set(g.position.x+g.userData.b.position.x,2.15,g.position.z+g.userData.b.position.z).project(cam);const e=tagEls[i];
+    e.style.left=((v.x+1)/2*innerWidth)+'px';e.style.top=((1-v.y)/2*innerHeight)+'px';e.style.display=v.z<1?'block':'none';
+    e.textContent=(DISCORD.includes(g.userData.a.id)?'💬 ':'')+g.userData.a.name+' · '+g.userData.say;e.style.borderColor=g.userData.a===sel?'#'+g.userData.a.color.toString(16).padStart(6,'0'):''});
+  ROOMS.forEach((r,i)=>{v.set(r[1],r[2],r[3]).project(cam);const e=roomEls[i];e.style.left=((v.x+1)/2*innerWidth)+'px';e.style.top=((1-v.y)/2*innerHeight)+'px';e.style.display=(v.z<1&&innerWidth>=600)?'block':'none'});
+  v.set(0,1.7,2.0).project(cam);deskTag.style.left=((v.x+1)/2*innerWidth)+'px';deskTag.style.top=((1-v.y)/2*innerHeight)+'px';deskTag.style.display=v.z<1?'block':'none';
+  renderer.render(scene,cam);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

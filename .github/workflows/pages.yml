@@ -32,6 +32,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/msr-qa/node_modules" node scripts/verify_sps.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Keep claude-work out of the site
+        run: rm -rf claude-work
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
