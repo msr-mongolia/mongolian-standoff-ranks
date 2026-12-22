@@ -11831,7 +11831,27 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     ds_cd3641f18d306e725a580c82:['2026-11-28T10:19:23Z'], // NeonRiderSS: 6 new IDs
     ds_637035ff96cd88cca260d39b:['2026-11-27T02:56:52Z'], // EternalRaigenOctogram R1: 4 new IDs
     ds_64f2e3e8d5101bf0be8af122:['2026-12-21T15:25:00Z'], // Team Lunaris: 1 player
-    ds_1777105f96769efea0121a7e:['2026-12-21T15:25:00Z']  // CioR White: 4 players
+    ds_1777105f96769efea0121a7e:['2026-12-21T15:25:00Z'], // CioR White: 4 players
+    // Owner, Dec 23: every team with fewer than 5 players on its live site roster
+    ds_3648c24b1345b7dd1932ef56:['2026-12-22T16:32:00Z'], // AIM4R: 4 players on the site roster
+    ds_7b0c2d46f865045635cbfc29:['2026-12-22T16:32:00Z'], // Clan-One True Reign: 1 player on the site roster
+    ds_0319609f634cfe5e89e3a01a:['2026-12-22T16:32:00Z'], // DIFFIRENT LEVEL: 2 players on the site roster
+    ds_5aca1f0126badd8059830571:['2026-12-22T16:32:00Z'], // ETXEN MgL: 2 players on the site roster
+    ELKNG:['2026-12-22T16:32:00Z'], // Elite Kings: 2 players on the site roster
+    ds_3c8eb77a3beafd5d6a7bd3e7:['2026-12-22T16:32:00Z'], // HUMAN4Z: 3 players on the site roster
+    ds_0926c1d588589e2e6f997859:['2026-12-22T16:32:00Z'], // Immortal Dynasy: 2 players on the site roster
+    ds_89b90cdaa01ea1390c0e248c:['2026-12-22T16:32:00Z'], // KingZz: 3 players on the site roster
+    ds_38a897c7315f8a83c63e1ba7:['2026-12-22T16:32:00Z'], // METAS: 1 player on the site roster
+    ds_02454733fb68aab2875350a0:['2026-12-22T16:32:00Z'], // Omnis Over: 3 players on the site roster
+    ds_3291095b83319c890d9700eb:['2026-12-22T16:32:00Z'], // REIGN: 0 players on the site roster
+    ds_4561c74a8ef7ed8eba1eec28:['2026-12-22T16:32:00Z'], // Rain tzy: 4 players on the site roster
+    ds_645f40c8157d67c9e95312fa:['2026-12-22T16:32:00Z'], // Rvurz White: 1 player on the site roster
+    ds_f763ca7aa9ae2ff29c8f0869:['2026-12-22T16:32:00Z'], // Scarlet: 1 player on the site roster
+    ds_359e367a833d284546bef557:['2026-12-22T16:32:00Z'], // Ulseratif Colitis: 3 players on the site roster
+    ds_36b9df18b4e3de27668c108d:['2026-12-22T16:32:00Z'], // Unioquiste Esports: 2 players on the site roster
+    ds_b8ba2ec7e90713c104377816:['2026-12-22T16:32:00Z'], // VAMP EMPIRE: 4 players on the site roster
+    ds_458bacb8c3562ea7529ea5bb:['2026-12-22T16:32:00Z'], // WarriorKingzz: 2 players on the site roster
+    ds_5cdaaf806d7d39ac2c809ed3:['2026-12-22T16:32:00Z'], // Zx_WB Black: 3 players on the site roster
   };
   async function loadDiscordTeams() {
     var cfg = window.MSR_CONFIG;
@@ -11858,7 +11878,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         if(!code||!T[code]||!Array.isArray(r.roster_elo_resets))return [];
         return r.roster_elo_resets.map(function(x){return {code:code,at:Date.parse(x)};}).filter(function(x){return Number.isFinite(x.at);});
            }).concat(Object.keys(MSR_MANUAL_ELO_RESETS).flatMap(function(id){
-        var code=(window.MSR_REGISTERED_CODE||{})[id.toUpperCase()];
+        var code=(window.MSR_REGISTERED_CODE||{})[id.toUpperCase()]||(T[id]?id:null);
         return code&&T[code]?MSR_MANUAL_ELO_RESETS[id].map(function(x){return {code:code,at:Date.parse(x)};}).filter(function(x){return Number.isFinite(x.at);}):[];
       }));
       applyConfirmedScreenshotTags();
