@@ -3451,7 +3451,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
   // SPS finished Dec 16 (Grand Final EknZ 3-2 2990 White): shown LOCKED on Events like VOID and MSL (admin, Dec 18).
   EVENTS.forEach(function (e) { if (e.id === 'sps') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
-  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-championship.webp'; e.banner = 'assets/anvex-holiday-event-banner.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
+  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-logo-2027.webp'; e.banner = 'assets/anvex-banner-2027.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
   var SCL_EVENT={id:'scl',n:'SCL',st:'soon',img:'assets/scl-holiday-logo.png',banner:'assets/scl-championship-banner.jpg',discord:'https://discord.gg/JF99CJyZa',tier:'S',capacity:40,registration:'2026-12-16',registrationLabel:'Dec 16, 2026',fee:'35,000₮',prize:'1,000,000₮',payouts:[['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮']]};
   EVENTS.splice(EVENTS.findIndex(function(e){return e.id==='anvex';})+1,0,SCL_EVENT);
   var WINTER_CUP={id:'winter-cup',locked:true,detailsOpen:false,n:'MSL Winter Cup',st:'soon',teams:48,dt:'Jan 5, 2027',registration:'2026-12-15',start:'2027-01-05',fee:30000,discord:EVENTS.find(function(e){return e.id==='msl';}).discord,logo:EVENTS.find(function(e){return e.id==='msl';}).img,img:'assets/msl-winter-cup-frost-orbit-badge.svg'};
@@ -9308,8 +9308,7 @@ window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for
           h('span',{class:'msr-anv-card-flurries','aria-hidden':'true'},
             [5,11,17,23,77,83,89,95].map(function(x,i){
               return h('i',{style:'--x:'+x+'%;--t:'+(8+i%4*2)+'s;--delay:-'+(2+i*1.47)+'s;--size:'+(i%3===0?3:2)+'px;--drift:'+(i%2?-8:8)+'px'});
-            })),
-          h('span',{class:'msr-anv-card-fairy-lights','aria-hidden':'true'})),
+            }))),
         h('div',{class:'top'},h('a',{class:'msr-anv-card-link',href:'#event/anvex','aria-label':'Open Anvex Championship'},
           evLogo(e.n,'lg'),h('span',{class:'tt'},h('b',null,'Anvex Championship'),status(e))),dcBtn(e)),chips(e));
       if(e.id==='winter-cup')return h('article',{class:'msr-winter-card'},
@@ -15047,7 +15046,7 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 .msr-anv-rr-game{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;font-size:11px}
 .msr-anv-rr-game>.wc-major-team:last-child{justify-self:end}.msr-anv-rr-game>b{color:var(--muted)}
 .msr-anv-round-robin .wc-major-schedule select{display:block;min-height:36px;max-width:100%;padding:4px 9px;background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:7px;margin:5px 0}
-.msr-anv-card-banner{position:relative;isolation:isolate;display:block;overflow:hidden;aspect-ratio:3.75;border-radius:12px;background:#a31619;margin-bottom:12px}
+.msr-anv-card-banner{position:relative;isolation:isolate;display:block;overflow:hidden;aspect-ratio:3.75;border-radius:12px;background:#07060d;margin-bottom:12px}
 .msr-anv-card-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 @media(max-width:600px){.msr-anv-card-banner{aspect-ratio:714/260;margin-bottom:8px}}
 html body #app .msr-desk-event-page .ap-ev.msr-anv-card{background:#22191d!important;background-image:linear-gradient(120deg,#352026,#251d22 64%,#301e20)!important;border-color:#85544c!important}
