@@ -1,0 +1,61 @@
+// Entrances. Bodies move with captured walks: the feet drive the distance, so nothing slides. Arms and gun follow baked two-handed moves.
+import * as THREE from 'three';
+import gsap from 'gsap';
+
+const TOP = 0.45, CYCLE = 1.3275, FPS = 30;
+const at = (P, t, k) => { const x = Math.min(P.length - 1.001, Math.max(0, t * FPS)), i = Math.floor(x); return P[i][k] + (P[i + 1][k] - P[i][k]) * (x - i); };
+
+export function prepare(S) { // split the captured clips once
+  const c = S.clips, arm = (n) => /_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(n), leg = (n) => /_(Thigh|Calf|Foot|Toe0)/.test(n), cut = (from, to, f) => { const k = c[from].clone(); k.tracks = k.tracks.filter((t) => f(t.name)); c[to] = k; };
+  for (const n of ['Idle1', 'Idle2']) { cut(n, n + 'Up', (t) => !arm(t) && !leg(t)); cut(n, n + 'Leg', leg); } for (const n of ['Stride', 'Halt', 'Turn']) { cut(n, n + 'B', (t) => !arm(t)); } for (const [n, f] of [['Stride', 'Stride'], ['Halt', 'Halt'], ['Idle2', 'Idle'], ['Cross', 'Cross']]) cut(n, 'Arms' + f, arm);
+  const left = (n, k) => { const x = c[n].clone(); x.tracks = [...x.tracks.filter((t) => /_L_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(t.name)), ...c.ArmRest.tracks.filter((t) => !/_L_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(t.name))]; c[k] = x; }; left('Stride', 'RestStride'); left('Idle2', 'RestIdle');
+}
+
+export class Hero {
+  constructor(S, a) {
+    this.S = S; this.a = a; const m = a.mixer, c = S.clips, on = (n, loop = THREE.LoopRepeat) => { const x = m.clipAction(c[n]); x.setLoop(loop); x.reset().play(); x.setEffectiveWeight(0); return x; }; m.stopAllAction(); this.arms = {}; this.on = on;
+    this.b = { up: on('Idle1Up'), leg: on('Idle1Leg'), stance: on('Stance'), stride: on('StrideB'), halt: on('HaltB'), turn: on('TurnB') }; this.w = { idle: 1, stride: 0, halt: 0, turn: 0, stance: 0 }; this.T = { stride: 0, halt: 0, turn: 0 };
+    this.y0 = a.hip.position.y; this.x0 = a.hip.position.x; this.z0 = a.hip.position.z; this.pos = new THREE.Vector3(0, TOP, 0); this.yaw = 0; this.go = { n: 0, stop: 0 }; a.hero = this;
+  }
+  hands(name, fade = 0.25, { once = false, speed = 1, from = 0 } = {}) { // cross-fade to another arm pose or move
+    const x = (this.arms[name] ||= { act: this.on(name, once ? THREE.LoopOnce : THREE.LoopPingPong), w: 0 }); x.act.reset().play(); x.act.setLoop(once ? THREE.LoopOnce : /Stride/.test(name) ? THREE.LoopRepeat : THREE.LoopPingPong); x.act.clampWhenFinished = true; x.act.timeScale = speed; x.act.time = from; for (const k in this.arms) { const y = this.arms[k]; gsap.killTweensOf(y); if (fade) gsap.to(y, { w: k === name ? 1 : 0, duration: fade, ease: 'sine.inOut' }); else y.w = k === name ? 1 : 0; } return x.act;
+  }
+  // a walk of n cycles that ends in the captured stop; returns seconds
+  walk(tl, t0, n, speed = 1) {
+    const d = (n * 1.267) / speed, z0 = -(n * CYCLE + 1.39), H = this.S.hip, g = this.go; tl.call(() => { g.on = 1; }, null, t0); g.n = 0; g.stop = 0; g.end = 2.3; g.cycles = n;
+    tl.to(this.w, { stride: 1, idle: 0, duration: 0.001 }, t0).fromTo(g, { n: 0 }, { n, duration: d, ease: 'none' }, t0).to(this.w, { stride: 0, halt: 1, duration: 0.22, ease: 'none' }, t0 + d).fromTo(g, { stop: 0 }, { stop: 1.98, duration: 1.98 / speed, ease: 'none' }, t0 + d).to(this.w, { halt: 0, idle: 1, stance: 1, duration: 0.55, ease: 'sine.inOut' }, t0 + d + 1.5 / speed); return d + 1.98 / speed;
+  }
+  start(n) { return 2.3 - (n * CYCLE + 1.39); }
+  update(dt) {
+    const { b, w, S, a, go: g } = this, H = S.hip; let y = 0, x = 0, z = 0;
+    if (g.on) { const ph = g.n % 1, whole = Math.floor(g.n); if (g.stop > 0) { this.pos.z = this.start(g.cycles) + g.cycles * CYCLE + at(H.Halt, g.stop, 1); } else this.pos.z = this.start(g.cycles) + whole * CYCLE + at(H.Stride, ph * 1.267, 1); this.T.stride = (g.stop > 0 ? (g.stop % 1.267) : ph * 1.267); this.T.halt = g.stop; }
+    b.up.setEffectiveWeight(w.idle); b.leg.setEffectiveWeight(w.idle * (1 - w.stance)); b.stance.setEffectiveWeight(w.idle * w.stance); for (const k of ['stride', 'halt', 'turn']) { b[k].setEffectiveWeight(w[k]); b[k].paused = true; b[k].time = Math.min(this.T[k], b[k].getClip().duration - 0.001); }
+    for (const [k, n] of [['stride', 'Stride'], ['halt', 'Halt'], ['turn', 'Turn']]) if (w[k] > 0) { y += w[k] * at(H[n], this.T[k], 2); x += w[k] * at(H[n], this.T[k], 0); if (k === 'turn') z += w[k] * at(H[n], this.T[k], 1); } y -= w.idle * w.stance * 0.012;
+    let s = 0; for (const k in this.arms) s += this.arms[k].w; for (const k in this.arms) this.arms[k].act.setEffectiveWeight(s ? this.arms[k].w / s : 0);
+    a.root.position.copy(this.pos); a.root.rotation.y = this.yaw; a.hip.position.set(this.x0 + x, this.y0 + y, this.z0 + z); a.mixer.update(dt);
+  }
+  sling() { // the gun goes to the back, hands free
+    const g = this.a.gunNode; if (!g) return; const sp = this.a.root.getObjectByName('Bip01_Spine2'); this.a.root.updateMatrixWorld(true); const w = new THREE.Vector3().setFromMatrixPosition(sp.matrixWorld), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...(() => { const d = new THREE.Vector3(-0.62, 0.78, 0).normalize(), u = new THREE.Vector3(0, 0, -1), x = u.clone().cross(d); return [x, u, d]; })())), Q = this.a.root.getWorldQuaternion(new THREE.Quaternion());
+    const o = new THREE.Object3D(); o.position.copy(w).add(new THREE.Vector3(0.03, -0.08, -0.25).applyQuaternion(Q)); o.quaternion.copy(Q).multiply(q); this.S.scene.add(o); o.updateMatrixWorld(true); g.removeFromParent(); this.S.scene.add(g); g.position.copy(o.position); g.quaternion.copy(o.quaternion); g.scale.setScalar(1); g.updateMatrixWorld(true); sp.attach(g); o.removeFromParent();
+  }
+}
+
+// Six ways to arrive. Each returns a timeline; its label "card" is where the statistics may come in.
+export const KINDS = ['smoke', 'silhouette', 'turn', 'champion', 'victory', 'chamber'];
+export function entrance(S, a, kind, { quick = false, sound = () => {} } = {}) {
+  const h = new Hero(S, a), set = S.set, tl = gsap.timeline(), L = S.L, base = (l) => l.userData.base, lights = (k, f, r, at0, d = 0.8) => tl.to(L.key, { intensity: base(L.key) * k, duration: d }, at0).to(L.fill, { intensity: base(L.fill) * f, duration: d }, at0).to([L.rimL, L.rimR], { intensity: base(L.rimL) * r, duration: d }, at0), env = (v, at0, d = 0.8) => tl.to(S.scene, { environmentIntensity: v, duration: d }, at0);
+  const cam = (p, t, fov, at0, d, ease = 'power2.inOut', from) => { if (from) tl.set(S.view.p, { x: from.p[0], y: from.p[1], z: from.p[2] }, at0).set(S.view.t, { x: from.t[0], y: from.t[1], z: from.t[2] }, at0).set(S.view, { fov: from.fov, sx: 0, sy: 0 }, at0); tl.to(S.view.p, { x: p[0], y: p[1], z: p[2], duration: d, ease }, at0 + 0.001).to(S.view.t, { x: t[0], y: t[1], z: t[2], duration: d, ease }, at0 + 0.001).to(S.view, { fov, duration: d, ease }, at0 + 0.001); };
+  gsap.killTweensOf([L.key, L.fill, L.rimL, L.rimR, S.scene, L.key.target.position, S.view, S.view.p, S.view.t]); L.key.target.position.set(0, 1.3, 2.2); L.key.angle = 0.2; S.beamMode.k = 0.07; S.beamMode.focus = 0.2; S.beamMode.sweep = 0.5; set.haze.v = 1; h.hands('RestIdle', 0); L.key.intensity = L.fill.intensity = 0; S.scene.environmentIntensity = 0.05; [L.rimL, L.rimR].forEach((l) => { l.intensity = 0; });
+  const gate = (d, walkN, speed = 1) => { // door opens on a silhouette, then cut to a low tracking shot
+    set.mode('walk'); set.door.open = 0; set.burst.v = 0; sound('door'); h.pos.set(0, TOP, -7.5); h.w.idle = 1; tl.to(set.door, { open: 1, duration: d * 1.05, ease: 'power2.inOut' }, 0).to(set.burst, { v: 1.15, duration: d * 0.8, ease: 'power2.in' }, 0.12 * d);
+    cam([0.5, 0.95, -0.9], [0, 1.75, -6.6], 40, 0, d + 0.14, 'sine.inOut', { p: [0.2, 0.62, 0.7], t: [0, 2.2, -6.6], fov: 42 }); const c = d + 0.15;
+    tl.call(() => { S.punch?.(); sound('hit'); if (h.arms.RestIdle?.w === 1) h.hands('RestStride', 0); }, null, c); const T = h.walk(tl, c, walkN, speed), z = h.start(walkN); cam([0.62, 1.02, 5.9], [0, 1.42, 2.3], 31, c, T, 'power1.out', { p: [-0.55, 0.66, z + 2.5], t: [0, 1.38, z], fov: 38 }); tl.to(set.burst, { v: 0.42, duration: T * 0.8 }, c + 0.3); lights(0.55, 0.9, 1.5, c, 1.1); lights(1.15, 0.9, 1.35, c + T * 0.55, 1.1); env(0.4, c + T * 0.45, 1.2); return c + T; };
+  if (kind === 'smoke') { const e = gate(quick ? 1.5 : 2.3, 2, 1); tl.call(() => { h.hands('GunDrop', 0.12, { once: true }); sound('gun'); }, null, e - 1.0); tl.addLabel('card', e + 0.55); }
+  if (kind === 'champion') { h.sling(); h.hands('ArmsIdle', 0); const e = gate(quick ? 1.4 : 2.1, 2, 0.92); tl.call(() => h.hands('ArmsStride', 0), null, e - 4.9).call(() => h.hands('ArmsHalt', 0.2), null, e - 2.1).call(() => h.hands('ArmsCross', 0.7), null, e - 0.75); tl.addLabel('card', e + 0.45); }
+  if (kind === 'victory') { h.hands('ArmReady', 0); const e = gate(quick ? 1.2 : 1.8, 2, 1.22); tl.call(() => { h.hands('GunRaise', 0.12, { once: true }); }, null, e - 0.65).call(() => { sound('gun'); S.confettiBurst?.(); }, null, e + 0.25); tl.addLabel('card', e + 1.0); }
+  if (kind === 'silhouette') { set.mode('walk'); set.door.open = 1; set.burst.v = 0; h.hands('ArmReady', 0); h.pos.set(0, TOP, h.start(1)); h.w.stance = 1; sound('swell'); tl.to(set.burst, { v: 1.5, duration: 1.5, ease: 'expo.in' }, 0.15); cam([0.25, 0.85, 3.6], [0, 1.45, -0.6], 36, 0, 1.9, 'sine.out', { p: [-0.5, 0.6, 5.2], t: [0, 1.6, -0.8], fov: 34 }); const c = quick ? 1.9 : 2.0, T = h.walk(tl, c, 1, 1); tl.set(h.w, { stance: 0 }, c); cam([-0.5, 1.0, 6.0], [0, 1.42, 2.3], 31, c, T, 'power1.inOut'); tl.to(set.burst, { v: 0.4, duration: T }, c); lights(0.3, 0.7, 1.5, c, 0.9); lights(1.15, 0.9, 1.35, c + T * 0.5, 1.2); env(0.4, c + T * 0.5, 1.2); tl.call(() => { h.hands('GunCross', 0.1, { once: true }); sound('gun'); }, null, c + T - 0.75); tl.addLabel('card', c + T + 0.5); }
+  if (kind === 'turn') { set.mode('walk'); set.door.open = 0.0; set.burst.v = 0; h.hands('ArmReady', 0); h.pos.set(0, TOP, 2.3); h.yaw = Math.PI; h.w.stance = 1; sound('swell'); lights(0.12, 0.6, 1.5, 0.1, 0.9); cam([1.5, 1.1, 5.0], [0, 1.45, 2.3], 32, 0, quick ? 0.88 : 1.33, 'sine.inOut', { p: [2.6, 0.7, 4.2], t: [0, 1.5, 2.3], fov: 30 }); const c = quick ? 0.9 : 1.35, D = 2.0; tl.to(h.w, { turn: 1, idle: 0, stance: 0, duration: 0.22 }, c).fromTo(h.T, { turn: 0 }, { turn: 2.42, duration: D, ease: 'sine.inOut' }, c); cam([-0.45, 1.0, 5.9], [0, 1.42, 2.3], 31, c, D + 0.4, 'power2.inOut'); lights(1.2, 0.9, 1.3, c + D * 0.45, 0.9); env(0.42, c + D * 0.45, 0.9); tl.call(() => { h.yaw = 0; h.w.turn = 0; h.w.idle = 1; }, null, c + D).to(h.w, { stance: 1, duration: 0.45, ease: 'sine.inOut' }, c + D + 0.01).call(() => { h.hands('GunCheck', 0.12, { once: true }); sound('gun'); }, null, c + D + 0.1); tl.addLabel('card', c + D + 1.7); }
+  if (kind === 'chamber') { set.mode('chamber'); set.burst.v = 0.25; h.hands('ArmPort', 0); h.pos.set(0, TOP, h.start(1)); h.w.stance = 1; set.spin = 3.0; set.plates.forEach((p) => { p.h.position.set(Math.sin(p.a) * 0.98, 0, Math.cos(p.a) * 0.98); p.h.rotation.set(0, p.a, 0); p.h.scale.setScalar(1); }); set.chamber.position.y = TOP + 0.01; sound('door'); lights(0.35, 1.1, 1.5, 0, 0.8); env(0.3, 0, 0.8); cam([-0.7, 1.0, 4.4], [0, 1.45, -0.4], 36, 0, quick ? 2.0 : 2.6, 'sine.inOut', { p: [1.7, 0.7, 4.6], t: [0, 1.6, -0.4], fov: 38 }); const c = quick ? 1.3 : 1.9;
+    tl.to(set, { spin: 0.25, duration: c, ease: 'power2.out' }, 0); set.plates.forEach((p) => { tl.to(p.h.position, { x: Math.sin(p.a) * 1.9, z: Math.cos(p.a) * 1.9, duration: 0.9, ease: 'power3.inOut' }, c - 0.35).to(p.h.rotation, { y: p.a + 1.25, duration: 0.9, ease: 'power3.inOut' }, c - 0.35); }); tl.to(set.chamber.position, { y: -2.6, duration: 1.1, ease: 'power2.in' }, c + 0.35).to(set.burst, { v: 0.9, duration: 0.5, ease: 'power3.in' }, c - 0.4).to(set.burst, { v: 0.3, duration: 1.4 }, c + 0.2); const k = c + 0.85, T = h.walk(tl, k, 1, 1); tl.set(h.w, { stance: 0 }, k); cam([0.55, 1.0, 6.0], [0, 1.42, 2.3], 31, k, T, 'power1.inOut'); lights(1.15, 0.9, 1.35, k + 0.5, 1.2); env(0.4, k + 0.5, 1.2); tl.call(() => h.hands('ArmReady', 0.6), null, k + 0.1).call(() => { h.hands('GunCross', 0.12, { once: true }); sound('gun'); }, null, k + T - 0.6); tl.addLabel('card', k + T + 0.55); }
+  tl.call(() => {}, null, tl.labels.card + 0.6); return tl;
+}

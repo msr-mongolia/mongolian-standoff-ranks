@@ -11,20 +11,22 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import gsap from 'gsap';
 import { wind, flagTexture, makeFlag, freeCloth } from './cloth.js';
 import { Cutouts } from './cutouts.js';
+import { ArenaSet } from './set.js';
+import { prepare, entrance, Hero } from './hero.js';
 
 const GOLD = 0xe2ae62, TOP = 0.45, FRONT = new THREE.Vector3(0, TOP, 2.3);
 const V = (a) => new THREE.Vector3(...a);
 
 // Camera positions. shift moves the subject off centre so the lettering has room (x on wide screens, y on tall ones).
 const SHOTS = {
-  opening: { p: [0, 2.5, 13.2], t: [0, 2.0, 0], fov: 37, sx: 0, sy: 0.17 },
+  opening: { p: [0, 1.55, 13.4], t: [0, 2.35, 0], fov: 37, sx: 0, sy: 0.17 },
   award: { p: [1.5, 1.75, 6.2], t: [0, 1.72, 0], fov: 32, sx: 0.2, sy: 0.17 },
   lineup: { p: [0, 1.75, 9.3], t: [0, 1.35, -0.6], fov: 34, sx: 0, sy: 0.06 },
-  nominee: { p: [0.7, 1.75, 6.3], t: [0, 1.5, 2.3], fov: 29, sx: 0.2, sy: 0.17 },
-  nomineeB: { p: [-0.9, 1.35, 6.1], t: [0, 1.52, 2.3], fov: 29, sx: 0.2, sy: 0.17 },
+  nominee: { p: [0.62, 1.05, 6.25], t: [0, 1.42, 2.3], fov: 32, sx: 0.2, sy: 0.17 },
+  nomineeB: { p: [-0.7, 0.98, 6.2], t: [0, 1.42, 2.3], fov: 32, sx: 0.2, sy: 0.17 },
   bearer: { p: [0.5, 1.5, 8.1], t: [0.2, 1.85, 2.3], fov: 30, sx: 0.17, sy: 0.12 },
   suspense: { p: [0, 1.0, 9.8], t: [0, 1.75, 0], fov: 30, sx: 0, sy: 0.08 },
-  winner: { p: [0.9, 0.95, 7.0], t: [0, 1.72, 1.6], fov: 32, sx: 0.19, sy: 0.17 },
+  winner: { p: [0.7, 0.8, 7.4], t: [0.05, 1.62, 1.6], fov: 32, sx: 0.19, sy: 0.17 },
   team: { p: [0.5, 1.0, 9.6], t: [0, 1.6, 1.0], fov: 33, sx: 0.21, sy: 0.17 },
 };
 
@@ -47,7 +49,7 @@ export class Stage {
     this.actors = []; this.drift = 1; this.mix = 0;
     this.arena = new THREE.Group(); this.hall = new THREE.Group(); this.hall.visible = false;
     this.scene.add(this.arena, this.hall);
-    this._environment(); this._arena(); this._lights(); this._confetti();
+    this._environment(); this._arena(); this._lights(); this._confetti(); this.set = new ArenaSet(this); this.set.look('opening', 0);
     if (!low) this._post();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -58,12 +60,13 @@ export class Stage {
     this.loader = loader; this.base = base; this.agents = {};
     const parts = [0], get = (f, i) => loader.loadAsync(base + f, (e) => { if (e.total) { parts[i] = e.loaded / e.total; onProgress(parts[0]); } });
     const [tro, motion, guns] = await Promise.all([get('trophies.glb', 0), fetch(base + 'motion.json').then((x) => x.json()), loader.loadAsync(base + (this.low ? 'guns-lite.glb' : 'guns.glb'))]);
-    this.gunFit = motion.gun; delete motion.gun; this.guns = guns.scene; guns.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = !this.low; const m = o.material; m.envMapIntensity = 1; if (m.name === 'gold') m.color.set(0xffd08a); if (m.name === 'satin') m.color.set(0xd99a48); });
+    this.gunFit = motion.gun; this.hip = motion.hip; delete motion.gun; delete motion.hip; this.guns = guns.scene; guns.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = !this.low; const m = o.material; m.envMapIntensity = 1; if (m.name === 'gold') m.color.set(0xffd08a); if (m.name === 'satin') m.color.set(0xd99a48); });
     this.clips = Object.fromEntries(Object.entries(motion).map(([n, m]) => [n, new THREE.AnimationClip(n, m.d, m.t.map(([bone, , t, v]) => new THREE.QuaternionKeyframeTrack(bone.replace(/ /g, '_') + '.quaternion', t, v)))]));
     for (const n of ['Cross', 'Hips']) this.clips[n].tracks = this.clips[n].tracks.map((t) => (/_(Head|Neck)\./.test(t.name) && this.clips.Idle2.tracks.find((x) => x.name === t.name)) || t); // eyes on the audience
     // F leaves the left arm free for a flag, H the right arm for a gun, G both
     const side = (n, k) => /^Bip01_[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(n) && (k === 'G' || n[6] === (k === 'F' ? 'L' : 'R')), part = (n, f) => { const c = this.clips[n].clone(); c.tracks = c.tracks.filter((t) => f(t.name)); return c; };
     for (const n of ['Idle1', 'Idle2', 'Walk', 'Cheer1', 'Cheer2', 'Cheer3']) for (const k of 'FGH') this.clips[n + k] = part(n, (t) => !side(t, k)); this.clips.HoldArm = part('Hold', (t) => side(t, 'F'));
+    prepare(this);
     tro.scene.traverse((o) => { if (o.isMesh) { o.material.envMapIntensity = o.material.name === 'black' ? 0.9 : 1.15; o.castShadow = !this.low; } });
     this.trophyParts = {};
     for (const c of tro.scene.children) this.trophyParts[c.name] = c;
@@ -97,7 +100,7 @@ export class Stage {
     cyl(7.6, 0.5, -0.25, stone, 128, 7.7); ring(7.6, 0.022, 0.0, gold);
     cyl(5.6, 0.45, TOP - 0.225, stone, 128, 5.66); ring(5.6, 0.03, TOP, gold); ring(5.72, 0.014, 0.03, glow);
     [4.6, 4.52].forEach((R) => ring(R, 0.008, TOP + 0.002, gold));
-    const dais = cyl(1.45, 0.2, TOP + 0.1, stone, 96); dais.castShadow = !this.low; ring(1.45, 0.022, TOP + 0.2, gold); ring(1.5, 0.01, TOP + 0.02, glow);
+    const dais = cyl(1.45, 0.2, TOP + 0.1, stone, 96); dais.castShadow = !this.low; this.dais = new THREE.Group(); a.add(this.dais); this.dais.add(dais, ring(1.45, 0.022, TOP + 0.2, gold), ring(1.5, 0.01, TOP + 0.02, glow));
     // radial inlays
     const inlay = new THREE.InstancedMesh(new THREE.BoxGeometry(0.016, 0.006, 1.5), gold, 36), o = new THREE.Object3D();
     for (let i = 0; i < 36; i++) { const t = (i / 36) * Math.PI * 2; o.position.set(Math.sin(t) * 3.6, TOP + 0.002, Math.cos(t) * 3.6); o.rotation.y = t; o.updateMatrix(); inlay.setMatrixAt(i, o.matrix); }
@@ -133,7 +136,7 @@ export class Stage {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) {
       const row = Math.floor(rnd() * 9), R = 10.6 + row * 0.95, t = (rnd() * 2 - 1) * 1.25, s = 0.92 + rnd() * 0.16;
-      if (Math.abs(Math.sin(t) * R) < 0.75 && R < 15) { o.scale.setScalar(0); } else o.scale.setScalar(s);
+      if (Math.abs(Math.sin(t) * R) < 1.6 && R < 15) { o.scale.setScalar(0); } else o.scale.setScalar(s);
       o.position.set(Math.sin(t) * R, -1.0 + row * 0.07, Math.cos(t) * R); o.rotation.set(0, t, 0); o.updateMatrix(); B.setMatrixAt(i, o.matrix);
       o.position.y += 0.66 * s; o.updateMatrix(); H.setMatrixAt(i, o.matrix);
     }
@@ -151,7 +154,7 @@ export class Stage {
     // visible beams from the ring
     const mat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0.2 }, c: { value: new THREE.Color(1, 0.76, 0.42) } },
       vertexShader: 'varying float h;varying vec3 n,v;void main(){h=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-      fragmentShader: 'uniform float k;uniform vec3 c;varying float h;varying vec3 n,v;void main(){float e=pow(abs(dot(normalize(n),normalize(v))),2.6);gl_FragColor=vec4(c*k*e*pow(h,2.2),1.);}' });
+      fragmentShader: 'uniform float k;uniform vec3 c;varying float h;varying vec3 n,v;void main(){float e=pow(abs(dot(normalize(n),normalize(v))),2.6);gl_FragColor=vec4(c*k*e*pow(max(h,0.),2.2),1.);}' });
     this.beams = [];
     const g = new THREE.CylinderGeometry(0.07, 0.95, 11, 28, 1, true); g.translate(0, -5.5, 0); g.rotateX(-Math.PI / 2); // points down -Z after lookAt
     const count = this.low ? 6 : 10;
@@ -201,7 +204,7 @@ export class Stage {
     const hold = gun && mixer.clipAction(this.clips[gun.arm]).play(), raise = gun && mixer.clipAction(this.clips.ArmRaise).play(); raise?.setEffectiveWeight(0); walk.setEffectiveWeight(0); idle.time = (i * 0.73) % 2.5; mixer.update(0.01);
     const hip = bone('Bip01'); hip.position.x = hip.position.z = 0; hip.position.y += rest - toe(); if (headset) this._headset(m);
     this.arena.add(root); const a = { root, mixer, idle, walk, hold, raise, F: gun ? (flag ? 'G' : 'H') : F, w: 0, home: new THREE.Vector3() };
-    if (gun) { const g = new THREE.Group(), [gp, gq] = this.gunFit, h = bone('Bip01_R_Hand'), k = new THREE.Vector3().setFromMatrixScale(h.matrixWorld); g.add(this.guns.getObjectByName(gun.kind).clone()); g.position.fromArray(gp); g.quaternion.fromArray(gq); g.scale.set(1 / k.x, 1 / k.y, 1 / k.z); h.add(g); }
+    if (gun) { const g = new THREE.Group(), [gp, gq] = this.gunFit, h = bone('Bip01_R_Hand'), k = new THREE.Vector3().setFromMatrixScale(h.matrixWorld); g.add(this.guns.getObjectByName(gun.kind).clone()); g.position.fromArray(gp); g.quaternion.fromArray(gq); g.scale.set(1 / k.x, 1 / k.y, 1 / k.z); h.add(g); a.gunNode = g; } a.hip = hip; a.model = m;
     if (flag) { a.flag = makeFlag(flag.tex, { ...flag, gold: this.gold, low: this.low, phase: i * 1.9 }); a.grip = ['Bip01_L_Hand', 'Bip01_L_Finger2', 'Bip01_L_Finger1'].map(bone).filter(Boolean); root.add(a.flag); }
     this._carry(a); return a;
   }
@@ -244,7 +247,7 @@ export class Stage {
     if (this.low && !flat) for (const id of Object.keys(this.agents)) if (!ids.includes(id)) { this.agents[id].then((g) => g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); ['map', 'normalMap'].forEach((k) => o.material[k]?.dispose()); o.material.dispose(); } })); delete this.agents[id]; }
     const count = ids.length, P = poses || ['Cross', 'Idle1', 'Hips', 'Idle2']; this.flagTex = flags && flags.map((f) => f && flagTexture(f.logo, f.tag)); scenes.forEach((g, i) => {
       const a = flat ? this._flat(ids[i], i, flags?.[i] && { tex: this.flagTex[i], ...flags[i].size }) : this._actor(g, i, { headset, pose: P[i % P.length], gun: guns?.[i % guns.length], flag: flags?.[i] && { tex: this.flagTex[i], ...flags[i].size } }), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, many = count > 11, half = many ? 4.75 : Math.min(4.1, count * 0.5);
-      const z = -1.35 - 0.9 * (1 - u * u) + (many ? (i % 2 ? 0.32 : -0.42) : 0); a.home.set(u * half * (many ? (9.3 - z) / 11 : 1), TOP, z); this._place(a, a.home); this.actors.push(a);
+      const z = -1.35 - 0.9 * (1 - u * u) + (many ? (i % 2 ? 0.32 : -0.42) : 0); a.home.set(u * half * (many ? (9.3 - z) / 11 : 1), TOP + 0.16 + 0.3 * (1 - u * u) + (many && !(i % 2) ? 0.2 : 0), z); this._place(a, a.home); this.actors.push(a);
     });
   }
   _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.c = 0; a.cheer?.stop(); a.root.visible = true; if (a.flat) { gsap.killTweensOf(a.flat); a.flat.show = 1; a.root.rotation.y = 0; } }
@@ -255,7 +258,7 @@ export class Stage {
     gsap.killTweensOf([a.root.position, a.root.rotation, a]);
     const p = a.root.position, d = p.distanceTo(to); if (d < 0.02) return; if (this.reduced) { this._place(a, to); return; }
     const T = Math.min(2.6, Math.max(1.1, d / 1.35)), dir = Math.atan2(to.x - p.x, to.z - p.z), n = (r) => a.root.rotation.y + Math.atan2(Math.sin(r - a.root.rotation.y), Math.cos(r - a.root.rotation.y));
-    gsap.timeline().to(a, { w: 1, duration: 0.25 }, 0).to(a.root.rotation, { y: n(dir), duration: 0.35 }, 0).to(p, { x: to.x, z: to.z, duration: T, ease: 'sine.inOut' }, 0.05)
+    gsap.timeline().to(a, { w: 1, duration: 0.25 }, 0).to(a.root.rotation, { y: n(dir), duration: 0.35 }, 0).to(p, { x: to.x, y: to.y, z: to.z, duration: T, ease: 'sine.inOut' }, 0.05)
       .to(a.root.rotation, { y: () => face, duration: 0.45, ease: 'sine.inOut' }, T - 0.3).to(a, { w: 0, duration: 0.35 }, T - 0.25);
   }
   focus(i) { // the nominee walks to the mark, the one before walks back
@@ -289,6 +292,20 @@ export class Stage {
     this._camTo({ p: [x + 0.9, 2.1, 6.4], t: [x, 1.72, 0], fov: 33, ...s }, d, 'power2.inOut');
     gsap.to([this.hallLight.position, this.hallLight.target.position, this.hallRim.position, this.hallRim.target.position], { x: (k) => x + [1.6, 0, -3, 0][k], duration: d, ease: 'power2.inOut' });
     this.hallLight.target.position.y = this.hallRim.target.position.y = 1.7;
+  }
+  // ---------- one nominee alone on stage
+  platforms(on) { this.set.plinthsAt(on ? this.actors.map((a) => a.home) : null); }
+  async solo(id, { gun = null, headset = false } = {}) {
+    const want = this._soloWant = {}; const sc = await this.agent(id); if (want !== this._soloWant) return null; this.leave();
+    const a = this.hero = this._actor(sc, 0, { headset, gun, pose: 'Idle1' }); this.showCast(false); return a;
+  }
+  enter(kind, o) { const a = this.hero; this.shotName = 'nominee'; gsap.killTweensOf(this.beamMode); this.confetti(false); this.set.rays.visible = false; if (this.reduced) { this.stand('ArmPort'); return null; } return (this.tl = entrance(this, a, kind, o)); }
+  stand(arms, x = 0, z = 2.3, yaw = 0) { const a = this.hero, h = new Hero(this, a); this.set.mode('open'); this.set.door.open = 1; this.set.burst.v = 0.35; h.w.stance = 1; h.pos.set(x, TOP, z); h.yaw = yaw; h.hands(a.gunNode ? arms : 'ArmsIdle', 0); return h; }
+  leave() { this._soloWant = null; this.banners(null); this.tl?.kill(); this.tl = null; const a = this.hero; this.hero = null; this.set.rays.visible = false; if (!a) return; for (const k in a.hero?.arms) gsap.killTweensOf(a.hero.arms[k]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }
+  crown() { // light bursts through the open door, the champion lifts the gun
+    const a = this.hero, x = this.portrait ? 0.5 : 0.8, h = this.stand('ArmReady', x, 2.0, -0.1), s = this.set; if (this.reduced) { s.rays.visible = true; s.rayMat.uniforms.v.value = 0.5; return; }
+    s.haze.v = 1; s.rays.visible = true; s.rays.position.x = x * 0.6; const r = s.rayMat.uniforms.v, t = this.tl = gsap.timeline(); t.fromTo(s.burst, { v: 2.4 }, { v: 0.6, duration: 3.4, ease: 'power2.out' }, 0).fromTo(r, { value: 1.7 }, { value: 0.42, duration: 3.6, ease: 'power2.out' }, 0);
+    if (a.gunNode) t.call(() => h.hands('GunRaise', 0.15, { once: true }), null, 0.75); else t.call(() => h.hands('ArmsCross', 0.7), null, 0.75);
   }
   setPlace(p) { this.arena.visible = p === 'arena'; this.hall.visible = p === 'hall'; this.place = p; }
 
@@ -326,19 +343,20 @@ export class Stage {
     this.camera.aspect = w / h; if (was !== undefined && was !== this.portrait && this.shotName && this.place !== 'hall') this.shot(this.shotName, 0);
   }
 
-  render() {
-    this.timer.update(); const dt = Math.min(this.timer.getDelta(), 0.05), t = this.timer.getElapsed(), v = this.view, cam = this.camera;
+  render() { this.timer.update(); this.tick(Math.min(this.timer.getDelta(), 0.05), this.timer.getElapsed()); this.draw(); }
+  draw() { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
+  tick(dt, t) {
+    const v = this.view, cam = this.camera;
     // quality steps down when the device cannot hold the frame rate
     this._ft = (this._ft ?? 16) * 0.97 + this.timer.getDelta() * 1000 * 0.03; if (!this.obs && t > 6 && this._ft > 30 && this.dpr > 0.8 && t - (this._q || 0) > 4) { this._q = t; this.dpr = Math.max(0.8, this.dpr * 0.8); if (this.mirror && this.dpr < 1.1) this.mirror.visible = false; this.resize(); }
     const dr = this.reduced ? 0 : 1; cam.position.set(v.p.x + Math.sin(t * 0.16) * 0.22 * dr, v.p.y + Math.sin(t * 0.21) * 0.06 * dr, v.p.z);
     const asp = cam.aspect; cam.fov = this.portrait ? Math.min(64, 2 * Math.atan(Math.tan(v.fov * Math.PI / 360) * (this.shotName === 'opening' || this.shotName === 'lineup' || this.shotName === 'suspense' || this.shotName === 'team' || this.shotName === 'winner' ? 1.75 : 1.5)) * 180 / Math.PI) : asp < 1.5 ? v.fov * 1.12 : v.fov;
     cam.lookAt(v.t); cam.setViewOffset(this.w, this.h, -v.sx * this.w, (this.portrait ? v.sy : v.sy) * this.h, this.w, this.h); cam.updateProjectionMatrix();
     if (!this.reduced) wind.value += dt; if (this.place !== 'hall') {
-      if (this.trophy) this.trophy.rotation.y = this.reduced ? 0.3 : t * 0.45; this.truss.rotation.y = t * 0.03 * dr;
+      if (this.trophy) this.trophy.rotation.y = this.reduced ? 0.3 : t * 0.45; this.truss.rotation.y = t * 0.03 * dr; this.set.update(this.reduced ? 0 : dt, this.reduced ? 2 : t); this.hero?.hero?.update(this.reduced ? 0.001 : dt);
       this.actors.forEach((a, i) => { if (!a.root.visible) return; if (a.flat) { a.flat.tick(this.reduced ? 0 : t); return; } const c = a.c || 0; a.idle.setEffectiveWeight((1 - a.w) * (1 - c)); a.walk.setEffectiveWeight(a.w * (1 - c)); a.cheer?.setEffectiveWeight(c); if (a.hold) { a.hold.setEffectiveWeight(1 - c); a.raise.setEffectiveWeight(c); } if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) { a.mixer.update(this.reduced ? 0 : dt); this._carry(a); } });
       const m = this.beamMode; this.beams.forEach((b) => { const u = b.userData, s = m.sweep * dr, a = u.t + Math.sin(t * 0.35 * (0.6 + s) + u.ph) * 0.9, R = m.spread * (1 - m.focus); u.aim.set(Math.sin(a) * R, TOP, Math.cos(a) * R * 0.8 + m.fz * m.focus); b.lookAt(u.aim); b.material.uniforms.k.value = m.k; });
       if (this.confT >= 0) { this.confT += dt; const o = this._o ||= new THREE.Object3D(), life = 13; this.conf.userData.d.forEach((c, i) => { const q = this.confT - c.o * 0.6; const y = 8 - q * c.s * 1.25; o.position.set(c.x + Math.sin(q * 1.3 + c.r) * 0.35, y, c.z); o.rotation.set(q * 2.1 + c.r, q * 1.4, c.r); o.scale.setScalar(q > 0 && y > TOP ? 1 : 0); o.updateMatrix(); this.conf.setMatrixAt(i, o.matrix); }); this.conf.instanceMatrix.needsUpdate = true; if (this.confT > life) this.confetti(false); }
     } else this.hallTrophies.forEach((g, i) => { g.rotation.y = this.reduced ? 0.3 : t * 0.4 + i; });
-    if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, cam);
   }
 }
