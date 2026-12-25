@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import gsap from 'gsap';
 import { wind, flagTexture, makeFlag, freeCloth } from './cloth.js';
+import { Cutouts } from './cutouts.js';
 
 const GOLD = 0xe2ae62, TOP = 0.45, FRONT = new THREE.Vector3(0, TOP, 2.3);
 const V = (a) => new THREE.Vector3(...a);
@@ -205,13 +206,24 @@ export class Stage {
     this._carry(a); return a;
   }
   _carry(a) { // the pole goes where the hand is and stays upright
-    if (!a.flag) return; const v = this._v ||= new THREE.Vector3(), s = this._w ||= new THREE.Vector3(); a.root.updateMatrixWorld(true);
+    if (!a.flag || a.planted) return; const v = this._v ||= new THREE.Vector3(), s = this._w ||= new THREE.Vector3(); a.root.updateMatrixWorld(true);
     if (a.flag) { s.set(0, 0, 0); a.grip.forEach((b) => s.add(v.setFromMatrixPosition(b.matrixWorld))); a.root.worldToLocal(s.divideScalar(a.grip.length)); a.flag.position.set(s.x, 0.02, s.z); a.flag.rotation.z = -0.03 + Math.sin(wind.value * 0.9 + a.home.x) * 0.012; }
   }
   // two tall flags on the stage behind the winning team
   banners(tex) {
     this.bannerSet?.forEach((f) => { this.arena.remove(f); freeCloth(f); }); this.bannerSet = null; if (!tex) return;
     this.bannerSet = [[-2.6, -0.7], [1.5, -0.7]].map(([x, z], i) => { const f = makeFlag(tex, { w: 1.6, h: 1.07, pole: 3.72, r: 0.026, gold: this.gold, low: this.low, phase: i * 2.4 }); f.position.set(x, TOP, z); f.rotation.y = 0.06; this.arena.add(f); return f; });
+  }
+  // a flat figure: two official pictures back to back, revealed by a rising gold edge
+  _flat(id, i, flag) {
+    const root = this.cut.make(id, { low: this.low, phase: i * 1.7 }), none = { setEffectiveWeight() {} }; this.arena.add(root);
+    const a = { root, flat: root.userData.flat, mixer: { update() {}, stopAllAction() {} }, idle: none, walk: none, F: '', w: 0, home: new THREE.Vector3() };
+    if (flag) { a.flag = makeFlag(flag.tex, { ...flag, gold: this.gold, low: this.low, phase: i * 1.9 }); a.flag.position.set(0.4, 0.02, -0.12); root.add(a.flag); a.planted = true; } return a;
+  }
+  _appear(a, p, delay = 0, spin = true) {
+    const f = a.flat; gsap.killTweensOf([f, a.root.position, a.root.rotation]); a.root.visible = true; if (this.reduced) { a.root.position.copy(p); a.root.rotation.y = 0; f.show = 1; return; }
+    const gone = f.show > 0.01 && a.root.position.distanceTo(p) > 0.05, t = gsap.timeline({ delay }); if (gone) t.to(f, { show: 0, duration: 0.45, ease: 'power2.in' });
+    t.call(() => { a.root.position.copy(p); a.root.rotation.y = spin ? Math.PI : 0; f.show = 0; }).to(f, { show: 1, duration: spin ? 0.9 : 0.8, ease: 'power2.out' }); if (spin) t.to(a.root.rotation, { y: Math.PI * 2, duration: 0.75, ease: 'power3.inOut' }, '-=0.35').set(a.root.rotation, { y: 0 });
   }
   _headset(m) {
     let head; m.traverse((o) => { if (o.isBone && /Head$/.test(o.name)) head = o; }); if (!head) return;
@@ -225,20 +237,21 @@ export class Stage {
     s.position.copy(wp).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(face, 0.02); s.quaternion.copy(rootQ); s.updateMatrix();
     const mat = inv.multiply(s.matrix); mat.decompose(s.position, s.quaternion, s.scale); head.add(s);
   }
-  async cast(ids, { headset = false, flags = null, poses = null, guns = null, key: tag = '' } = {}) {
+  async cast(ids, { flat = false, headset = false, flags = null, poses = null, guns = null, key: tag = '' } = {}) {
     const key = ids.join() + (headset ? 'h' : '') + tag; if (this._castKey === key) { this.actors.forEach((a) => this._place(a, a.home)); return; }
-    this._want = key; const scenes = await Promise.all(ids.map((id) => this.agent(id))); if (this._want !== key) return;
+    this._want = key; if (flat) this.cut ||= new Cutouts(this.base); const scenes = await Promise.all(ids.map((id) => (flat ? this.cut.load(id) : this.agent(id)))); if (this._want !== key) return;
     this.clearCast(); this._castKey = key;
-    if (this.low) for (const id of Object.keys(this.agents)) if (!ids.includes(id)) { this.agents[id].then((g) => g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); ['map', 'normalMap'].forEach((k) => o.material[k]?.dispose()); o.material.dispose(); } })); delete this.agents[id]; }
+    if (this.low && !flat) for (const id of Object.keys(this.agents)) if (!ids.includes(id)) { this.agents[id].then((g) => g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); ['map', 'normalMap'].forEach((k) => o.material[k]?.dispose()); o.material.dispose(); } })); delete this.agents[id]; }
     const count = ids.length, P = poses || ['Cross', 'Idle1', 'Hips', 'Idle2']; this.flagTex = flags && flags.map((f) => f && flagTexture(f.logo, f.tag)); scenes.forEach((g, i) => {
-      const a = this._actor(g, i, { headset, pose: P[i % P.length], gun: guns?.[i % guns.length], flag: flags?.[i] && { tex: this.flagTex[i], ...flags[i].size } }), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, many = count > 11, half = many ? 4.75 : Math.min(4.1, count * 0.5);
+      const a = flat ? this._flat(ids[i], i, flags?.[i] && { tex: this.flagTex[i], ...flags[i].size }) : this._actor(g, i, { headset, pose: P[i % P.length], gun: guns?.[i % guns.length], flag: flags?.[i] && { tex: this.flagTex[i], ...flags[i].size } }), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, many = count > 11, half = many ? 4.75 : Math.min(4.1, count * 0.5);
       const z = -1.35 - 0.9 * (1 - u * u) + (many ? (i % 2 ? 0.32 : -0.42) : 0); a.home.set(u * half * (many ? (9.3 - z) / 11 : 1), TOP, z); this._place(a, a.home); this.actors.push(a);
     });
   }
-  _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.c = 0; a.cheer?.stop(); a.root.visible = true; }
-  clearCast() { this.banners(null); this.flagTex?.forEach((t) => t?.dispose()); this.flagTex = null; this.actors.forEach((a) => { if (a.flag) freeCloth(a.flag); gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
+  _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.c = 0; a.cheer?.stop(); a.root.visible = true; if (a.flat) { gsap.killTweensOf(a.flat); a.flat.show = 1; a.root.rotation.y = 0; } }
+  clearCast() { this.banners(null); this.flagTex?.forEach((t) => t?.dispose()); this.flagTex = null; this.actors.forEach((a) => { if (a.flag) freeCloth(a.flag); gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); if (a.flat) { gsap.killTweensOf(a.flat); a.flat.free(); } a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
   showCast(v) { this.actors.forEach((a) => { a.root.visible = v; }); }
   _walk(a, to, face) {
+    if (a.flat) { if (a.root.position.distanceTo(to) > 0.02 || a.flat.show < 1) this._appear(a, to, 0, to === FRONT); return; }
     gsap.killTweensOf([a.root.position, a.root.rotation, a]);
     const p = a.root.position, d = p.distanceTo(to); if (d < 0.02) return; if (this.reduced) { this._place(a, to); return; }
     const T = Math.min(2.6, Math.max(1.1, d / 1.35)), dir = Math.atan2(to.x - p.x, to.z - p.z), n = (r) => a.root.rotation.y + Math.atan2(Math.sin(r - a.root.rotation.y), Math.cos(r - a.root.rotation.y));
@@ -250,13 +263,14 @@ export class Stage {
     if (this.actors[i]) this._walk(this.actors[i], FRONT, 0.06);
   }
   _cheer(a, k, delay) { // once, then back to a calm stand
+    if (a.flat) return;
     if (this.reduced) return; const c = a.mixer.clipAction(this.clips['Cheer' + (k % 3 + 1) + a.F]); a.cheer = c; a.c = 0;
     gsap.timeline({ delay }).call(() => { c.reset().setLoop(THREE.LoopOnce); c.clampWhenFinished = true; c.play(); }).to(a, { c: 1, duration: 0.4 }).to(a, { c: 0, duration: 0.6 }, c.getClip().duration - 0.7).call(() => c.stop());
   }
   winner(i, team) {
-    if (team) { this.actors.forEach((a, k) => { const f = [[0, 0.35], [-0.82, 0.75], [0.82, 0.75], [-1.5, 1.35], [1.5, 1.35]][k]; if (f) this._place(a, new THREE.Vector3(f[0], TOP + (Math.hypot(f[0], f[1]) < 1.4 ? 0.2 : 0), f[1])); this._cheer(a, [1, 0, 2, 0, 1][k], 0.5 + k * 0.12); }); return; }
+    if (team) { this.actors.forEach((a, k) => { const f = [[0, 0.35], [-0.82, 0.75], [0.82, 0.75], [-1.5, 1.35], [1.5, 1.35]][k]; if (f) { const p = new THREE.Vector3(f[0], TOP + (Math.hypot(f[0], f[1]) < 1.4 ? 0.2 : 0), f[1]); this._place(a, p); if (a.flat && !this.reduced) { a.flat.show = 0; a.root.position.y = -20; this._appear(a, p, 0.35 + k * 0.16); } } this._cheer(a, [1, 0, 2, 0, 1][k], 0.5 + k * 0.12); }); return; }
     this.actors.forEach((a, k) => { if (k === i) this._place(a, new THREE.Vector3(this.portrait ? 0.62 : 0.95, TOP, 2.0)); else a.root.visible = false; });
-    const a = this.actors[i]; if (!a) return; const mark = a.root.position.clone(); a.root.rotation.y = -0.18;
+    const a = this.actors[i]; if (!a) return; const mark = a.root.position.clone(); if (a.flat) { if (!this.reduced) { a.flat.show = 0; a.root.position.y = -20; this._appear(a, mark, 0.9); } return; } a.root.rotation.y = -0.18;
     if (!this.reduced) { a.root.position.set(mark.x + 2.3, TOP, mark.z - 1.1); a.root.rotation.y = -1.1; this._walk(a, mark, -0.12); this._cheer(a, 0, 2.2); }
   }
   labelPoints() { const v = new THREE.Vector3(); return this.actors.map((a) => { v.copy(a.root.position); v.y += a.flag ? -0.16 : 1.96; v.project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2, a.root.visible]; }); }
@@ -321,7 +335,7 @@ export class Stage {
     cam.lookAt(v.t); cam.setViewOffset(this.w, this.h, -v.sx * this.w, (this.portrait ? v.sy : v.sy) * this.h, this.w, this.h); cam.updateProjectionMatrix();
     if (!this.reduced) wind.value += dt; if (this.place !== 'hall') {
       if (this.trophy) this.trophy.rotation.y = this.reduced ? 0.3 : t * 0.45; this.truss.rotation.y = t * 0.03 * dr;
-      this.actors.forEach((a, i) => { if (!a.root.visible) return; const c = a.c || 0; a.idle.setEffectiveWeight((1 - a.w) * (1 - c)); a.walk.setEffectiveWeight(a.w * (1 - c)); a.cheer?.setEffectiveWeight(c); if (a.hold) { a.hold.setEffectiveWeight(1 - c); a.raise.setEffectiveWeight(c); } if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) { a.mixer.update(this.reduced ? 0 : dt); this._carry(a); } });
+      this.actors.forEach((a, i) => { if (!a.root.visible) return; if (a.flat) { a.flat.tick(this.reduced ? 0 : t); return; } const c = a.c || 0; a.idle.setEffectiveWeight((1 - a.w) * (1 - c)); a.walk.setEffectiveWeight(a.w * (1 - c)); a.cheer?.setEffectiveWeight(c); if (a.hold) { a.hold.setEffectiveWeight(1 - c); a.raise.setEffectiveWeight(c); } if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) { a.mixer.update(this.reduced ? 0 : dt); this._carry(a); } });
       const m = this.beamMode; this.beams.forEach((b) => { const u = b.userData, s = m.sweep * dr, a = u.t + Math.sin(t * 0.35 * (0.6 + s) + u.ph) * 0.9, R = m.spread * (1 - m.focus); u.aim.set(Math.sin(a) * R, TOP, Math.cos(a) * R * 0.8 + m.fz * m.focus); b.lookAt(u.aim); b.material.uniforms.k.value = m.k; });
       if (this.confT >= 0) { this.confT += dt; const o = this._o ||= new THREE.Object3D(), life = 13; this.conf.userData.d.forEach((c, i) => { const q = this.confT - c.o * 0.6; const y = 8 - q * c.s * 1.25; o.position.set(c.x + Math.sin(q * 1.3 + c.r) * 0.35, y, c.z); o.rotation.set(q * 2.1 + c.r, q * 1.4, c.r); o.scale.setScalar(q > 0 && y > TOP ? 1 : 0); o.updateMatrix(); this.conf.setMatrixAt(i, o.matrix); }); this.conf.instanceMatrix.needsUpdate = true; if (this.confT > life) this.confetti(false); }
     } else this.hallTrophies.forEach((g, i) => { g.rotation.y = this.reduced ? 0.3 : t * 0.4 + i; });
