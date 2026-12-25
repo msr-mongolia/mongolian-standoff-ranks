@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import gsap from 'gsap';
+import { wind, flagTexture, makeFlag, makeCloak, freeCloth } from './cloth.js';
 
 const GOLD = 0xe2ae62, TOP = 0.45, FRONT = new THREE.Vector3(0, TOP, 2.3);
 const V = (a) => new THREE.Vector3(...a);
@@ -20,6 +21,7 @@ const SHOTS = {
   lineup: { p: [0, 1.75, 9.3], t: [0, 1.35, -0.6], fov: 34, sx: 0, sy: 0.06 },
   nominee: { p: [0.7, 1.75, 6.3], t: [0, 1.5, 2.3], fov: 29, sx: 0.2, sy: 0.17 },
   nomineeB: { p: [-0.9, 1.35, 6.1], t: [0, 1.52, 2.3], fov: 29, sx: 0.2, sy: 0.17 },
+  bearer: { p: [0.5, 1.5, 8.1], t: [0.2, 1.85, 2.3], fov: 30, sx: 0.17, sy: 0.12 },
   suspense: { p: [0, 1.0, 9.8], t: [0, 1.75, 0], fov: 30, sx: 0, sy: 0.08 },
   winner: { p: [0.9, 0.95, 7.0], t: [0, 1.72, 1.6], fov: 32, sx: 0.19, sy: 0.17 },
   team: { p: [0.5, 1.0, 9.6], t: [0, 1.6, 1.0], fov: 33, sx: 0.21, sy: 0.17 },
@@ -56,7 +58,9 @@ export class Stage {
     const parts = [0], get = (f, i) => loader.loadAsync(base + f, (e) => { if (e.total) { parts[i] = e.loaded / e.total; onProgress(parts[0]); } });
     const [tro, motion] = await Promise.all([get('trophies.glb', 0), fetch(base + 'motion.json').then((x) => x.json())]);
     this.clips = Object.fromEntries(Object.entries(motion).map(([n, m]) => [n, new THREE.AnimationClip(n, m.d, m.t.map(([bone, , t, v]) => new THREE.QuaternionKeyframeTrack(bone.replace(/ /g, '_') + '.quaternion', t, v)))]));
-    this.goldMats = {};
+    for (const n of ['Cross', 'Hips']) this.clips[n].tracks = this.clips[n].tracks.map((t) => (/_(Head|Neck)\./.test(t.name) && this.clips.Idle2.tracks.find((x) => x.name === t.name)) || t); // eyes on the audience
+    const arm = (n) => /^Bip01_L_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(n), part = (n, f) => { const c = this.clips[n].clone(); c.tracks = c.tracks.filter((t) => f(t.name)); return c; };
+    for (const n of ['Idle1', 'Idle2', 'Walk', 'Cheer1', 'Cheer2', 'Cheer3']) if (this.clips[n]) this.clips[n + 'F'] = part(n, (t) => !arm(t)); this.clips.HoldArm = part('Hold', arm);
     tro.scene.traverse((o) => { if (o.isMesh) { o.material.envMapIntensity = o.material.name === 'black' ? 0.9 : 1.15; o.castShadow = !this.low; } });
     this.trophyParts = {};
     for (const c of tro.scene.children) this.trophyParts[c.name] = c;
@@ -185,14 +189,27 @@ export class Stage {
   // ---------- characters
   agent(id) { // fetched once, on first use
     return (this.agents[id] ||= this.loader.loadAsync(this.base + (this.low ? 'agents-lite/' : 'agents/') + id + '.glb').then((g) => {
-      g.scene.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = !this.low; const m = o.material, face = m.name === 'head'; m.metalness = 1; m.roughness = { head: 0.42, helmet: 0.24, equipment: 0.3 }[m.name] ?? 0.4; m.color.set({ head: 0xf2be78, helmet: 0xffc77e, equipment: 0xd99a4c }[m.name] ?? 0xeaae62); if (m.name === 'opacity') m.color.set(0xffd9a0); m.normalScale?.set(face ? 0.8 : 1.25, face ? 0.8 : 1.25); m.envMapIntensity = 1; if (m.map) m.map.anisotropy = 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } }); return g.scene;
+      g.scene.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = !this.low; const m = o.material, face = m.name === 'head'; m.metalness = 1; m.roughness = { head: 0.38, helmet: 0.2, equipment: 0.24 }[m.name] ?? 0.46; m.color.set({ head: 0xf6c684, helmet: 0xffd694, equipment: 0xffd48e, opacity: 0xffd9a0 }[m.name] ?? 0xcf9a48); m.normalScale?.set(face ? 0.8 : 1.25, face ? 0.8 : 1.25); m.envMapIntensity = 1; if (m.map) m.map.anisotropy = 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } }); return g.scene;
     }));
   }
-  _actor(scene, i, headset) {
+  _actor(scene, i, { headset, pose, flag, cloak }) {
     const root = new THREE.Group(), m = cloneSkinned(scene); root.add(m); const bone = (n) => m.getObjectByName(n), toe = () => { m.updateMatrixWorld(true); const v = new THREE.Vector3(); return Math.min(...['Bip01_L_Toe0', 'Bip01_R_Toe0'].map((n) => (bone(n) ? v.setFromMatrixPosition(bone(n).matrixWorld).y : 0))); };
-    const rest = toe(), mixer = new THREE.AnimationMixer(m), idle = mixer.clipAction(this.clips['Idle' + (i % 2 + 1)]).play(), walk = mixer.clipAction(this.clips.Walk).play(); walk.setEffectiveWeight(0); idle.time = (i * 0.73) % 2.5; mixer.update(0.01);
+    const rest = toe(), mixer = new THREE.AnimationMixer(m), F = flag ? 'F' : '', idle = mixer.clipAction(this.clips[(flag ? 'Idle' + (i % 2 + 1) : pose) + F]).setLoop(/^Idle/.test(pose) || flag ? THREE.LoopRepeat : THREE.LoopPingPong).play(), walk = mixer.clipAction(this.clips['Walk' + F]).play(); if (flag) mixer.clipAction(this.clips.HoldArm).setLoop(THREE.LoopPingPong).play(); walk.setEffectiveWeight(0); idle.time = (i * 0.73) % 2.5; mixer.update(0.01);
     const hip = bone('Bip01'); hip.position.x = hip.position.z = 0; hip.position.y += rest - toe(); if (headset) this._headset(m);
-    this.arena.add(root); return { root, mixer, idle, walk, w: 0, home: new THREE.Vector3() };
+    this.arena.add(root); const a = { root, mixer, idle, walk, F, w: 0, home: new THREE.Vector3() };
+    if (flag) { a.flag = makeFlag(flag.tex, { ...flag, gold: this.gold, low: this.low, phase: i * 1.9 }); a.grip = ['Bip01_L_Hand', 'Bip01_L_Finger2', 'Bip01_L_Finger1'].map(bone).filter(Boolean); root.add(a.flag); }
+    if (cloak) { a.cloak = makeCloak({ low: this.low, phase: i * 1.3 }); a.cloak.castShadow = false; a.back = bone('Bip01_Neck'); root.add(a.cloak); }
+    this._carry(a); return a;
+  }
+  _carry(a) { // the pole goes where the hand is and stays upright, the cloak hangs from the neck
+    if (!a.flag && !a.cloak) return; const v = this._v ||= new THREE.Vector3(), s = this._w ||= new THREE.Vector3(); a.root.updateMatrixWorld(true);
+    if (a.flag) { s.set(0, 0, 0); a.grip.forEach((b) => s.add(v.setFromMatrixPosition(b.matrixWorld))); a.root.worldToLocal(s.divideScalar(a.grip.length)); a.flag.position.set(s.x, 0.02, s.z); a.flag.rotation.z = -0.03 + Math.sin(wind.value * 0.9 + a.home.x) * 0.012; }
+    if (a.cloak) { a.root.worldToLocal(v.setFromMatrixPosition(a.back.matrixWorld)); a.cloak.position.set(v.x, v.y - 0.035, v.z - 0.06); }
+  }
+  // two tall flags on the stage behind the winning team
+  banners(tex) {
+    this.bannerSet?.forEach((f) => { this.arena.remove(f); freeCloth(f); }); this.bannerSet = null; if (!tex) return;
+    this.bannerSet = [[-2.6, -0.7], [1.5, -0.7]].map(([x, z], i) => { const f = makeFlag(tex, { w: 1.6, h: 1.07, pole: 3.72, r: 0.026, gold: this.gold, low: this.low, phase: i * 2.4 }); f.position.set(x, TOP, z); f.rotation.y = 0.06; this.arena.add(f); return f; });
   }
   _headset(m) {
     let head; m.traverse((o) => { if (o.isBone && /Head$/.test(o.name)) head = o; }); if (!head) return;
@@ -206,18 +223,18 @@ export class Stage {
     s.position.copy(wp).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(face, 0.02); s.quaternion.copy(rootQ); s.updateMatrix();
     const mat = inv.multiply(s.matrix); mat.decompose(s.position, s.quaternion, s.scale); head.add(s);
   }
-  async cast(ids, { headset = false } = {}) {
-    const key = ids.join() + (headset ? 'h' : ''); if (this._castKey === key) { this.actors.forEach((a) => this._place(a, a.home)); return; }
+  async cast(ids, { headset = false, flags = null, poses = null, key: tag = '' } = {}) {
+    const key = ids.join() + (headset ? 'h' : '') + tag; if (this._castKey === key) { this.actors.forEach((a) => this._place(a, a.home)); return; }
     this._want = key; const scenes = await Promise.all(ids.map((id) => this.agent(id))); if (this._want !== key) return;
     this.clearCast(); this._castKey = key;
     if (this.low) for (const id of Object.keys(this.agents)) if (!ids.includes(id)) { this.agents[id].then((g) => g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); ['map', 'normalMap'].forEach((k) => o.material[k]?.dispose()); o.material.dispose(); } })); delete this.agents[id]; }
-    const count = ids.length; scenes.forEach((g, i) => {
-      const a = this._actor(g, i, headset), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, half = Math.min(4.1, count * 0.5);
+    const count = ids.length, P = poses || ['Cross', 'Idle1', 'Hips', 'Idle2']; this.flagTex = flags && flags.map((f) => f && flagTexture(f.logo, f.tag)); scenes.forEach((g, i) => {
+      const a = this._actor(g, i, { headset, pose: P[i % P.length], cloak: !headset && !flags, flag: flags?.[i] && { tex: this.flagTex[i], ...flags[i].size } }), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, half = Math.min(4.1, count * 0.5);
       a.home.set(u * half, TOP, -1.35 - 0.9 * (1 - u * u)); this._place(a, a.home); this.actors.push(a);
     });
   }
   _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.c = 0; a.cheer?.stop(); a.root.visible = true; }
-  clearCast() { this.actors.forEach((a) => { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
+  clearCast() { this.banners(null); this.flagTex?.forEach((t) => t?.dispose()); this.flagTex = null; this.actors.forEach((a) => { if (a.flag) freeCloth(a.flag); if (a.cloak) freeCloth(a.cloak); gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
   showCast(v) { this.actors.forEach((a) => { a.root.visible = v; }); }
   _walk(a, to, face) {
     gsap.killTweensOf([a.root.position, a.root.rotation, a]);
@@ -231,7 +248,7 @@ export class Stage {
     if (this.actors[i]) this._walk(this.actors[i], FRONT, 0.06);
   }
   _cheer(a, k, delay) { // once, then back to a calm stand
-    if (this.reduced) return; const c = a.mixer.clipAction(this.clips['Cheer' + (k % 3 + 1)]); a.cheer = c; a.c = 0;
+    if (this.reduced) return; const c = a.mixer.clipAction(this.clips['Cheer' + (k % 3 + 1) + a.F]); a.cheer = c; a.c = 0;
     gsap.timeline({ delay }).call(() => { c.reset().setLoop(THREE.LoopOnce); c.clampWhenFinished = true; c.play(); }).to(a, { c: 1, duration: 0.4 }).to(a, { c: 0, duration: 0.6 }, c.getClip().duration - 0.7).call(() => c.stop());
   }
   winner(i, team) {
@@ -240,7 +257,7 @@ export class Stage {
     const a = this.actors[i]; if (!a) return; const mark = a.root.position.clone(); a.root.rotation.y = -0.18;
     if (!this.reduced) { a.root.position.set(mark.x + 2.3, TOP, mark.z - 1.1); a.root.rotation.y = -1.1; this._walk(a, mark, -0.12); this._cheer(a, 0, 2.2); }
   }
-  labelPoints() { const v = new THREE.Vector3(); return this.actors.map((a) => { v.copy(a.root.position); v.y += 1.96; v.project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2, a.root.visible]; }); }
+  labelPoints() { const v = new THREE.Vector3(); return this.actors.map((a) => { v.copy(a.root.position); v.y += a.flag ? -0.16 : 1.96; v.project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2, a.root.visible]; }); }
 
   // ---------- hall of fame
   buildHall(ids) {
@@ -278,13 +295,13 @@ export class Stage {
   trophyTo(x, y, z, scale = 0.42, d = 0) { gsap.killTweensOf([this.trophy.position, this.trophy.scale]); gsap.to(this.trophy.position, { x, y: TOP + y, z, duration: d, ease: 'power3.out' }); gsap.to(this.trophy.scale, { x: scale, y: scale, z: scale, duration: d }); this.trophy.visible = y > -3; }
 
   // LED wall. Draws lettering, or a team's logo in one gold tone, never a coloured photo.
-  drawWall({ text = 'MSR AWARDS 2026', logo = null } = {}) {
+  drawWall({ text = 'MSR AWARDS 2026', logo = null, high = false } = {}) {
     const c = this.wallCanvas, x = c.getContext('2d'), W = c.width, H = c.height; x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(10,8,6,.92)'; x.fillRect(0, 0, W, H);
     const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffe7bd'); gr.addColorStop(1, '#a8743a'); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.strokeStyle = 'rgba(226,174,98,.55)'; x.lineWidth = W / 700; x.strokeRect(W * 0.012, H * 0.05, W * 0.976, H * 0.9);
     if (logo) { const s = H * 0.72, t = document.createElement('canvas'); t.width = t.height = 256; const q = t.getContext('2d'); try { const k = Math.min(256 / logo.naturalWidth, 256 / logo.naturalHeight), w = logo.naturalWidth * k, h = logo.naturalHeight * k; q.drawImage(logo, (256 - w) / 2, (256 - h) / 2, w, h); const d = q.getImageData(0, 0, 256, 256), p = d.data; const lum = (i) => (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255, light = [0, 1020, 260100, 261120].reduce((n, i) => n + (p[i + 3] ? lum(i) : 0), 0) > 2.4; for (let i = 0; i < p.length; i += 4) { const l = light ? 1 - lum(i) : lum(i); p[i] = 20 + 235 * l; p[i + 1] = 12 + 190 * l; p[i + 2] = 6 + 120 * l; } q.putImageData(d, 0, 0); } catch { q.clearRect(0, 0, 256, 256); }
       x.globalAlpha = 0.85; x.drawImage(t, W / 2 - s / 2, H * 0.14, s, s); x.globalAlpha = 1; this.wallTex.needsUpdate = true; return; }
-    x.fillStyle = gr; let f = H * 0.62; const ls = W / 260; x.letterSpacing = ls + 'px'; do { x.font = `${f}px "League Gothic", "Arial Narrow", sans-serif`; f *= 0.95; } while (x.measureText(text).width > W * (this.portrait ? 0.46 : 0.84)); x.fillText(text, W / 2, H * 0.54); this.wallTex.needsUpdate = true;
+    x.fillStyle = gr; let f = H * (high ? 0.46 : 0.62); const ls = W / 260; x.letterSpacing = ls + 'px'; do { x.font = `${f}px "League Gothic", "Arial Narrow", sans-serif`; f *= 0.95; } while (x.measureText(text).width > W * (this.portrait ? 0.46 : 0.84)); x.fillText(text, W / 2, H * (high ? 0.47 : 0.54)); this.wallTex.needsUpdate = true;
   }
 
   resize() {
@@ -300,9 +317,9 @@ export class Stage {
     const dr = this.reduced ? 0 : 1; cam.position.set(v.p.x + Math.sin(t * 0.16) * 0.22 * dr, v.p.y + Math.sin(t * 0.21) * 0.06 * dr, v.p.z);
     const asp = cam.aspect; cam.fov = this.portrait ? Math.min(64, 2 * Math.atan(Math.tan(v.fov * Math.PI / 360) * (this.shotName === 'opening' || this.shotName === 'lineup' || this.shotName === 'suspense' || this.shotName === 'team' || this.shotName === 'winner' ? 1.75 : 1.5)) * 180 / Math.PI) : asp < 1.5 ? v.fov * 1.12 : v.fov;
     cam.lookAt(v.t); cam.setViewOffset(this.w, this.h, -v.sx * this.w, (this.portrait ? v.sy : v.sy) * this.h, this.w, this.h); cam.updateProjectionMatrix();
-    if (this.place !== 'hall') {
+    if (!this.reduced) wind.value += dt; if (this.place !== 'hall') {
       if (this.trophy) this.trophy.rotation.y = this.reduced ? 0.3 : t * 0.45; this.truss.rotation.y = t * 0.03 * dr;
-      this.actors.forEach((a, i) => { if (!a.root.visible) return; const c = a.c || 0; a.idle.setEffectiveWeight((1 - a.w) * (1 - c)); a.walk.setEffectiveWeight(a.w * (1 - c)); a.cheer?.setEffectiveWeight(c); if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) a.mixer.update(this.reduced ? 0 : dt); });
+      this.actors.forEach((a, i) => { if (!a.root.visible) return; const c = a.c || 0; a.idle.setEffectiveWeight((1 - a.w) * (1 - c)); a.walk.setEffectiveWeight(a.w * (1 - c)); a.cheer?.setEffectiveWeight(c); if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) { a.mixer.update(this.reduced ? 0 : dt); this._carry(a); } });
       const m = this.beamMode; this.beams.forEach((b) => { const u = b.userData, s = m.sweep * dr, a = u.t + Math.sin(t * 0.35 * (0.6 + s) + u.ph) * 0.9, R = m.spread * (1 - m.focus); u.aim.set(Math.sin(a) * R, TOP, Math.cos(a) * R * 0.8 + m.fz * m.focus); b.lookAt(u.aim); b.material.uniforms.k.value = m.k; });
       if (this.confT >= 0) { this.confT += dt; const o = this._o ||= new THREE.Object3D(), life = 13; this.conf.userData.d.forEach((c, i) => { const q = this.confT - c.o * 0.6; const y = 8 - q * c.s * 1.25; o.position.set(c.x + Math.sin(q * 1.3 + c.r) * 0.35, y, c.z); o.rotation.set(q * 2.1 + c.r, q * 1.4, c.r); o.scale.setScalar(q > 0 && y > TOP ? 1 : 0); o.updateMatrix(); this.conf.setMatrixAt(i, o.matrix); }); this.conf.instanceMatrix.needsUpdate = true; if (this.confT > life) this.confetti(false); }
     } else this.hallTrophies.forEach((g, i) => { g.rotation.y = this.reduced ? 0.3 : t * 0.4 + i; });
