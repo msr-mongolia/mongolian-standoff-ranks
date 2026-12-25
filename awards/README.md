@@ -2,7 +2,7 @@
 
 A separate page at `/awards/`. It does not load, or change, any code of the main site.
 
-- `config.js`: award order and the confirmed nominee lists. Winners are never stored in this repository.
+- `config.js`: award order and the confirmed nominee lists. Winners are never stored in this repository. Nominees are presented from the lowest figure to the highest (stats.js lists them highest first); the last one takes the trophy.
 - `stats.js`: the figures shown for each award, supplied by MSR.
 - `data.json`: season statistics (MSL Major S2 and SPS). Rebuild with `node scripts/export_awards_data.cjs`, which runs the live site's own profile calculation.
 - `src/` and `build.mjs`: source and build. `app/` is the built output that the page loads.

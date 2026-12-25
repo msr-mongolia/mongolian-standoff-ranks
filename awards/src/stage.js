@@ -216,7 +216,7 @@ export class Stage {
       a.home.set(u * half, TOP, -1.35 - 0.9 * (1 - u * u)); this._place(a, a.home); this.actors.push(a);
     });
   }
-  _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.root.visible = true; }
+  _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.c = 0; a.cheer?.stop(); a.root.visible = true; }
   clearCast() { this.actors.forEach((a) => { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
   showCast(v) { this.actors.forEach((a) => { a.root.visible = v; }); }
   _walk(a, to, face) {
@@ -230,10 +230,15 @@ export class Stage {
     this.actors.forEach((a, k) => { if (k !== i) this._walk(a, a.home, -a.home.x * 0.05); });
     if (this.actors[i]) this._walk(this.actors[i], FRONT, 0.06);
   }
+  _cheer(a, k, delay) { // once, then back to a calm stand
+    if (this.reduced) return; const c = a.mixer.clipAction(this.clips['Cheer' + (k % 3 + 1)]); a.cheer = c; a.c = 0;
+    gsap.timeline({ delay }).call(() => { c.reset().setLoop(THREE.LoopOnce); c.clampWhenFinished = true; c.play(); }).to(a, { c: 1, duration: 0.4 }).to(a, { c: 0, duration: 0.6 }, c.getClip().duration - 0.7).call(() => c.stop());
+  }
   winner(i, team) {
-    if (team) { this.actors.forEach((a, k) => { const f = [[0, 0.35], [-0.82, 0.75], [0.82, 0.75], [-1.5, 1.35], [1.5, 1.35]][k]; if (f) this._place(a, new THREE.Vector3(f[0], TOP + (Math.hypot(f[0], f[1]) < 1.4 ? 0.2 : 0), f[1])); }); return; }
+    if (team) { this.actors.forEach((a, k) => { const f = [[0, 0.35], [-0.82, 0.75], [0.82, 0.75], [-1.5, 1.35], [1.5, 1.35]][k]; if (f) this._place(a, new THREE.Vector3(f[0], TOP + (Math.hypot(f[0], f[1]) < 1.4 ? 0.2 : 0), f[1])); this._cheer(a, [1, 0, 2, 0, 1][k], 0.5 + k * 0.12); }); return; }
     this.actors.forEach((a, k) => { if (k === i) this._place(a, new THREE.Vector3(this.portrait ? 0.62 : 0.95, TOP, 2.0)); else a.root.visible = false; });
-    if (this.actors[i]) this.actors[i].root.rotation.y = -0.18;
+    const a = this.actors[i]; if (!a) return; const mark = a.root.position.clone(); a.root.rotation.y = -0.18;
+    if (!this.reduced) { a.root.position.set(mark.x + 2.3, TOP, mark.z - 1.1); a.root.rotation.y = -1.1; this._walk(a, mark, -0.12); this._cheer(a, 0, 2.2); }
   }
   labelPoints() { const v = new THREE.Vector3(); return this.actors.map((a) => { v.copy(a.root.position); v.y += 1.96; v.project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2, a.root.visible]; }); }
 
@@ -297,7 +302,7 @@ export class Stage {
     cam.lookAt(v.t); cam.setViewOffset(this.w, this.h, -v.sx * this.w, (this.portrait ? v.sy : v.sy) * this.h, this.w, this.h); cam.updateProjectionMatrix();
     if (this.place !== 'hall') {
       if (this.trophy) this.trophy.rotation.y = this.reduced ? 0.3 : t * 0.45; this.truss.rotation.y = t * 0.03 * dr;
-      this.actors.forEach((a, i) => { if (!a.root.visible) return; a.idle.setEffectiveWeight(1 - a.w); a.walk.setEffectiveWeight(a.w); if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) a.mixer.update(this.reduced ? 0 : dt); });
+      this.actors.forEach((a, i) => { if (!a.root.visible) return; const c = a.c || 0; a.idle.setEffectiveWeight((1 - a.w) * (1 - c)); a.walk.setEffectiveWeight(a.w * (1 - c)); a.cheer?.setEffectiveWeight(c); if (!this.low || a.w > 0 || a.root.position.z > 0 || (this._f = (this._f || 0) + 1) % 3 === 0) a.mixer.update(this.reduced ? 0 : dt); });
       const m = this.beamMode; this.beams.forEach((b) => { const u = b.userData, s = m.sweep * dr, a = u.t + Math.sin(t * 0.35 * (0.6 + s) + u.ph) * 0.9, R = m.spread * (1 - m.focus); u.aim.set(Math.sin(a) * R, TOP, Math.cos(a) * R * 0.8 + m.fz * m.focus); b.lookAt(u.aim); b.material.uniforms.k.value = m.k; });
       if (this.confT >= 0) { this.confT += dt; const o = this._o ||= new THREE.Object3D(), life = 13; this.conf.userData.d.forEach((c, i) => { const q = this.confT - c.o * 0.6; const y = 8 - q * c.s * 1.25; o.position.set(c.x + Math.sin(q * 1.3 + c.r) * 0.35, y, c.z); o.rotation.set(q * 2.1 + c.r, q * 1.4, c.r); o.scale.setScalar(q > 0 && y > TOP ? 1 : 0); o.updateMatrix(); this.conf.setMatrixAt(i, o.matrix); }); this.conf.instanceMatrix.needsUpdate = true; if (this.confT > life) this.confetti(false); }
     } else this.hallTrophies.forEach((g, i) => { g.rotation.y = this.reduced ? 0.3 : t * 0.4 + i; });
