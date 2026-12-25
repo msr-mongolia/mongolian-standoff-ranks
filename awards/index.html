@@ -14,15 +14,19 @@
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas><div id="veil"></div><div id="flash"></div>
-<header id="top"><button id="home" type="button">MSR Awards 2026</button><nav><button id="b-live" type="button" hidden>Follow live</button><button id="b-dir" type="button" hidden>Director</button><button id="b-menu" type="button" aria-expanded="false" aria-controls="index">All awards</button><button id="b-sound" type="button" aria-pressed="false">Sound off</button><button id="b-full" type="button">Full screen</button></nav></header>
+<header id="top"><button id="home" type="button">MSR Awards 2026</button><nav><button id="b-live" type="button" hidden>Follow live</button><button id="b-dir" type="button" hidden>Presenter</button><button id="b-menu" type="button" aria-expanded="false" aria-controls="index">All awards</button><button id="b-sound" type="button" aria-pressed="false">Sound off</button><button id="b-full" type="button">Full screen</button></nav></header>
 <main>
-<section data-panel="opening" hidden><h1 class="mark"><span id="t1"></span><span id="t2"></span></h1><div id="o-sub"><p class="line">Winners revealed on <span id="o-date"></span></p><p class="act"><button class="cta" id="b-start" type="button">Meet the nominees</button><button class="plain" id="b-hall" type="button">Hall of Fame</button></p></div><div id="fallback"></div></section>
-<section data-panel="award" class="side" hidden><p class="cat" id="a-n"></p><h1 class="title" id="a-t"></h1><p class="line" id="a-l"></p><div class="act" id="a-f"></div></section>
-<section data-panel="lineup" hidden><h2 class="cat" id="l-t"></h2><ul id="tags"></ul></section>
+<section data-panel="countdown" hidden><p class="line">The ceremony begins soon</p><p class="sr" role="timer" id="c-t"></p></section>
+<section data-panel="film" hidden><h1 class="sr">MSR Awards 2026</h1></section>
+<section data-panel="opening" hidden><h1 class="mark"><span id="t1"></span><span id="t2"></span></h1><h1 class="sr">MSR Awards 2026</h1><div id="o-sub"><p class="line">Winners revealed on <span id="o-date"></span></p><p class="act"><button class="cta" id="b-start" type="button">Meet the nominees</button><button class="plain" id="b-hall" type="button">Hall of Fame</button></p></div><div id="fallback"></div></section>
+<section data-panel="award" class="low" hidden><h1 class="sr" id="a-t"></h1><p class="line" id="a-l"></p><div class="act" id="a-f"></div></section>
+<section data-panel="lineup" hidden><h2 class="cat" id="l-t"></h2></section>
 <section data-panel="nominee" class="side" aria-live="polite" hidden><p class="cat" id="n-c"></p><div class="person" id="n-p"></div></section>
 <section data-panel="suspense" class="mid" hidden><p class="cat" id="s-t"></p><p class="goes" id="s-l"></p></section>
 <section data-panel="winner" class="side" aria-live="assertive" hidden><p class="cat"><span id="w-a"></span> <b id="w-r" hidden>Rehearsal</b></p><p class="won" id="w-k"></p><div class="person" id="w-p"></div></section>
 <section data-panel="hall" class="side" aria-live="polite" hidden><p class="cat">Hall of Fame, <span id="h-n"></span></p><h2 class="hall-a" id="h-a"></h2><p class="name" id="h-w"></p><p class="team" id="h-t"></p></section>
+<section data-panel="finale" class="low" hidden><p class="f-a" id="f-a"></p><p class="goes" id="f-b"></p></section>
+<ul id="tags"></ul>
 </main>
 <div id="steps" hidden><button id="b-prev" type="button">Back</button><button id="b-next" type="button">Next</button></div>
 <div id="index" inert><header><h2>Awards</h2><button id="m-x" type="button">Close</button></header><ol></ol><button id="m-hall" class="plain" type="button">Hall of Fame</button> <button id="m-print" class="plain" type="button">Print or save as PDF</button></div>

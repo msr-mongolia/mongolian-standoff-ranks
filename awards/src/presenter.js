@@ -1,0 +1,62 @@
+// The presenter's desk. In the preview it runs a rehearsal kept on this device. On the site it needs an MSR admin account:
+// the database accepts writes from the ADMIN role only, so nobody else can move the show or announce a winner.
+import { PREVIEW } from './data.js';
+import { store, clock } from './store.js';
+const h = (t, a = {}, ...c) => { const e = document.createElement(t); for (const k in a) k === 'on' ? Object.entries(a.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'list' ? (e[k] = a[k]) : e.setAttribute(k, a[k]); e.append(...c.flat().filter((x) => x != null && x !== false)); return e; };
+const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
+
+export async function openPresenter(app) {
+  if (document.getElementById('desk')) return close();
+  const D = app.D, desk = h('aside', { id: 'desk' }); let sb = null, live = false, sel = app.state.award || D.awards[0].id, sure = false, busy = false, note = '', chosen = { ...store.data.chosen }, clockEl = null, clockOpen = true, wasEarly = null, mins = Math.round(app.clock.len / 60000) || 30;
+  desk.setAttribute('aria-label', 'Presenter controls'); document.body.append(desk); document.body.classList.add('directing'); app.stage.resize(); if (PREVIEW) store.pref('desk', '1');
+  const award = (id) => D.awards.find((x) => x.id === id), timer = setInterval(readout, 200);
+  function close() { const d = document.getElementById('desk'); d.dispatchEvent(new Event('bye')); d.remove(); document.body.classList.remove('directing'); app.stage.resize(); app.presenting = false; app.onDirector = app.onFilmEnd = app.ask = null; store.pref('desk', '0'); }
+  desk.addEventListener('bye', () => clearInterval(timer));
+  if (PREVIEW) { note = 'Rehearsal. Saved on this device only, nothing is announced.'; ready(); return; }
+  const { createClient } = await import('./supabase.js'), C = window.MSR_CONFIG; sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true } }); await gate();
+  async function gate(msg) {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return signIn(msg); const { data: ok } = await sb.rpc('is_admin'); if (!ok) return signIn('This account is not an MSR admin.');
+    const { data, error } = await sb.from('msr_awards_winners').select('award_id,winner'); if (error) return signIn('Awards tables could not be read: ' + error.message); chosen = Object.fromEntries(data.map((r) => [r.award_id, r.winner])); live = !!D.state?.live; note = live ? 'Live: every step goes to OBS and the public page.' : 'Rehearsal: steps stay on this screen.'; ready();
+  }
+  function signIn(msg) {
+    const em = h('input', { type: 'email', id: 'd-em', autocomplete: 'username', required: true }), pw = h('input', { type: 'password', id: 'd-pw', autocomplete: 'current-password', required: true }), er = h('p', { className: 'd-note' }, msg || ''); er.setAttribute('role', 'alert');
+    desk.replaceChildren(h('h2', {}, 'Presenter'), h('form', { on: { submit: async (e) => { e.preventDefault(); er.textContent = ''; const { error } = await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw.value }); if (error) er.textContent = error.message; else gate(); } } }, h('label', { htmlFor: 'd-em' }, 'Email', em), h('label', { htmlFor: 'd-pw' }, 'Password', pw), h('button', { className: 'd-main', type: 'submit' }, 'Sign in')), er, h('p', { className: 'd-note' }, 'Use your MSR admin account. If you use Google, sign in on msrmongolia.com first, then reload this page.'));
+  }
+  function ready() {
+    app.presenting = true; app.send = send; app.ask = (t) => { note = t; draw(); }; app.onDirector = () => { if (app.state.award && app.state.award !== sel) { sel = app.state.award; sure = false; } draw(); }; app.onFilmEnd = () => record({ phase: 'opening' }); draw();
+  }
+  // ---------- moving, saving, sending
+  async function record(s) { store.save({ state: s, clock: { ...app.clock }, winners: { ...D.winners }, chosen: { ...chosen } }); if (live) { const { error } = await sb.from('msr_awards_state').update({ phase: s.phase, award_id: s.award || null, nominee: s.i ?? -1, clock: { len: app.clock.len, left: app.clock.left, end: app.clock.end }, live: true, updated_at: new Date().toISOString() }).eq('id', 1); if (error) fail(error); } }
+  async function send(s, o) { sure = false; app.go(s, o); draw(); return record(s); }
+  function fail(e) { note = 'Not sent: ' + e.message; draw(); }
+  function setClock(c, go) { app.clock = { ...c }; if (go && app.state.phase !== 'countdown') return send({ phase: 'countdown' }); draw(); record({ phase: app.state.phase, award: app.state.award, i: app.state.i }); }
+  function readout() { if (!clockEl) return; const c = app.clock, t = clock.text(clock.left(c)), s = clock.running(c) ? 'Running' : c.end ? 'Finished' : c.left < c.len ? 'Paused' : 'Ready'; if (clockEl.firstChild.textContent !== t) clockEl.firstChild.textContent = t; if (clockEl.lastChild.textContent !== s) clockEl.lastChild.textContent = s; }
+  async function pick(v) { sure = false; if (v) chosen[sel] = v; else delete chosen[sel]; note = v ? 'Chosen, not announced. Tick the box to confirm.' : ''; store.save({ chosen: { ...chosen } }); if (sb) { const r = v ? await sb.from('msr_awards_winners').upsert({ award_id: sel, winner: v }) : await sb.from('msr_awards_winners').delete().eq('award_id', sel); if (r.error) return fail(r.error); } draw(); }
+  async function reveal() {
+    const id = sel, w = chosen[id]; if (!w || !sure || busy) return; busy = true; note = 'Revealing: ' + w; await send({ phase: 'suspense', award: id }); await pause(5.4); if (app.state.phase !== 'suspense' || app.state.award !== id) { busy = false; note = 'Reveal stopped: the show moved on. Nothing was announced.'; return draw(); }
+    if (live) { const { error } = await sb.rpc('msr_awards_reveal', { p_award: id }); if (error) { busy = false; return fail(error); } } D.winners[id] = w; app.index(); busy = false; note = (live ? 'Announced: ' : 'Rehearsal result: ') + w; send({ phase: 'winner', award: id });
+  }
+  async function takeBack() { const id = sel; if (live || sb) { const { error } = await sb.rpc('msr_awards_unreveal', { p_award: id }); if (error) return fail(error); } delete D.winners[id]; app.stage.table.free(id); app.index(); note = 'The result is private again.'; send({ phase: 'lineup', award: id }); }
+  // ---------- the desk
+  function draw() {
+    const S = app.state, a = award(sel), c = app.clock, run = clock.running(c), top = app.top(a), W = chosen[sel], out = D.winners[sel], btn = (t, f, o = {}) => h('button', { type: 'button', className: o.c || '', disabled: !!o.d, title: o.t || '', on: { click: f } }, t), row = (...x) => h('div', { className: 'd-row' }, x), keep = desk.scrollTop, had = document.activeElement?.id;
+    clockEl = h('p', { className: 'd-clock' }, h('b', {}, ''), h('span', {}, '')); const seq = app.sequence(a), at = S.award === sel && S.phase === 'nominee' ? seq.indexOf(a.nominees[S.i]) + 1 : 0;
+    const early = ['opening', 'countdown', 'film', 'boot'].includes(S.phase); if (early !== wasEarly) { wasEarly = early; clockOpen = early; }
+    desk.replaceChildren(...[
+      h('header', {}, h('h2', {}, 'Presenter'), btn('Close', () => close(), { c: 'd-x' })),
+      sb && h('label', { className: 'd-live' + (live ? ' on' : '') }, h('input', { type: 'checkbox', id: 'd-live', checked: live, on: { change: (e) => { live = e.target.checked; note = live ? 'Live: every step goes to OBS and the public page.' : 'Rehearsal: steps stay on this screen.'; if (live) record({ phase: S.phase, award: S.award, i: S.i }); else sb.from('msr_awards_state').update({ live: false }).eq('id', 1).then(() => {}); draw(); } } }), live ? 'Live to OBS and public page' : 'Rehearsal'),
+      h('p', { className: 'd-note', role: 'status' }, note),
+      h('details', { open: clockOpen, on: { toggle: (e) => { clockOpen = e.target.open; } } }, h('summary', {}, 'Countdown'), clockEl, row(btn('Start Countdown', () => setClock(clock.start(c.end || c.left <= 0 ? clock.reset(c) : c), true), { c: 'd-go', d: run }), btn(run || c.end ? 'Pause' : 'Resume', () => setClock(run ? clock.pause(c) : clock.start(c), !run), { d: !run && (c.left >= c.len || c.left <= 0) }), btn('Reset', () => setClock(clock.reset(c, mins * 60000)), {}), btn('Skip', () => { if (S.phase === 'countdown') setClock(clock.jump(c, 10000)); else app.skip(); }, { t: 'Countdown: jump to the last 10 seconds. Otherwise: finish the animation that is playing.' })),
+      h('label', { className: 'd-in', htmlFor: 'd-min' }, 'Length in minutes', h('input', { type: 'number', id: 'd-min', min: 1, max: 90, value: mins, on: { change: (e) => { mins = Math.min(90, Math.max(1, +e.target.value || 30)); if (!run) setClock(clock.reset(c, mins * 60000)); } } }))),
+      h('h3', {}, 'Ceremony'), early && btn('Start Ceremony', () => { app.clock = { ...app.clock, end: null, left: app.clock.len }; send({ phase: 'film' }); }, { c: 'd-main d-go' }), row(btn('Previous Award', () => app.next(-1)), btn('Next Award', () => app.next(1)), btn('Back', () => app.step(-1), { d: S.phase === 'opening' }), btn(at ? 'Next nominee' : 'Next', () => app.step(1), { d: S.phase === 'countdown' })), at ? h('p', { className: 'd-note' }, 'Nominee ' + at + ' of ' + seq.length + ' on stage') : null,
+      h('h3', {}, a.title), a.nominees.length ? [h('label', { htmlFor: 'd-win' }, 'Winner', h('select', { id: 'd-win', disabled: busy, on: { change: (e) => pick(e.target.value) } }, h('option', { value: '' }, 'Not chosen'), a.nominees.map((n) => h('option', { value: n, selected: W === n }, n)))), top ? h('p', { className: 'd-note' }, 'Highest ' + top.label.toLowerCase() + ': ' + top.name) : null, h('label', { className: 'd-live' }, h('input', { type: 'checkbox', id: 'd-sure', checked: sure, disabled: !W || busy, on: { change: (e) => { sure = e.target.checked; draw(); } } }), W ? 'I confirm ' + W : 'Confirm the winner'), btn('Reveal Winner', reveal, { c: 'd-main d-reveal', d: !W || !sure || busy })] : h('p', { className: 'd-note' }, 'No nominees yet, so there is nothing to reveal.'), out ? btn('Take back: ' + out, takeBack, { c: 'd-main', d: busy }) : null,
+      row(btn('Replay', () => app.replay()), btn('Fullscreen', () => app.full()), btn(document.getElementById('b-sound')?.textContent || 'Sound', () => { app.sound(); draw(); }), btn('Finale', () => send({ phase: 'finale' }), { c: S.phase === 'finale' ? 'on' : '' })),
+      h('ol', { className: 'd-list' }, D.awards.map((x) => h('li', {}, h('button', { type: 'button', className: x.id === sel ? 'on' : '', on: { click: () => { sel = x.id; sure = false; send({ phase: 'award', award: x.id }); } } }, h('span', {}, x.title), h('em', {}, D.winners[x.id] ? 'Revealed' : chosen[x.id] ? 'Chosen' : x.nominees.length ? x.nominees.length + ' nominees' : 'No nominees'))))),
+      h('label', { htmlFor: 'd-q' }, 'Picture quality', h('select', { id: 'd-q', on: { change: (e) => { store.pref('quality', e.target.value); location.reload(); } } }, [['auto', 'Automatic'], ['full', 'Full'], ['laptop', 'Laptop']].map(([v, t]) => h('option', { value: v, selected: app.want === v }, t)))),
+      window.top === window.self && h('div', {}, btn('Open audience window', () => window.open(location.pathname + '?view', 'msr-audience'), { c: 'd-main' })),
+      PREVIEW && btn('Clear the rehearsal', () => { chosen = {}; Object.keys(D.winners).forEach((k) => { delete D.winners[k]; app.stage.table.free(k); }); app.clock = clock.reset(app.clock, 1800000); mins = 30; app.index(); note = 'Rehearsal cleared.'; send({ phase: 'opening' }); }, { c: 'd-main' }),
+      sb && editor(a)].flat().filter((x) => x instanceof Node));
+    desk.scrollTop = keep; if (had) document.getElementById(had)?.focus({ preventScroll: true }); readout();
+  }
+  function editor(a) { const nom = h('textarea', { id: 'd-nom', rows: 5 }); nom.value = a.nominees.join('\n'); return h('details', {}, h('summary', {}, 'Edit nominees'), h('label', { htmlFor: 'd-nom' }, 'One name per line', nom), h('button', { type: 'button', on: { click: async () => { const L = [...new Set(nom.value.split('\n').map((s) => s.trim()).filter(Boolean))], r = await sb.rpc('msr_awards_set_nominees', { p_award: sel, p_nicks: L }); if (r.error) return fail(r.error); a.nominees = L; if (chosen[sel] && !L.includes(chosen[sel])) delete chosen[sel]; note = 'Nominees saved.'; app.recast(); draw(); } } }, 'Save nominees')); }
+}

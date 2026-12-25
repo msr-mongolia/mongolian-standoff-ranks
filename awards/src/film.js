@@ -1,0 +1,21 @@
+// The opening film, right after 00:00. Dark hall, one trophy after another, the flags, both gates, and the title.
+import gsap from 'gsap';
+import { TOP } from './arena.js';
+
+export const FILM = 19;
+export function film(S, { sound = () => {}, clock = true } = {}) {
+  const tl = gsap.timeline(), V = S.view, L = S.L, B = (l) => l.userData.base, n = S.table.slots.length, half = S.table.slots[n - 1].x; S.shotName = 'film'; V.pf = 1.45; gsap.killTweensOf([V, V.p, V.t]);
+  const cam = (t0, a, b, d, ease = 'sine.inOut') => { tl.set(V.p, { x: a.p[0], y: a.p[1], z: a.p[2] }, t0).set(V.t, { x: a.t[0], y: a.t[1], z: a.t[2] }, t0).set(V, { fov: a.fov, sx: 0, sy: 0, phi: 0 }, t0).to(V.p, { x: b.p[0], y: b.p[1], z: b.p[2], duration: d, ease }, t0 + 0.001).to(V.t, { x: b.t[0], y: b.t[1], z: b.t[2], duration: d, ease }, t0 + 0.001).to(V, { fov: b.fov ?? a.fov, duration: d, ease }, t0 + 0.001); };
+  // 0. the clock breaks, the lights die
+  if (clock) { S.clock.g.visible = true; S.clock.set('00:00'); cam(0, { p: [0, 1.7, 9.2], t: [0, 3.5, 0], fov: 42 }, { p: [0, 1.5, 8.2], t: [0, 3.5, 0] }, 1.4, 'sine.out'); S.clock.m.forEach((m, i) => { tl.to(m.position, { x: m.userData.x + (i - 2) * 1.1, y: 1.0 - i * 0.28, z: 3.5 + (i % 2) * 2, duration: 1.1, ease: 'power3.in' }, 0.55).to(m.rotation, { x: 2.4 - i, y: 3 - i * 1.4, duration: 1.1, ease: 'power2.in' }, 0.55); }); }
+  tl.call(() => { S.light('dark', 0.25); sound('hit'); }, null, clock ? 1.35 : 0).call(() => { S.clock.g.visible = false; S.clock.m.forEach((m) => { m.position.set(m.userData.x, 0, 0); m.rotation.set(0, 0, 0); }); }, null, clock ? 1.7 : 0.05); const o = clock ? 0 : -1.6;
+  [2.0, 2.9].forEach((t) => tl.call(() => sound('heart'), null, t + o));
+  // 1. along the table, a light for each trophy as the camera passes
+  const t1 = 3.4 + o, d1 = 6.4; cam(t1, { p: [-half - 1.1, 2.15, -1.2], t: [-half + 0.5, 2.15, -3.3], fov: 36 }, { p: [half - 1.0, 2.35, -1.0], t: [half + 0.5, 2.2, -3.3] }, d1, 'sine.inOut'); tl.call(() => { const K = L.key.target.position; gsap.killTweensOf([L.key, K, S.scene, L.table]); gsap.to(S.scene, { environmentIntensity: 0.26, duration: 1.4 }); K.set(-half - 0.4, 2.1, -3.3); L.key.angle = 0.17; gsap.to(L.key, { intensity: B(L.key) * 1.25, duration: 0.8 }); gsap.to(K, { x: half, duration: d1, ease: 'sine.inOut' }); gsap.to(L.table, { intensity: B(L.table) * 0.45, duration: d1 }); }, null, t1);
+  S.table.slots.forEach((s, i) => { const u = i / Math.max(1, n - 1), at = t1 + 0.05 + d1 * (Math.acos(1 - 2 * u) / Math.PI) * 0.86; tl.call(() => { S.table.beam(i, 0.6, 0.25); sound('tick'); }, null, at).fromTo(s, { spin: -1.6 }, { spin: 0, duration: 2.2, ease: 'power2.out' }, at); });
+  // 2. the flags, from the middle outwards
+  const t2 = t1 + d1 - 0.1; cam(t2, { p: [-2.4, 1.7, 3.8], t: [-0.6, 4.7, -6.6], fov: 46 }, { p: [1.6, 1.9, 5.2], t: [0.3, 4.6, -6.6] }, 2.5, 'sine.out'); const F = S.flagSet?.length || 0, on = new Set(); [...Array(F).keys()].sort((a, b) => Math.abs(a - (F - 1) / 2) - Math.abs(b - (F - 1) / 2)).forEach((i, k) => tl.call(() => { on.add(i); S.flagLight(0.3, 0.25, on); }, null, t2 + 0.15 + k * 0.16)); tl.call(() => sound('swell'), null, t2);
+  // 3. the gates, the crowd, the title
+  const t3 = t2 + 2.5; tl.call(() => { S.table.beams(0, 0.8); S.light('opening', 0.7); S.crowd(1); sound('win'); }, null, t3); for (const g of Object.values(S.set.gates)) tl.to(g, { open: 1, duration: 0.9, ease: 'power3.out' }, t3).to(g, { open: 0, duration: 1.8, ease: 'power2.inOut' }, t3 + 4.2); tl.fromTo(S.flash, { v: 0.6 }, { v: 0, duration: 1, immediateRender: false }, t3).to(S.set.burst, { v: 1.4, duration: 0.5 }, t3).to(S.set.burst, { v: 0, duration: 2.6 }, t3 + 2);
+  cam(t3, { p: [0, 1.15, 5.6], t: [0, 2.9, -1], fov: 46 }, { p: [0, 3.5, 19.2], t: [0, 3.9, -2], fov: 36 }, 5.4, 'power2.inOut'); tl.call(() => S.titleMain(0), null, t3 + 0.5).call(() => { S.confetti(true); }, null, t3 + 1.7).call(() => S.crowd(0), null, t3 + 5); tl.call(() => gsap.to(S.beamMode, { sweep: 2.2, k: 0.24, duration: 0.6, overwrite: true }), null, t3 + 0.75).call(() => gsap.to(S.beamMode, { sweep: 0.9, k: 0.15, duration: 2, overwrite: true }), null, t3 + 4); tl.call(() => {}, null, t3 + 5.6); return tl;
+}

@@ -6,8 +6,8 @@ const get = async (q) => { const r = await fetch(REST + q, { headers: { apikey: 
 
 export async function loadData() {
   const cfg = window.MSR_AWARDS_CONFIG, base = window.MSR_AWARDS_DATA || (await fetch('data.json', { cache: 'no-cache' }).then((r) => r.json()));
-  const awards = cfg.awards.map((a) => ({ ...a, nominees: a.nominees.slice() })), players = { ...base.players, ...window.MSR_AWARDS_TEAMS }, D = { cfg, awards, players, winners: {}, state: null, exported: base.generatedAt };
-  if (!PREVIEW && REST) { try { await refresh(D, true); } catch (e) { console.warn('Awards: live data unavailable, showing the confirmed lists.', e.message); } }
+  const awards = cfg.awards.map((a) => ({ ...a, nominees: a.nominees.slice() })), players = { ...base.players, ...window.MSR_AWARDS_TEAMS }, D = { cfg, awards, players, rosters: { ...cfg.rosters }, winners: {}, state: null, exported: base.generatedAt };
+  if (!PREVIEW && REST) { try { await refresh(D, true); await liveRosters(D); } catch (e) { console.warn('Awards: live data unavailable, showing the confirmed lists.', e.message); } }
   return D;
 }
 export async function refresh(D, all) {
@@ -22,6 +22,10 @@ export async function refresh(D, all) {
   }
   return D;
 }
+// Current rosters of the nominated teams, straight from the confirmed Discord registrations.
+export async function liveRosters(D) { const ids = Object.fromEntries(Object.entries(D.cfg.rosters || {}).map(([n, r]) => [r.id, n])), rows = await get('msr_discord_teams?select=id,roster,source_timestamp&id=in.(' + Object.keys(ids).join(',') + ')'); rows.forEach((r) => { if (r.roster?.length) D.rosters[ids[r.id]] = { id: r.id, confirmed: String(r.source_timestamp).slice(0, 10), players: r.roster }; }); }
+const posters = {};
+export function posterFor(id) { const L = window.MSR_AWARDS_CONFIG.posters || []; if (!L.includes(id)) return Promise.resolve(null); return (posters[id] ||= new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'posters/' + id + '.webp'; })); }
 const imgs = {};
 export function logoFor(p) {
   if (!p?.logo) return Promise.resolve(null); const inl = window.MSR_AWARDS_LOGOS?.[p.logo], url = inl || (/^https?:/.test(p.logo) ? p.logo : '../' + p.logo);
