@@ -4,7 +4,7 @@ window.MSR_AWARDS_CONFIG = {
   ceremonyDate: '2027-01-09',
   season: ['MSL Major S2', 'SPS'],
   // Nicknames that match more than one MSR profile, or a profile now off the active roster: the season team they were nominated from.
-  identity: { 'Ban': ['Ban', 'P2990'], 'fOrest': ['fOrest', 'P2990'], 's1lent': ['S1lent', 'W2990'] },
+  identity: { 'Genius': ['Genius', 'DS_61B25460306DC8DA991CE05E'], 'Ban': ['Ban', 'P2990'], 'fOrest': ['fOrest', 'P2990'], 's1lent': ['S1lent', 'W2990'] },
   // Optional: give a nominee a particular character, for example { 'Kitty': 'falcon' }. See models/agents for the names.
   agents: {},
   awards: [
@@ -18,6 +18,6 @@ window.MSR_AWARDS_CONFIG = {
     { id: 'igl', title: 'IGL of the Year', kind: 'player', line: 'The call that wins the round.', nominees: [] },
     { id: 'fan-favorite', title: 'Fan Favorite Player', kind: 'player', line: 'Chosen by the community.', nominees: [] },
     { id: 'team', title: 'Team of the Year', kind: 'team', line: 'Five players. One standard.', nominees: ['2990 Purple', '2990 RED', '2990 White', 'Elite Kings', 'EliteKingZz', 'EVERLASTED', 'Omega ForceZ', 'Restine', 'Starfire Nirvana Team', 'VAMP EMPIRE'] },
-    { id: 'player', title: 'Player of the Season', kind: 'player', line: 'The highest standard of individual excellence.', nominees: ['1ngenu1ty', 'Acse', 'AGGOD', 'DrexeR', 'Flying', 'Hypexl', 'Jennie666', 'Keiji', 'Tsgto', 'Yakuya'] }
+    { id: 'player', title: 'Player of the Season', kind: 'player', line: 'The highest standard of individual excellence.', nominees: ['1ngenu1ty', 'Acse', 'AGGOD', 'DrexeR', 'Flying', 'Genius', 'hatsugami', 'Hypexl', 'Jennie666', 'Keiji', 'Label', 'Ovalen', 'Tsgto', 'Yakuya'] }
   ]
 };

@@ -229,8 +229,8 @@ export class Stage {
     this.clearCast(); this._castKey = key;
     if (this.low) for (const id of Object.keys(this.agents)) if (!ids.includes(id)) { this.agents[id].then((g) => g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); ['map', 'normalMap'].forEach((k) => o.material[k]?.dispose()); o.material.dispose(); } })); delete this.agents[id]; }
     const count = ids.length, P = poses || ['Cross', 'Idle1', 'Hips', 'Idle2']; this.flagTex = flags && flags.map((f) => f && flagTexture(f.logo, f.tag)); scenes.forEach((g, i) => {
-      const a = this._actor(g, i, { headset, pose: P[i % P.length], cloak: !headset && !flags, flag: flags?.[i] && { tex: this.flagTex[i], ...flags[i].size } }), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, half = Math.min(4.1, count * 0.5);
-      a.home.set(u * half, TOP, -1.35 - 0.9 * (1 - u * u)); this._place(a, a.home); this.actors.push(a);
+      const a = this._actor(g, i, { headset, pose: P[i % P.length], cloak: !headset && !flags, flag: flags?.[i] && { tex: this.flagTex[i], ...flags[i].size } }), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, many = count > 11, half = many ? 4.75 : Math.min(4.1, count * 0.5);
+      const z = -1.35 - 0.9 * (1 - u * u) + (many ? (i % 2 ? 0.32 : -0.42) : 0); a.home.set(u * half * (many ? (9.3 - z) / 11 : 1), TOP, z); this._place(a, a.home); this.actors.push(a);
     });
   }
   _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.c = 0; a.cheer?.stop(); a.root.visible = true; }

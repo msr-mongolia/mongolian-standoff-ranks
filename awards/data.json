@@ -1,45 +1,11 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T11:25:02.458Z",
+ "generatedAt": "2026-12-25T12:19:35.281Z",
  "events": [
   "MSL Major S2",
   "SPS"
  ],
  "players": {
-  "Ovalen": {
-   "nick": "Ovalen",
-   "gameId": "21581819",
-   "team": "Starfire Nirvana Team",
-   "tag": "SNT",
-   "logo": "assets/img/e462a69ed752.jpg",
-   "code": "SNT",
-   "href": "#player/Ovalen/SNT",
-   "stats": {
-    "rating": 1.49,
-    "kd": 1.57,
-    "kpr": 0.93,
-    "maps": 34,
-    "kills": 640,
-    "deaths": 408
-   }
-  },
-  "DrexeR": {
-   "nick": "DrexeR",
-   "gameId": "43011819",
-   "team": "2990 White",
-   "tag": "2990",
-   "logo": "assets/img/e6f9c62da3d4.jpg",
-   "code": "W2990",
-   "href": "#player/Drexer/W2990",
-   "stats": {
-    "rating": 1.34,
-    "kd": 1.29,
-    "kpr": 0.83,
-    "maps": 22,
-    "kills": 391,
-    "deaths": 302
-   }
-  },
   "1ngenu1ty": {
    "nick": "1ngenu1ty",
    "gameId": "165885983",
@@ -55,91 +21,6 @@
     "maps": 38,
     "kills": 768,
     "deaths": 553
-   }
-  },
-  "Jennie666": {
-   "nick": "Jennie666",
-   "gameId": "271289784",
-   "team": "2990 Purple",
-   "tag": "2990",
-   "logo": "assets/img/2990p-logo-v2.jpg",
-   "code": "P2990",
-   "href": "#player/Jennie666/P2990",
-   "stats": {
-    "rating": 1.5,
-    "kd": 1.47,
-    "kpr": 0.96,
-    "maps": 35,
-    "kills": 691,
-    "deaths": 470
-   }
-  },
-  "Hypexl": {
-   "nick": "Hypexl",
-   "gameId": "124989210",
-   "team": "EliteKingZz",
-   "tag": "EknZ",
-   "logo": "assets/logos/ds_286b21b874899423c6f7c160.webp?v=30f0a6bda2bc",
-   "code": "DS_286B21B874899423C6F7C160",
-   "href": "#player/Hypexl/DS_286B21B874899423C6F7C160",
-   "stats": {
-    "rating": 1.34,
-    "kd": 1.26,
-    "kpr": 0.88,
-    "maps": 43,
-    "kills": 776,
-    "deaths": 617
-   }
-  },
-  "Ban": {
-   "nick": "Ban",
-   "gameId": null,
-   "team": "2990 Purple",
-   "tag": "2990",
-   "logo": "assets/img/2990p-logo-v2.jpg",
-   "code": "P2990",
-   "href": "#player/Ban/P2990",
-   "stats": {
-    "rating": 1.25,
-    "kd": 1.22,
-    "kpr": 0.79,
-    "maps": 31,
-    "kills": 519,
-    "deaths": 425
-   }
-  },
-  "hatsugami": {
-   "nick": "hatsugami",
-   "gameId": "283522196",
-   "team": "Starfire Nirvana Team",
-   "tag": "SNT",
-   "logo": "assets/img/e462a69ed752.jpg",
-   "code": "SNT",
-   "href": "#player/Hatsugami/SNT",
-   "stats": {
-    "rating": 1.39,
-    "kd": 1.33,
-    "kpr": 0.88,
-    "maps": 40,
-    "kills": 686,
-    "deaths": 516
-   }
-  },
-  "Yakuya": {
-   "nick": "Yakuya",
-   "gameId": "191075035",
-   "team": "2990 White",
-   "tag": "2990",
-   "logo": "assets/img/e6f9c62da3d4.jpg",
-   "code": "W2990",
-   "href": "#player/Yakuya/W2990",
-   "stats": {
-    "rating": 1.34,
-    "kd": 1.26,
-    "kpr": 0.9,
-    "maps": 32,
-    "kills": 612,
-    "deaths": 486
    }
   },
   "7uan": {
@@ -159,6 +40,108 @@
     "deaths": 428
    }
   },
+  "Ban": {
+   "nick": "Ban",
+   "gameId": null,
+   "team": "2990 Purple",
+   "tag": "2990",
+   "logo": "assets/img/2990p-logo-v2.jpg",
+   "code": "P2990",
+   "href": "#player/Ban/P2990",
+   "stats": {
+    "rating": 1.25,
+    "kd": 1.22,
+    "kpr": 0.79,
+    "maps": 31,
+    "kills": 519,
+    "deaths": 425
+   }
+  },
+  "DrexeR": {
+   "nick": "DrexeR",
+   "gameId": "43011819",
+   "team": "2990 White",
+   "tag": "2990",
+   "logo": "assets/img/e6f9c62da3d4.jpg",
+   "code": "W2990",
+   "href": "#player/Drexer/W2990",
+   "stats": {
+    "rating": 1.34,
+    "kd": 1.29,
+    "kpr": 0.83,
+    "maps": 22,
+    "kills": 391,
+    "deaths": 302
+   }
+  },
+  "hatsugami": {
+   "nick": "hatsugami",
+   "gameId": "283522196",
+   "team": "Starfire Nirvana Team",
+   "tag": "SNT",
+   "logo": "assets/img/e462a69ed752.jpg",
+   "code": "SNT",
+   "href": "#player/Hatsugami/SNT",
+   "stats": {
+    "rating": 1.39,
+    "kd": 1.33,
+    "kpr": 0.88,
+    "maps": 40,
+    "kills": 686,
+    "deaths": 516
+   }
+  },
+  "Hypexl": {
+   "nick": "Hypexl",
+   "gameId": "124989210",
+   "team": "EliteKingZz",
+   "tag": "EknZ",
+   "logo": "assets/logos/ds_286b21b874899423c6f7c160.webp?v=30f0a6bda2bc",
+   "code": "DS_286B21B874899423C6F7C160",
+   "href": "#player/Hypexl/DS_286B21B874899423C6F7C160",
+   "stats": {
+    "rating": 1.34,
+    "kd": 1.26,
+    "kpr": 0.88,
+    "maps": 43,
+    "kills": 776,
+    "deaths": 617
+   }
+  },
+  "Jennie666": {
+   "nick": "Jennie666",
+   "gameId": "271289784",
+   "team": "2990 Purple",
+   "tag": "2990",
+   "logo": "assets/img/2990p-logo-v2.jpg",
+   "code": "P2990",
+   "href": "#player/Jennie666/P2990",
+   "stats": {
+    "rating": 1.5,
+    "kd": 1.47,
+    "kpr": 0.96,
+    "maps": 35,
+    "kills": 691,
+    "deaths": 470
+   }
+  },
+  "Ovalen": {
+   "nick": "Ovalen",
+   "gameId": "21581819",
+   "team": "Starfire Nirvana Team",
+   "tag": "SNT",
+   "logo": "assets/img/e462a69ed752.jpg",
+   "code": "SNT",
+   "href": "#player/Ovalen/SNT",
+   "stats": {
+    "rating": 1.49,
+    "kd": 1.57,
+    "kpr": 0.93,
+    "maps": 34,
+    "kills": 640,
+    "deaths": 408
+   }
+  },
   "s1lent": {
    "nick": "s1lent",
    "gameId": "47098058",
@@ -174,6 +157,23 @@
     "maps": 31,
     "kills": 517,
     "deaths": 416
+   }
+  },
+  "Yakuya": {
+   "nick": "Yakuya",
+   "gameId": "191075035",
+   "team": "2990 White",
+   "tag": "2990",
+   "logo": "assets/img/e6f9c62da3d4.jpg",
+   "code": "W2990",
+   "href": "#player/Yakuya/W2990",
+   "stats": {
+    "rating": 1.34,
+    "kd": 1.26,
+    "kpr": 0.9,
+    "maps": 32,
+    "kills": 612,
+    "deaths": 486
    }
   },
   "fOrest": {
@@ -446,6 +446,23 @@
     "maps": 39,
     "kills": 640,
     "deaths": 451
+   }
+  },
+  "Genius": {
+   "nick": "Genius",
+   "gameId": "287394769",
+   "team": "MNKT Black",
+   "tag": "MNKT",
+   "logo": "assets/logos/ds_61b25460306dc8da991ce05e.webp?v=8715caeb21fe",
+   "code": "DS_61B25460306DC8DA991CE05E",
+   "href": "#player/Genius/DS_61B25460306DC8DA991CE05E",
+   "stats": {
+    "rating": 1.53,
+    "kd": 1.43,
+    "kpr": 1.05,
+    "maps": 25,
+    "kills": 593,
+    "deaths": 414
    }
   }
  }
