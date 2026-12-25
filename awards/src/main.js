@@ -3,7 +3,7 @@ import { Stage } from './stage.js';
 import { loadData, refresh, logoFor, db, PREVIEW } from './data.js';
 
 const $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search), OBS = Q.has('obs'), root = document.documentElement;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !OBS, low = !OBS && (matchMedia('(pointer: coarse)').matches || innerWidth < 820 || (navigator.hardwareConcurrency || 8) < 4 || Q.has('low'));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !OBS, low = !OBS && !Q.has('high') && (matchMedia('(pointer: coarse)').matches || innerWidth < 820 || (navigator.hardwareConcurrency || 8) < 4 || Q.has('low'));
 root.classList.toggle('obs', OBS);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const app = window.MSR_AWARDS = { state: { phase: 'opening' }, D: null, stage: null };

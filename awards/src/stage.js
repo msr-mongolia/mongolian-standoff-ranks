@@ -166,7 +166,7 @@ export class Stage {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 1.05); this.composer.addPass(this.bloom);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.06, 0.35, 2.4); this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
   }
 
@@ -285,7 +285,7 @@ export class Stage {
     const c = this.wallCanvas, x = c.getContext('2d'), W = c.width, H = c.height; x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(10,8,6,.92)'; x.fillRect(0, 0, W, H);
     const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffe7bd'); gr.addColorStop(1, '#a8743a'); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.strokeStyle = 'rgba(226,174,98,.55)'; x.lineWidth = W / 700; x.strokeRect(W * 0.012, H * 0.05, W * 0.976, H * 0.9);
-    if (logo) { const s = H * 0.72, t = document.createElement('canvas'); t.width = t.height = 256; const q = t.getContext('2d'); try { const k = Math.min(256 / logo.naturalWidth, 256 / logo.naturalHeight), w = logo.naturalWidth * k, h = logo.naturalHeight * k; q.drawImage(logo, (256 - w) / 2, (256 - h) / 2, w, h); const d = q.getImageData(0, 0, 256, 256), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255; p[i] = 20 + 235 * l; p[i + 1] = 12 + 190 * l; p[i + 2] = 6 + 120 * l; } q.putImageData(d, 0, 0); } catch { q.clearRect(0, 0, 256, 256); }
+    if (logo) { const s = H * 0.72, t = document.createElement('canvas'); t.width = t.height = 256; const q = t.getContext('2d'); try { const k = Math.min(256 / logo.naturalWidth, 256 / logo.naturalHeight), w = logo.naturalWidth * k, h = logo.naturalHeight * k; q.drawImage(logo, (256 - w) / 2, (256 - h) / 2, w, h); const d = q.getImageData(0, 0, 256, 256), p = d.data; const lum = (i) => (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255, light = [0, 1020, 260100, 261120].reduce((n, i) => n + (p[i + 3] ? lum(i) : 0), 0) > 2.4; for (let i = 0; i < p.length; i += 4) { const l = light ? 1 - lum(i) : lum(i); p[i] = 20 + 235 * l; p[i + 1] = 12 + 190 * l; p[i + 2] = 6 + 120 * l; } q.putImageData(d, 0, 0); } catch { q.clearRect(0, 0, 256, 256); }
       x.globalAlpha = 0.85; x.drawImage(t, W / 2 - s / 2, H * 0.14, s, s); x.globalAlpha = 1; this.wallTex.needsUpdate = true; return; }
     x.fillStyle = gr; let f = H * 0.62; const ls = W / 260; x.letterSpacing = ls + 'px'; do { x.font = `${f}px "League Gothic", "Arial Narrow", sans-serif`; f *= 0.95; } while (x.measureText(text).width > W * (this.portrait ? 0.46 : 0.84)); x.fillText(text, W / 2, H * 0.54); this.wallTex.needsUpdate = true;
   }
