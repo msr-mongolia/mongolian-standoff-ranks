@@ -8,7 +8,7 @@ root.classList.toggle('obs', OBS);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const app = window.MSR_AWARDS = { state: { phase: 'opening' }, D: null, stage: null };
 const wait = (s) => new Promise((r) => setTimeout(r, reduced ? Math.min(s, 0.3) * 1000 : s * 1000));
-let token = 0, hallI = 0, castFor = null, hush = 0;
+let token = 0, hallI = 0, hush = 0;
 const award = (id) => app.D.awards.find((a) => a.id === id);
 const nice = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -22,21 +22,30 @@ const panel = (name) => { document.querySelectorAll('[data-panel]').forEach((p) 
 
 // ---------- person block: name, team, statistics
 async function person(host, nick, a, big) {
-  const p = a.kind === 'player' ? app.D.players[nick] : null; host.replaceChildren();
+  const p = a.kind !== 'person' ? app.D.players[nick] : null, set = window.MSR_AWARDS_STATS?.[a.id], own = set?.rows[nick]; host.replaceChildren();
   const team = el('p', 'team'), name = el(big ? 'h1' : 'h2', 'name'); host.append(team, name);
   if (p?.team) { const img = await logoFor(p); if (img) { const i = img.cloneNode(); i.alt = ''; team.append(i); } team.append(el('span', null, p.team)); fadeUp(team, 0.25); } else team.remove();
   rise(name, nick, { delay: 0.12 }); fit(name);
-  if (p?.stats) {
-    const dl = el('dl', 'stats'), rows = [['Rating', p.stats.rating, 2], ['K/D', p.stats.kd, 2], ['Kills per round', p.stats.kpr, 2], ['Maps', p.stats.maps, 0]];
-    rows.forEach(([k, v, dp], i) => { const d = el('div'), dd = el('dd', null, v.toFixed(dp)); d.append(el('dt', null, k), dd); dl.append(d); if (!reduced) { const o = { n: 0 }; gsap.to(o, { n: v, duration: 1.1, delay: 0.45 + i * 0.12, ease: 'power2.out', onStart: () => {}, onUpdate: () => { dd.textContent = o.n.toFixed(dp); }, onComplete: () => { dd.textContent = v.toFixed(dp); } }); } });
-    host.append(dl); fadeUp(dl, 0.4); const s = el('p', 'source', app.D.cfg.season.join(' and ') + ', from recorded scoreboards'); host.append(s); fadeUp(s, 0.7);
+  const rows = own || (p?.stats ? [['Rating', p.stats.rating, 2], ['K/D', p.stats.kd, 2], ['Kills per round', p.stats.kpr, 2], ['Maps', p.stats.maps, 0]] : null);
+  if (rows) {
+    const dl = el('dl', 'stats');
+    rows.forEach(([k, v, dp = 0, pre = '', suf = ''], i) => { const num = typeof v === 'number', show = (n) => pre + n.toFixed(dp) + suf, d = el('div', num || v.length < 7 ? '' : v.length > 13 ? 'wide' : 'mid'), dd = el('dd', null, num ? show(v) : v); d.append(el('dt', null, k), dd); dl.append(d); if (num && !reduced) { const o = { n: 0 }; gsap.to(o, { n: v, duration: 1.1, delay: 0.45 + i * 0.12, ease: 'power2.out', onUpdate: () => { dd.textContent = show(o.n); }, onComplete: () => { dd.textContent = show(v); } }); } });
+    host.append(dl); fadeUp(dl, 0.4); const src = el('p', 'source', own ? set.source : app.D.cfg.season.join(' and ')); host.append(src); fadeUp(src, 0.7);
   } else if (a.kind === 'player') host.append(el('p', 'source', 'Season statistics not available'));
   return p;
 }
 function wallFor(p, text) { const S = app.stage; if (!p?.logo) return S.drawWall({ text: '' }); logoFor(p).then((logo) => S.drawWall({ text: '', logo })); }
 
-function ensureCast(a) { const S = app.stage, key = a.id + ':' + a.nominees.length, n = Math.min(a.kind === 'team' ? 5 : a.nominees.length, 10); if (castFor !== key || S.actors.length !== n) { S.cast(n, { headset: a.id === 'caster' }); castFor = key; } }
-app.recast = () => { castFor = null; index(); };
+// every nominee keeps one character through the whole show, and no two in the same award share one
+const POOL = ['wraith', 'corsair', 'aegis', 'dune', 'ranger', 'granite', 'marshal', 'moss', 'vector', 'harbor', 'warden', 'ridge', 'sentinel'];
+function assign() {
+  const fixed = app.D.cfg.agents || {}, awards = app.D.awards.filter((a) => a.kind === 'player'), names = [...new Set(awards.flatMap((a) => a.nominees))], count = (n) => awards.filter((a) => a.nominees.includes(n)).length; names.sort((x, y) => count(y) - count(x)); let best = null, low = 1e9, seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let t = 0; t < 400 && low; t++) { const M = { ...fixed }, used = {}; let bad = 0; for (const n of names) { if (M[n]) continue; const near = new Set(awards.filter((a) => a.nominees.includes(n)).flatMap((a) => a.nominees.map((x) => M[x]))), free = POOL.filter((x) => !near.has(x)), from = free.length ? free : POOL; if (!free.length) bad++; from.sort((x, y) => (used[x] || 0) - (used[y] || 0) || rnd() - 0.5); M[n] = from[0]; used[from[0]] = (used[from[0]] || 0) + 1; } if (bad < low) { low = bad; best = M; } }
+  return best;
+}
+function agentsFor(a) { app.agentOf ||= assign(); if (a.id === 'caster') { const c = ['ranger', 'vector', 'ridge', 'harbor', 'marshal', 'sentinel']; return a.nominees.map((n, i) => app.D.cfg.agents?.[n] || c[i % c.length]); } return a.nominees.slice(0, 12).map((n, i) => (a.kind === 'player' && app.agentOf[n]) || POOL[i % POOL.length]); }
+const ensureCast = (a) => app.stage.cast(agentsFor(a), { headset: a.id === 'caster' }), warm = (a) => agentsFor(a).forEach((id) => app.stage.agent(id));
+app.recast = () => { app.agentOf = null; index(); };
 
 // ---------- the ceremony
 app.go = async function go(s, opt = {}) {
@@ -44,28 +53,28 @@ app.go = async function go(s, opt = {}) {
   if ((s.phase !== 'opening' && s.phase !== 'hall' && !a) || !S.trophy) return; S.confetti(false); sync();
   const same = prev.award === s.award, wasArena = S.place !== 'hall';
   if (s.phase === 'opening') return dip(() => { if (!live()) return; S.setPlace('arena'); S.showCast(false); S.setTrophy('player'); S.trophyTo(0, 0.2, 0); S.drawWall(); S.cue('opening', 0); panel('opening'); S.view.p.set(0, 5.2, 17); S.shot('opening', 4.5, 'power2.out'); rise($('#t1'), 'MSR AWARDS', { delay: 0.35 }); rise($('#t2'), '2026', { delay: 0.6 }); fadeUp('#o-sub', 0.9); });
-  if (s.phase === 'award') return dip(() => { if (!live()) return; S.setPlace('arena'); S.showCast(false); S.setTrophy(a.id); S.trophyTo(0, 0.2, 0); S.drawWall({ text: '' }); S.cue('award', 0); panel('award'); S.view.p.set(-3.2, 3.2, 8.4); S.shot('award', 3, 'power3.out'); $('#a-n').textContent = 'MSR Awards 2026'; title($('#a-t'), a.title); $('#a-l').textContent = a.line; fadeUp('#a-l', 0.8); awardFoot(a); });
-  if (s.phase === 'lineup') return dip(() => { if (!live()) return; S.setPlace('arena'); ensureCast(a); S.cast(S.actors.length, { headset: a.id === 'caster' }); S.showCast(true); S.trophyTo(0, -4, 0); S.drawWall({ text: a.title.toUpperCase() }); S.cue('lineup', 0); panel('lineup'); S.view.p.set(-3.4, 1.25, 7.4); S.shot('lineup', 3.4, 'power2.inOut'); $('#l-t').textContent = a.title; tags(a); });
+  if (s.phase === 'award') { warm(a); return dip(() => { if (!live()) return; S.setPlace('arena'); S.showCast(false); S.setTrophy(a.id); S.trophyTo(0, 0.2, 0); S.drawWall({ text: '' }); S.cue('award', 0); panel('award'); S.view.p.set(-3.2, 3.2, 8.4); S.shot('award', 3, 'power3.out'); $('#a-n').textContent = 'MSR Awards 2026'; title($('#a-t'), a.title); $('#a-l').textContent = a.line; fadeUp('#a-l', 0.8); awardFoot(a); }); }
+  if (s.phase === 'lineup') return dip(async () => { if (!live()) return; S.setPlace('arena'); await ensureCast(a); if (!live()) return; S.showCast(true); S.trophyTo(0, -4, 0); S.drawWall({ text: a.title.toUpperCase() }); S.cue('lineup', 0); panel('lineup'); S.view.p.set(-3.4, 1.25, 7.4); S.shot('lineup', 3.4, 'power2.inOut'); $('#l-t').textContent = a.title; tags(a); });
   if (s.phase === 'nominee') {
     const nick = a.nominees[s.i]; if (!nick) return; const cont = same && (prev.phase === 'nominee' || prev.phase === 'lineup') && wasArena;
-    const set = () => { ensureCast(a); S.showCast(true); S.trophyTo(0, -4, 0); S.cue('nominee', cont ? 1.2 : 0); S.focus(s.i); panel('nominee'); $('#n-c').textContent = a.title + ' \u2014 Nominee ' + (s.i + 1) + ' of ' + a.nominees.length; $('#n-c').textContent = $('#n-c').textContent.replace(' \u2014 ', ', '); person($('#n-p'), nick, a).then((p) => live() && wallFor(p, nick.toUpperCase())); S.shot(s.i % 2 ? 'nomineeB' : 'nominee', cont ? 2.1 : 2.6); };
-    return cont ? set() : dip(() => { if (live()) { S.setPlace('arena'); set(); } });
+    const set = async () => { await (S.actors.length && cont ? null : ensureCast(a)); if (!live()) return; S.showCast(true); S.trophyTo(0, -4, 0); S.cue('nominee', cont ? 1.2 : 0); S.focus(s.i); panel('nominee'); $('#n-c').textContent = a.title + ' \u2014 Nominee ' + (s.i + 1) + ' of ' + a.nominees.length; $('#n-c').textContent = $('#n-c').textContent.replace(' \u2014 ', ', '); person($('#n-p'), nick, a).then((p) => live() && wallFor(p, nick.toUpperCase())); S.shot(s.i % 2 ? 'nomineeB' : 'nominee', cont ? 2.1 : 2.6); };
+    return cont ? set() : dip(async () => { if (live()) { S.setPlace('arena'); await set(); } });
   }
-  if (s.phase === 'suspense') { panel('suspense'); S.setPlace('arena'); S.setTrophy(a.id); S.cue('suspense', 1.6); S.drawWall({ text: '' }); S.actors.forEach((x) => S._walk(x, x.home, -x.home.x * 0.05)); S.trophyTo(0, -3, 0); S.trophyTo(0, 0.2, 0, 0.42, 5); S.shot('suspense', 4.5); $('#s-t').textContent = a.title; rise($('#s-l'), 'And the award goes to', { delay: 0.6 }); return; }
+  if (s.phase === 'suspense') { await ensureCast(a); if (!live()) return; S.showCast(true); panel('suspense'); S.setPlace('arena'); S.setTrophy(a.id); S.cue('suspense', 1.6); S.drawWall({ text: '' }); S.actors.forEach((x) => S._walk(x, x.home, -x.home.x * 0.05)); S.trophyTo(0, -3, 0); S.trophyTo(0, 0.2, 0, 0.42, 5); S.shot('suspense', 4.5); $('#s-t').textContent = a.title; rise($('#s-l'), 'And the award goes to', { delay: 0.6 }); return; }
   if (s.phase === 'winner') {
     const official = app.D.winners[a.id], name = opt.rehearsal ? opt.winner : official; if (!name) return app.go({ phase: 'award', award: a.id });
     if (prev.phase !== 'suspense' || !same) { S.setPlace('arena'); S.setTrophy(a.id); }
     S.cue('dark', 0.5); await gsap.to('#veil', { opacity: 1, duration: reduced ? 0 : 0.5 }); if (!live()) return; await wait(0.9); if (!live()) return;
-    const i = Math.max(0, a.nominees.indexOf(name)), team = a.kind === 'team'; ensureCast(a); S.showCast(true); S.winner(i, team); S.trophyTo(team ? 0 : S.portrait ? -0.62 : -0.45, team ? 0.25 : -0.02, team ? 0 : 1.75, team ? 0.42 : 0.35); panel('winner'); S.cue('winner', 0); S.view.p.set(0.2, 0.7, 9.4); S.shot(team ? 'team' : 'winner', 4.2, 'power3.out');
+    const i = Math.max(0, a.nominees.indexOf(name)), team = a.kind === 'team'; await (team ? S.cast(['wraith', 'corsair', 'aegis', 'dune', 'granite']) : ensureCast(a)); if (!live()) return; S.showCast(true); S.winner(i, team); S.trophyTo(team ? 0 : S.portrait ? -0.62 : -0.45, -0.02, team ? 2.7 : 1.75, team ? 0.27 : 0.35); panel('winner'); S.cue('winner', 0); S.view.p.set(0.2, 0.7, 9.4); S.shot(team ? 'team' : 'winner', 4.2, 'power3.out');
     $('#w-a').textContent = a.title; $('#w-r').hidden = !opt.rehearsal; $('#w-k').textContent = 'Winner'; person($('#w-p'), name, a, true).then((p) => live() && wallFor(p, name.toUpperCase()));
     gsap.fromTo('#flash', { opacity: reduced ? 0 : 0.85 }, { opacity: 0, duration: 1.3, ease: 'power2.out' }); gsap.to('#veil', { opacity: 0, duration: 0.12 }); S.confetti(true); return;
   }
   if (s.phase === 'hall') return dip(() => { if (!live()) return; S.buildHall(app.D.awards.map((x) => x.id)); S.setPlace('hall'); panel('hall'); const shown = app.D.awards.findIndex((x) => app.D.winners[x.id]); hall(s.i >= 0 ? s.i : Math.max(0, shown), true); });
 };
-function title(node, text) { const two = text.match(/^(.*?)( of the Season| Player)$/); node.replaceChildren(); node.setAttribute('aria-label', text); const A = el('span', 'l1'), B = el('span', 'l2'); node.append(A, B); rise(A, two ? two[1] : text, { delay: 0.3 }); if (two) rise(B, two[2].trim(), { delay: 0.5 }); fit(A, node.clientWidth); [A, B].forEach((x) => x.removeAttribute('aria-label')); }
-function tags(a) { const h = $('#tags'); h.replaceChildren(...a.nominees.map((n) => el('li', null, n))); gsap.fromTo('#tags li', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, stagger: 0.07, delay: 0.6 }); }
+function title(node, text) { const two = text.match(/^(.*?)( of the Season| of the Year| Player)$/); node.replaceChildren(); node.setAttribute('aria-label', text); const A = el('span', 'l1'), B = el('span', 'l2'); node.append(A, B); rise(A, two ? two[1] : text, { delay: 0.3 }); if (two) rise(B, two[2].trim(), { delay: 0.5 }); fit(A, node.clientWidth); [A, B].forEach((x) => x.removeAttribute('aria-label')); }
+function tags(a) { const h = $('#tags'); h.replaceChildren(...a.nominees.map((n) => el('li', null, a.kind === 'team' ? app.D.players[n]?.team || n : n))); gsap.fromTo('#tags li', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, stagger: 0.07, delay: 0.6 }); }
 function awardFoot(a) { const n = a.nominees.length, f = $('#a-f'); f.replaceChildren(); if (OBS) return; if (n) { const b = el('button', 'cta', 'Meet the ' + n + ' nominees'); b.onclick = () => app.go({ phase: 'lineup', award: a.id }); f.append(b); } else f.append(el('p', 'soon', 'Nominees to be announced')); if (app.D.winners[a.id]) { const b = el('button', 'plain', 'Watch the reveal'); b.onclick = async () => { app.go({ phase: 'suspense', award: a.id }); const k = token; await wait(4.5); if (k === token) app.go({ phase: 'winner', award: a.id }); }; f.append(b); } fadeUp(f, 1); }
-function hall(i, instant) { hallI = i = (i + app.D.awards.length) % app.D.awards.length; const a = app.D.awards[i], w = app.D.winners[a.id], p = w && app.D.players[w]; app.stage.hallFocus(i, instant); $('#h-a').textContent = a.title; const n = $('#h-w'); n.style.fontSize = ''; if (w) { rise(n, w); fit(n); $('#h-t').textContent = p?.team || ''; } else { n.textContent = 'Not yet awarded'; n.removeAttribute('aria-label'); $('#h-t').textContent = 'Winners are revealed on ' + nice(app.D.cfg.ceremonyDate); } n.classList.toggle('open', !w); $('#h-n').textContent = (i + 1) + ' of ' + app.D.awards.length; }
+function hall(i, instant) { hallI = i = (i + app.D.awards.length) % app.D.awards.length; const a = app.D.awards[i], w = app.D.winners[a.id], p = w && app.D.players[w]; app.stage.hallFocus(i, instant); $('#h-a').textContent = a.title; const n = $('#h-w'); n.style.fontSize = ''; if (w) { rise(n, w); fit(n); $('#h-t').textContent = a.kind === 'team' ? '' : p?.team || ''; } else { n.textContent = 'Not yet awarded'; n.removeAttribute('aria-label'); $('#h-t').textContent = 'Winners are revealed on ' + nice(app.D.cfg.ceremonyDate); } n.classList.toggle('open', !w); $('#h-n').textContent = (i + 1) + ' of ' + app.D.awards.length; }
 
 // ---------- controls
 function step(d) { const s = app.state, a = s.award && award(s.award); if (s.phase === 'hall') return hall(hallI + d); if (!a) return d > 0 && app.go({ phase: 'award', award: app.D.awards[0].id }); const k = app.D.awards.indexOf(a), i = s.phase === 'nominee' ? s.i : s.phase === 'lineup' ? -1 : -2, n = i + d; if (n >= a.nominees.length || (i === -2 && d > 0 && !a.nominees.length)) return app.go({ phase: 'award', award: app.D.awards[(k + 1) % app.D.awards.length].id }); if (n >= 0) return app.go({ phase: 'nominee', award: a.id, i: n }); if (n === -1) return app.go({ phase: 'lineup', award: a.id }); if (n === -2) return app.go({ phase: 'award', award: a.id }); app.go({ phase: 'award', award: app.D.awards[(k - 1 + app.D.awards.length) % app.D.awards.length].id }); }

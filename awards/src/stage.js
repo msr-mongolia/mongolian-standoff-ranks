@@ -22,7 +22,7 @@ const SHOTS = {
   nomineeB: { p: [-0.9, 1.35, 6.1], t: [0, 1.52, 2.3], fov: 29, sx: 0.2, sy: 0.17 },
   suspense: { p: [0, 1.0, 9.8], t: [0, 1.75, 0], fov: 30, sx: 0, sy: 0.08 },
   winner: { p: [0.9, 0.95, 7.0], t: [0, 1.72, 1.6], fov: 32, sx: 0.19, sy: 0.17 },
-  team: { p: [0, 1.0, 9.4], t: [0, 1.6, 1.0], fov: 32, sx: 0.0, sy: 0.17 },
+  team: { p: [0.5, 1.0, 9.6], t: [0, 1.6, 1.0], fov: 33, sx: 0.21, sy: 0.17 },
 };
 
 export class Stage {
@@ -52,13 +52,14 @@ export class Stage {
 
   async load(base, onProgress = () => {}) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const parts = [0, 0], get = (f, i) => loader.loadAsync(base + f, (e) => { if (e.total) { parts[i] = e.loaded / e.total; onProgress((parts[0] + parts[1]) / 2); } });
-    const [tro, op] = await Promise.all([get('trophies.glb', 0), get('operative.glb', 1)]);
+    this.loader = loader; this.base = base; this.agents = {};
+    const parts = [0], get = (f, i) => loader.loadAsync(base + f, (e) => { if (e.total) { parts[i] = e.loaded / e.total; onProgress(parts[0]); } });
+    const [tro, motion] = await Promise.all([get('trophies.glb', 0), fetch(base + 'motion.json').then((x) => x.json())]);
+    this.clips = Object.fromEntries(Object.entries(motion).map(([n, m]) => [n, new THREE.AnimationClip(n, m.d, m.t.map(([bone, , t, v]) => new THREE.QuaternionKeyframeTrack(bone.replace(/ /g, '_') + '.quaternion', t, v)))]));
     this.goldMats = {};
     tro.scene.traverse((o) => { if (o.isMesh) { o.material.envMapIntensity = o.material.name === 'black' ? 0.9 : 1.15; o.castShadow = !this.low; } });
     this.trophyParts = {};
     for (const c of tro.scene.children) this.trophyParts[c.name] = c;
-    this.operative = op;
     this.trophy = this._makeTrophy(null); this.trophy.position.set(0, TOP + 0.2, 0); this.arena.add(this.trophy);
     onProgress(1);
   }
@@ -182,27 +183,16 @@ export class Stage {
   setTrophy(id) { this._emblem(this.trophy, id); }
 
   // ---------- characters
-  _actor(i, headset) {
-    const root = new THREE.Group(), m = cloneSkinned(this.operative.scene); m.rotation.y = Math.PI; root.add(m);
-    const finish = [
-      { color: 0xf0b466, metalness: 1, roughness: 0.36 }, { color: 0xf3d3a0, metalness: 1, roughness: 0.4 }, { color: 0xc98a48, metalness: 1, roughness: 0.44 },
-    ][i % 3];
-    m.traverse((o) => {
-      if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = !this.low;
-      const src = o.material, visor = /visor/i.test(o.name);
-      o.material = new THREE.MeshStandardMaterial(visor ? { color: 0x0a0807, metalness: 1, roughness: 0.12 } : { ...finish, normalMap: src.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: null, map: this._tone(src.map) });
-    });
-    if (headset) this._headset(m);
-    const mixer = new THREE.AnimationMixer(m), clip = (n) => mixer.clipAction(THREE.AnimationClip.findByName(this.operative.animations, n));
-    const idle = clip('Idle').play(), walk = clip('Walk').play(); walk.setEffectiveWeight(0); idle.time = (i * 0.37) % 1.5;
-    this.arena.add(root);
-    const act = { root, mixer, idle, walk, w: 0, home: new THREE.Vector3() }; mixer.update(0.01); return act;
+  agent(id) { // fetched once, on first use
+    return (this.agents[id] ||= this.loader.loadAsync(this.base + (this.low ? 'agents-lite/' : 'agents/') + id + '.glb').then((g) => {
+      g.scene.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = !this.low; const m = o.material, face = m.name === 'head'; m.metalness = 1; m.roughness = { head: 0.42, helmet: 0.24, equipment: 0.3 }[m.name] ?? 0.4; m.color.set({ head: 0xf2be78, helmet: 0xffc77e, equipment: 0xd99a4c }[m.name] ?? 0xeaae62); if (m.name === 'opacity') m.color.set(0xffd9a0); m.normalScale?.set(face ? 0.8 : 1.25, face ? 0.8 : 1.25); m.envMapIntensity = 1; if (m.map) m.map.anisotropy = 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } }); return g.scene;
+    }));
   }
-  _tone(map) { // the model's own texture, flattened to light grey, so seams and straps stay readable on metal
-    if (this._toned) return this._toned; if (!map?.image) return null;
-    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.drawImage(map.image, 0, 0, 1024, 1024);
-    const d = x.getImageData(0, 0, 1024, 1024), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255, v = 255 * Math.min(1, 0.42 + Math.pow(l, 0.6) * 0.8); p[i] = p[i + 1] = p[i + 2] = v; }
-    x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = map.flipY; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.anisotropy = 4; return (this._toned = t);
+  _actor(scene, i, headset) {
+    const root = new THREE.Group(), m = cloneSkinned(scene); root.add(m); const bone = (n) => m.getObjectByName(n), toe = () => { m.updateMatrixWorld(true); const v = new THREE.Vector3(); return Math.min(...['Bip01_L_Toe0', 'Bip01_R_Toe0'].map((n) => (bone(n) ? v.setFromMatrixPosition(bone(n).matrixWorld).y : 0))); };
+    const rest = toe(), mixer = new THREE.AnimationMixer(m), idle = mixer.clipAction(this.clips['Idle' + (i % 2 + 1)]).play(), walk = mixer.clipAction(this.clips.Walk).play(); walk.setEffectiveWeight(0); idle.time = (i * 0.73) % 2.5; mixer.update(0.01);
+    const hip = bone('Bip01'); hip.position.x = hip.position.z = 0; hip.position.y += rest - toe(); if (headset) this._headset(m);
+    this.arena.add(root); return { root, mixer, idle, walk, w: 0, home: new THREE.Vector3() };
   }
   _headset(m) {
     let head; m.traverse((o) => { if (o.isBone && /Head$/.test(o.name)) head = o; }); if (!head) return;
@@ -212,25 +202,27 @@ export class Stage {
     const boom = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V([0.135, -0.03, 0]), V([0.13, -0.09, 0.08]), V([0.05, -0.12, 0.15])]), 16, 0.006, 6), k), mic = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), blk); mic.position.set(0.045, -0.12, 0.152); s.add(boom, mic);
     head.updateWorldMatrix(true, false); const inv = new THREE.Matrix4().copy(head.matrixWorld).invert();
     const wp = new THREE.Vector3().setFromMatrixPosition(head.matrixWorld), rootQ = new THREE.Quaternion(); m.getWorldQuaternion(rootQ);
-    const face = new THREE.Vector3(0, 0, -1).applyQuaternion(rootQ); // model faces -Z in its own space
-    s.position.copy(wp).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(face, 0.02); s.quaternion.copy(rootQ).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)); s.updateMatrix();
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(rootQ); m.updateMatrixWorld(true);
+    s.position.copy(wp).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(face, 0.02); s.quaternion.copy(rootQ); s.updateMatrix();
     const mat = inv.multiply(s.matrix); mat.decompose(s.position, s.quaternion, s.scale); head.add(s);
   }
-  cast(count, { headset = false } = {}) {
-    const key = count + (headset ? 'h' : ''); if (this._castKey === key) { this.actors.forEach((a) => this._place(a, a.home)); return; }
+  async cast(ids, { headset = false } = {}) {
+    const key = ids.join() + (headset ? 'h' : ''); if (this._castKey === key) { this.actors.forEach((a) => this._place(a, a.home)); return; }
+    this._want = key; const scenes = await Promise.all(ids.map((id) => this.agent(id))); if (this._want !== key) return;
     this.clearCast(); this._castKey = key;
-    for (let i = 0; i < count; i++) {
-      const a = this._actor(i, headset), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, half = Math.min(4.1, count * 0.5);
-      a.home.set(u * half, TOP, -1.35 - 0.9 * (1 - u * u) + (i % 2) * 0.0); this._place(a, a.home); this.actors.push(a);
-    }
+    if (this.low) for (const id of Object.keys(this.agents)) if (!ids.includes(id)) { this.agents[id].then((g) => g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); ['map', 'normalMap'].forEach((k) => o.material[k]?.dispose()); o.material.dispose(); } })); delete this.agents[id]; }
+    const count = ids.length; scenes.forEach((g, i) => {
+      const a = this._actor(g, i, headset), u = count > 1 ? i / (count - 1) * 2 - 1 : 0, half = Math.min(4.1, count * 0.5);
+      a.home.set(u * half, TOP, -1.35 - 0.9 * (1 - u * u)); this._place(a, a.home); this.actors.push(a);
+    });
   }
   _place(a, p) { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.root.position.copy(p); a.root.rotation.y = -p.x * 0.05; a.w = 0; a.root.visible = true; }
-  clearCast() { this.actors.forEach((a) => { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) { o.material.dispose(); o.skeleton.dispose(); } }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
+  clearCast() { this.actors.forEach((a) => { gsap.killTweensOf([a.root.position, a.root.rotation, a]); a.mixer.stopAllAction(); a.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.arena.remove(a.root); }); this.actors = []; this._castKey = null; }
   showCast(v) { this.actors.forEach((a) => { a.root.visible = v; }); }
   _walk(a, to, face) {
     gsap.killTweensOf([a.root.position, a.root.rotation, a]);
     const p = a.root.position, d = p.distanceTo(to); if (d < 0.02) return; if (this.reduced) { this._place(a, to); return; }
-    const T = Math.min(2.6, Math.max(0.9, d / 1.55)), dir = Math.atan2(to.x - p.x, to.z - p.z), n = (r) => a.root.rotation.y + Math.atan2(Math.sin(r - a.root.rotation.y), Math.cos(r - a.root.rotation.y));
+    const T = Math.min(2.6, Math.max(1.1, d / 1.35)), dir = Math.atan2(to.x - p.x, to.z - p.z), n = (r) => a.root.rotation.y + Math.atan2(Math.sin(r - a.root.rotation.y), Math.cos(r - a.root.rotation.y));
     gsap.timeline().to(a, { w: 1, duration: 0.25 }, 0).to(a.root.rotation, { y: n(dir), duration: 0.35 }, 0).to(p, { x: to.x, z: to.z, duration: T, ease: 'sine.inOut' }, 0.05)
       .to(a.root.rotation, { y: () => face, duration: 0.45, ease: 'sine.inOut' }, T - 0.3).to(a, { w: 0, duration: 0.35 }, T - 0.25);
   }
@@ -239,7 +231,7 @@ export class Stage {
     if (this.actors[i]) this._walk(this.actors[i], FRONT, 0.06);
   }
   winner(i, team) {
-    if (team) { this.actors.forEach((a, k) => { const f = [[0, 2.5], [-1.05, 1.9], [1.05, 1.9], [-2.0, 1.2], [2.0, 1.2]][k]; if (f) this._place(a, new THREE.Vector3(f[0], TOP, f[1])); }); return; }
+    if (team) { this.actors.forEach((a, k) => { const f = [[0, 0.35], [-0.82, 0.75], [0.82, 0.75], [-1.5, 1.35], [1.5, 1.35]][k]; if (f) this._place(a, new THREE.Vector3(f[0], TOP + (Math.hypot(f[0], f[1]) < 1.4 ? 0.2 : 0), f[1])); }); return; }
     this.actors.forEach((a, k) => { if (k === i) this._place(a, new THREE.Vector3(this.portrait ? 0.62 : 0.95, TOP, 2.0)); else a.root.visible = false; });
     if (this.actors[i]) this.actors[i].root.rotation.y = -0.18;
   }
