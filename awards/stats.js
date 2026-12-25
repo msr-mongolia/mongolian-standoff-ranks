@@ -1,7 +1,10 @@
 // Nominee figures supplied by MSR on 25 Dec 2026 (283 series, 636 maps). Rating is the MSR Rating.
 // Each row: [label, value, decimals, prefix, suffix]; text values are shown as written.
+// adjust: the order counts maps played. Score = (maps x figure + 10 x average) / (maps + 10), so a short run is pulled towards the average.
+// Averages are for all recorded player-maps of the two events; 1.03 is the average against the ten Team of the Year nominees.
 window.MSR_AWARDS_STATS = {
  "player": {
+  "adjust": { "maps": 10, "average": 1.11, "label": "Adjusted rating" },
   "source": "MSL Major S2 and SPS",
   "rows": {
    "Jennie666": [
@@ -167,6 +170,7 @@ window.MSR_AWARDS_STATS = {
   }
  },
  "big-match": {
+  "adjust": { "maps": 10, "average": 1.11, "label": "Adjusted rating" },
   "source": "Playoff quarter-finals, semi-finals, third place matches and grand finals only",
   "rows": {
    "DrexeR": [
@@ -332,6 +336,7 @@ window.MSR_AWARDS_STATS = {
   }
  },
  "consistent": {
+  "adjust": { "maps": 10, "average": 59, "label": "Adjusted share" },
   "source": "Share of maps with a rating of 1.00 or higher. MSL Major S2 and SPS",
   "rows": {
    "1ngenu1ty": [
@@ -567,6 +572,7 @@ window.MSR_AWARDS_STATS = {
   }
  },
  "giant-slayer": {
+  "adjust": { "maps": 10, "average": 1.03, "label": "Adjusted rating" },
   "source": "Against the top 10 teams only, at least 10 maps. MSL Major S2 and SPS",
   "rows": {
    "Ovalen": [
@@ -732,6 +738,7 @@ window.MSR_AWARDS_STATS = {
   }
  },
  "breakout": {
+  "adjust": { "maps": 10, "average": 0, "label": "Adjusted gain" },
   "source": "Rating from MSL Major S2 to SPS",
   "rows": {
    "you": [

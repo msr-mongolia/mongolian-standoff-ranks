@@ -26,11 +26,11 @@ async function person(host, nick, a, big) {
   const team = el('p', 'team'), name = el(big ? 'h1' : 'h2', 'name'); host.append(team, name);
   if (p?.team) { const img = await logoFor(p); if (img) { const i = img.cloneNode(); i.alt = ''; team.append(i); } team.append(el('span', null, p.team)); fadeUp(team, 0.25); } else team.remove();
   rise(name, nick, { delay: 0.12 }); fit(name);
-  const rows = own || (p?.stats ? [['Rating', p.stats.rating, 2], ['K/D', p.stats.kd, 2], ['Kills per round', p.stats.kpr, 2], ['Maps', p.stats.maps, 0]] : null);
+  const adj = own && set.adjust, rows = own ? (adj ? [[adj.label, score(a, nick), ...own[0].slice(2)], ...own] : own) : (p?.stats ? [['Rating', p.stats.rating, 2], ['K/D', p.stats.kd, 2], ['Kills per round', p.stats.kpr, 2], ['Maps', p.stats.maps, 0]] : null);
   if (rows) {
     const dl = el('dl', 'stats');
     rows.forEach(([k, v, dp = 0, pre = '', suf = ''], i) => { const num = typeof v === 'number', show = (n) => pre + n.toFixed(dp) + suf, d = el('div', num || v.length < 7 ? '' : v.length > 13 ? 'wide' : 'mid'), dd = el('dd', null, num ? show(v) : v); d.append(el('dt', null, k), dd); dl.append(d); if (num && !reduced) { const o = { n: 0 }; gsap.to(o, { n: v, duration: 1.1, delay: 0.45 + i * 0.12, ease: 'power2.out', onUpdate: () => { dd.textContent = show(o.n); }, onComplete: () => { dd.textContent = show(v); } }); } });
-    host.append(dl); fadeUp(dl, 0.4); const src = el('p', 'source', own ? set.source : app.D.cfg.season.join(' and ')); host.append(src); fadeUp(src, 0.7);
+    host.append(dl); fadeUp(dl, 0.4); const src = el('p', 'source', own ? set.source + (adj ? '. Adjusted for maps played' : '') : app.D.cfg.season.join(' and ')); host.append(src); fadeUp(src, 0.7);
   } else if (a.kind === 'player') host.append(el('p', 'source', 'Season statistics not available'));
   return p;
 }
@@ -45,12 +45,13 @@ function assign() {
 }
 function agentsFor(a) { app.agentOf ||= assign(); if (a.id === 'caster') { const c = ['ranger', 'vector', 'ridge', 'harbor', 'marshal', 'sentinel']; return a.nominees.map((n, i) => app.D.cfg.agents?.[n] || c[i % c.length]); } return a.nominees.slice(0, 12).map((n, i) => (a.kind === 'player' && app.agentOf[n]) || POOL[i % POOL.length]); }
 const ensureCast = (a) => app.stage.cast(agentsFor(a), { headset: a.id === 'caster' }), warm = (a) => agentsFor(a).forEach((id) => app.stage.agent(id));
-// Presentation order. Once a result is out, on the director's desk and in rehearsal: lowest figure first, the winner last with the trophy.
+// Presentation order. Once a result is out, on the director's desk and in rehearsal: lowest map-adjusted score first, the winner last with the trophy.
 // On the public page before the reveal it stays alphabetical, so the order gives nothing away.
-const ranked = (a) => { const r = Object.keys(window.MSR_AWARDS_STATS?.[a.id]?.rows || {}).filter((n) => a.nominees.includes(n)); return r.length === a.nominees.length ? r : null; };
+const score = (a, n) => { const S = window.MSR_AWARDS_STATS[a.id], r = S.rows[n], j = S.adjust; if (!j) return r[0][1]; const m = String(r.find((x) => x[0] === 'Maps')[1]).match(/\d+/g).reduce((t, x) => t + +x, 0); return (m * r[0][1] + j.maps * j.average) / (m + j.maps); };
+const ranked = (a) => { const r = Object.keys(window.MSR_AWARDS_STATS?.[a.id]?.rows || {}).filter((n) => a.nominees.includes(n)); return r.length === a.nominees.length ? r.sort((x, y) => score(a, y) - score(a, x)) : null; };
 app.top = (a) => ranked(a)?.[0]; app.countdown = (a) => PREVIEW || !!app.D.winners[a.id] || !!document.getElementById('desk');
 app.sequence = (a, win) => { const r = app.countdown(a) && ranked(a), w = win || app.D.winners[a.id] || (r && r[0]); if (!r) return a.nominees; return [...r.filter((n) => n !== w).reverse(), ...(w ? [w] : [])]; };
-function place(a, nick) { const r = ranked(a), S = window.MSR_AWARDS_STATS?.[a.id]; if (!r || !(app.countdown(a) || app.D.state?.live)) return null; const v = (n) => S.rows[n][0][1], k = 1 + r.filter((n) => v(n) > v(nick)).length, m = k % 100; return k + (m > 10 && m < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th') + ' by ' + ({ consistent: 'consistency', breakout: 'rating gain', team: 'points' }[a.id] || 'rating'); }
+function place(a, nick) { const r = ranked(a), S = window.MSR_AWARDS_STATS?.[a.id]; if (!r || !(app.countdown(a) || app.D.state?.live)) return null; const v = (n) => score(a, n), k = 1 + r.filter((n) => v(n) > v(nick)).length, m = k % 100; return k + (m > 10 && m < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th') + ' by ' + (S.adjust?.label.toLowerCase() || 'points'); }
 async function crown(a) { const w = app.D.winners[a.id], o = w ? {} : { rehearsal: true, winner: app.top(a) }; app.go({ phase: 'suspense', award: a.id }); const k = token; await wait(4.8); if (k === token) app.go({ phase: 'winner', award: a.id }, o); }
 app.recast = () => { app.agentOf = null; index(); };
 
