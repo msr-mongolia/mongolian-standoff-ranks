@@ -198,13 +198,13 @@ export class Stage {
     const hip = bone('Bip01'); hip.position.x = hip.position.z = 0; hip.position.y += rest - toe(); if (headset) this._headset(m);
     this.arena.add(root); const a = { root, mixer, idle, walk, F, w: 0, home: new THREE.Vector3() };
     if (flag) { a.flag = makeFlag(flag.tex, { ...flag, gold: this.gold, low: this.low, phase: i * 1.9 }); a.grip = ['Bip01_L_Hand', 'Bip01_L_Finger2', 'Bip01_L_Finger1'].map(bone).filter(Boolean); root.add(a.flag); }
-    if (cloak) { a.cloak = makeCloak({ low: this.low, phase: i * 1.3 }); a.cloak.castShadow = false; a.back = bone('Bip01_Neck'); root.add(a.cloak); }
+    if (cloak) { a.cloak = makeCloak({ low: this.low, phase: i * 1.3, gold: this.gold }); a.back = bone('Bip01_Neck'); root.add(a.cloak); }
     this._carry(a); return a;
   }
   _carry(a) { // the pole goes where the hand is and stays upright, the cloak hangs from the neck
     if (!a.flag && !a.cloak) return; const v = this._v ||= new THREE.Vector3(), s = this._w ||= new THREE.Vector3(); a.root.updateMatrixWorld(true);
     if (a.flag) { s.set(0, 0, 0); a.grip.forEach((b) => s.add(v.setFromMatrixPosition(b.matrixWorld))); a.root.worldToLocal(s.divideScalar(a.grip.length)); a.flag.position.set(s.x, 0.02, s.z); a.flag.rotation.z = -0.03 + Math.sin(wind.value * 0.9 + a.home.x) * 0.012; }
-    if (a.cloak) { a.root.worldToLocal(v.setFromMatrixPosition(a.back.matrixWorld)); a.cloak.position.set(v.x, v.y - 0.035, v.z - 0.06); }
+    if (a.cloak) { a.root.worldToLocal(v.setFromMatrixPosition(a.back.matrixWorld)); a.cloak.position.set(v.x, v.y, v.z); }
   }
   // two tall flags on the stage behind the winning team
   banners(tex) {
