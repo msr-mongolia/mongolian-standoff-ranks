@@ -6763,10 +6763,10 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     { nick: 'Anzadlagch', id: '269831862', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
     { nick: 'Tianfusurpas', id: '272778089', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
     { nick: 'Julia', id: '198351264', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
-    /* Admin Dec 27 (permanent). MNKT Black Genius: one person, two Game IDs. Removed from the roster, rankings and free agents; match history kept. offRoster: a later roster post cannot bring him back.
+    /* Discord #BLACKLIST Dec 27 (permanent, cheating). MNKT Black Genius: one person, two Game IDs. Removed from the roster, rankings and free agents; match history kept. offRoster: a later roster post cannot bring him back.
        sameName: other players use this IGN (Game ID 80973646 is a different player), so the ban shows only together with the team. */
-    { nick: 'Genius', id: '287394769', team: 'DS_61B25460306DC8DA991CE05E', from: '2026-12-27', until: '9999-12-31', perm: true, offRoster: true, sameName: true, reason: '' },
-    { nick: 'Genius 帝', id: '237136488', team: 'DS_61B25460306DC8DA991CE05E', from: '2026-12-27', until: '9999-12-31', perm: true, offRoster: true, sameName: true, reason: '' }
+    { nick: 'Genius', id: '287394769', team: 'DS_61B25460306DC8DA991CE05E', from: '2026-12-27', until: '9999-12-31', perm: true, offRoster: true, sameName: true, reason: 'Cheating. ' },
+    { nick: 'Genius 帝', id: '237136488', team: 'DS_61B25460306DC8DA991CE05E', from: '2026-12-27', until: '9999-12-31', perm: true, offRoster: true, sameName: true, reason: 'Cheating. ' }
   ];
   window.msrPlayerBanFor = function (nick, teamCode) {
     var n = String(nick || '').toLowerCase(), tc = String(teamCode || '').toUpperCase(), idt = window.MSR_ID_TEAM || {}, now = new Date().toISOString().slice(0, 10);
