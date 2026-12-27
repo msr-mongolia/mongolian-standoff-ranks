@@ -12576,6 +12576,8 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       var largest=candidates.reduce(function(max,x){return Math.max(max,x.maps);},0);
       // MSR eligibility: enough of the event to show repeatable play. This does not reproduce HLTV Rating.
       var minMaps=Math.max(ev.min,Math.ceil(largest*.6)),minSeries=2;
+      // Permanently banned Genius (one person, two Game IDs) cannot hold an award; the next players move up. Other players named Genius stay.
+      candidates=candidates.filter(function(x){var nk=__msrNk(x.nick);return nk!=='genius帝'&&!(nk==='genius'&&x.team==='DS_61B25460306DC8DA991CE05E');});
       var leaders=candidates.filter(function(x){return x.maps>=minMaps&&x.series.size>=minSeries&&x.weight>0;}).map(function(x){
         var computed=window.msrCalc(x.k,x.d,x.a,x.rounds);
         x.rating=computed?computed.rating:NaN;x.kd=x.k/Math.max(1,x.d);x.mvpScore=x.points/x.weight;return x;
