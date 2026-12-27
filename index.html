@@ -6762,12 +6762,16 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
     { nick: '웩스 ~ 바부', id: '278575187', team: 'HUMN7', from: '2026-12-20', until: '9999-12-31', perm: true },
     { nick: 'Anzadlagch', id: '269831862', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
     { nick: 'Tianfusurpas', id: '272778089', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
-    { nick: 'Julia', id: '198351264', team: '', from: '2026-12-20', until: '9999-12-31', perm: true }
+    { nick: 'Julia', id: '198351264', team: '', from: '2026-12-20', until: '9999-12-31', perm: true },
+    /* Admin Dec 27 (permanent). MNKT Black Genius: one person, two Game IDs. Removed from the roster, rankings and free agents; match history kept. offRoster: a later roster post cannot bring him back.
+       sameName: other players use this IGN (Game ID 80973646 is a different player), so the ban shows only together with the team. */
+    { nick: 'Genius', id: '287394769', team: 'DS_61B25460306DC8DA991CE05E', from: '2026-12-27', until: '9999-12-31', perm: true, offRoster: true, sameName: true, reason: '' },
+    { nick: 'Genius 帝', id: '237136488', team: 'DS_61B25460306DC8DA991CE05E', from: '2026-12-27', until: '9999-12-31', perm: true, offRoster: true, sameName: true, reason: '' }
   ];
   window.msrPlayerBanFor = function (nick, teamCode) {
     var n = String(nick || '').toLowerCase(), tc = String(teamCode || '').toUpperCase(), idt = window.MSR_ID_TEAM || {}, now = new Date().toISOString().slice(0, 10);
     return (window.MSR_PLAYER_BANS || []).find(function (b) {
-      if (b.nick.toLowerCase() !== n || now >= b.until) return false;
+      if (b.nick.toLowerCase() !== n || now >= b.until || (b.sameName && !tc)) return false;
       var cur = idt[b.id] ? String(idt[b.id].team).toUpperCase() : String(b.team).toUpperCase();
       return !tc || cur === tc || String(b.team).toUpperCase() === tc;
     }) || null;
@@ -11183,6 +11187,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       });
       row.roster=u.roster.slice();row.player_ids=Object.assign({},u.ids);
     });
+    // Permanently banned players marked offRoster leave every roster by Game ID, also after a later roster post.
+    var offRoster={};(window.MSR_PLAYER_BANS||[]).forEach(function(b){if(b.offRoster)offRoster[b.id]=1;});
+    registrations.forEach(function(row){
+      if(!row||!Array.isArray(row.roster))return;var ids=row.player_ids||{};
+      if(!row.roster.some(function(n){return offRoster[String(ids[n]||'')];}))return;
+      row.roster=row.roster.filter(function(n){return !offRoster[String(ids[n]||'')];});
+      row.player_ids=Object.assign({},ids);Object.keys(ids).forEach(function(n){if(offRoster[String(ids[n])])delete row.player_ids[n];});
+    });
     // Approved IGN correction: keep old X5L R1 scoreboard rows bound to the same verified Game ID.
     registrations.forEach(function(row){
       if(String(row.id||'').toUpperCase()!==MSR_RISK_TEAM||!Array.isArray(row.roster))return;
@@ -12029,13 +12041,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     var pv = V.player;
     V.player = function (nick, teamCode) {
       var el = pv.apply(this, arguments), b = window.msrPlayerBanFor && window.msrPlayerBanFor(nick, teamCode);
-      if (el && el.insertBefore && b) el.insertBefore(note('<strong>⛔ ' + b.nick.replace(/[<>&]/g, '') + ' is banned from MSR</strong><br>Cheating (wallhack). ' + (b.perm ? 'Permanent ban since ' + b.from + '.' : 'Ban period: ' + b.from + ' → ' + b.until + ' (3 months).') + ' Applies on any team. Stats and match history are kept.'), el.firstChild);
+      if (el && el.insertBefore && b) el.insertBefore(note('<strong>⛔ ' + b.nick.replace(/[<>&]/g, '') + ' is banned from MSR</strong><br>' + (b.reason == null ? 'Cheating (wallhack). ' : b.reason) + (b.perm ? 'Permanent ban since ' + b.from + '.' : 'Ban period: ' + b.from + ' → ' + b.until + ' (3 months).') + ' Applies on any team. Stats and match history are kept.'), el.firstChild);
       return el;
     };
     var tv = V.team;
     V.team = function (code) {
       var el = tv.apply(this, arguments), c = String(code || '').toUpperCase();
-      var list = (window.MSR_PLAYER_BANS || []).filter(function (b) { return String(b.team).toUpperCase() === c && window.msrPlayerBanFor(b.nick, c); });
+      var list = (window.MSR_PLAYER_BANS || []).filter(function (b) { return !b.offRoster && String(b.team).toUpperCase() === c && window.msrPlayerBanFor(b.nick, c); });
       if (el && el.insertBefore && list.length) el.insertBefore(note('<strong>⛔ Player bans: ' + list.length + ' players of this roster</strong><br>Cheating (wallhack). ' + list.map(function (b) { return b.nick.replace(/[<>&]/g, '') + ' (' + b.id + ') — ' + (b.perm ? 'permanent' : '3 months, ' + b.from + ' → ' + b.until); }).join('; ') + '. The ban applies even if a player moves to another team. Stats and match history are kept.'), el.firstChild);
       return el;
     };
