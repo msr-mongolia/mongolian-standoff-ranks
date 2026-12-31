@@ -3548,7 +3548,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
   // SPS finished Dec 16 (Grand Final EknZ 3-2 2990 White): shown LOCKED on Events like VOID and MSL (admin, Dec 18).
   EVENTS.forEach(function (e) { if (e.id === 'sps') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
-  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Coming soon'; e.locked = false; e.img = 'assets/anvex-logo-2027.webp'; e.banner = 'assets/anvex-banner-2027.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
+  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Jan 2, 2027'; e.locked = false; e.img = 'assets/anvex-logo-2027.webp'; e.banner = 'assets/anvex-banner-2027.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
   var SCL_EVENT={id:'scl',n:'SCL',st:'soon',img:'assets/scl-holiday-logo.png',banner:'assets/scl-championship-banner.jpg',discord:'https://discord.gg/JF99CJyZa',tier:'S',capacity:40,registration:'2026-12-16',registrationLabel:'Dec 16, 2026',fee:'35,000₮',prize:'1,000,000₮',payouts:[['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮']]};
   EVENTS.splice(EVENTS.findIndex(function(e){return e.id==='anvex';})+1,0,SCL_EVENT);
   var WINTER_CUP={id:'winter-cup',locked:true,detailsOpen:false,n:'MSL Winter Cup',st:'soon',teams:48,dt:'Jan 5, 2027',registration:'2026-12-15',start:'2027-01-05',fee:30000,discord:EVENTS.find(function(e){return e.id==='msl';}).discord,logo:EVENTS.find(function(e){return e.id==='msl';}).img,img:'assets/msl-winter-cup-frost-orbit-badge.svg'};
@@ -14476,7 +14476,7 @@ let queued=false;const obs=new MutationObserver(()=>{if(queued)return;queued=tru
   if(days.length<2)return;
   card.setAttribute('data-daytabs','1');
   var bar=document.createElement('div');bar.className='msr-day-tabs';
-  var anv=!!card.closest('.msr-anv-event');var base=anv?Date.UTC(2026,11,16):Date.UTC(2026,10,4);
+  var anv=!!card.closest('.msr-anv-event');var base=anv?Date.UTC(2027,0,2):Date.UTC(2026,10,4);
   var today=Math.floor((Date.now()+8*3600000)/86400000)-Math.floor(base/86400000)+1;
   var cur=Math.min(days.length,Math.max(1,today));
   function show(n){
@@ -14487,7 +14487,7 @@ let queued=false;const obs=new MutationObserver(()=>{if(queued)return;queued=tru
   days.forEach(function(d,i){
    var b=document.createElement('button');b.type='button';b.className='msr-day-tab';
    var small=d.querySelector('.msr-rr-day-head small');
-   b.innerHTML='DAY '+(i+1)+'<small>'+(anv?'DEC '+(i+16):'NOV '+(i+4))+'</small>';
+   b.innerHTML='DAY '+(i+1)+'<small>'+(anv?'JAN '+(i+2):'NOV '+(i+4))+'</small>';
    b.addEventListener('click',function(){show(i+1);});
    bar.appendChild(b);
   });
