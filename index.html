@@ -12690,8 +12690,18 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     var rootHref='#event/anvex';
     // Anvex data only: stable MSR team codes and official fixtures/results.
     // Confirmed entrants, separate from the organizer's group draw.
-    var ANVEX_CONFIRMED_TEAMS=['KGTSS'];
-    var ANVEX_GROUP_DATA={A:{teams:[],rounds:{}},B:{teams:[],rounds:{}},C:{teams:[],rounds:{}},D:{teams:[],rounds:{}},E:{teams:[],rounds:{}},F:{teams:[],rounds:{}},G:{teams:[],rounds:{}},H:{teams:['KGTSS'],rounds:{}}};
+    // Random draw of Jan 1, 2027 (owner request): the 24 teams registered for Anvex on Discord. MNKT purple and blue were kept apart.
+    var ANVEX_GROUP_DATA={
+      A:{teams:['DS_863C1E45294E2C1F49BF9452','DS_779FBD131741477AF32F9268','DS_D1764CAF48B74A2D0B7B3E59'],rounds:{}} /* Five Cosmic Slayers, MNKT purple, reveurs inc */,
+      B:{teams:['DS_0C08C0D223AF7F43CBF3543B','DS_FEE7D3E3AA28400DEDE3B5BE','DS_000F15408DA71077754E5B8A'],rounds:{}} /* Eternity, APABT, Team Renewal */,
+      C:{teams:['DS_A75D78C32F75267AA10922FC','DS_7422921E08DCCF0F7D2BFB11','DS_288C07E11A53092A3105E05C'],rounds:{}} /* North Kings, Seven deadly sins, Team Hotu */,
+      D:{teams:['P2990','DS_37A8EEC1CE19687D132FE290','DS_F5F5D809A27DAD0C40BB58EF'],rounds:{}} /* 2990 Purple, Default, The Spartanss */,
+      E:{teams:['DS_CA8378A9370706FED23DE128','COR','DS_A92955A6312CC42137C3C7EA'],rounds:{}} /* Cloud Ten, Civilization of ruin, MNKT blue */,
+      F:{teams:['DS_24036D42BA28935AFEF6E25C','DS_510243FF1A9A844620F77EF0','DS_56CBE6D715AB1ECB42E732F3'],rounds:{}} /* 76rd, See ya, FortyX */,
+      G:{teams:['DS_6767B877B00D9225F0318ECD','DS_AA757D0D8D63A6B0DF872781','KGTSS'],rounds:{}} /* 244kmhpek, The Scarlet, KnightSS */,
+      H:{teams:['DS_A4CCD6C33286B304E839A0BC','DS_8346E48E97197E01E0C46E34','DS_4559C7E779F302E917B1A414'],rounds:{}} /* imp4ct, CVN9T, CHINGIS WARRIORS */
+    };
+    var ANVEX_CONFIRMED_TEAMS=[].concat.apply([],'ABCDEFGH'.split('').map(function(g){return ANVEX_GROUP_DATA[g].teams;}));
     // Provisional random draw: every confirmed team not placed above gets a stable pseudo-random group (hash of its code), next free slot, max 5 per group.
     (function(){
       var L='ABCDEFGH'.split(''),placed={};
@@ -15288,6 +15298,7 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 #app .msr-anv-lc-scroll .sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,2.4vw,26px);min-width:0}
 #app .msr-anv-lc .sw-list{padding-inline:4px;min-width:0}#app .msr-anv-lc .msr-anv-board-note{margin-top:12px}
 #app .msr-anv-confirmed li a{display:inline-flex;align-items:center}#app .msr-anv-confirmed li a .crest{flex:none;position:static;margin:0}
+@media(max-width:520px){#app .msr-anv-confirmed li strong{display:none}#app .msr-anv-confirmed li small{font-size:12px;font-weight:700;color:var(--text)}#app .msr-anv-confirmed ul{gap:5px}}
 #app .msr-anv-lc .sw-col{min-width:0}#app .msr-anv-lc .sw-gh small{margin-left:auto;font-size:8.5px;font-weight:800;letter-spacing:0;opacity:.8}
 @media(max-width:520px){#app .msr-anv-lc-group{padding:9px 7px}#app .msr-anv-lc-scroll .sw{gap:5px}#app .msr-anv-lc .sw-gh small{display:none}#app .msr-anv-lc .sw-gh{justify-content:center}#app .msr-anv-lc .sw-g{padding-inline:4px}#app .msr-anv-lc .sw-m{display:flex;justify-content:center;align-items:center;gap:3px;padding-inline:0}#app .msr-anv-lc .sw-m :is(.sw-q,.sw-t,.sw-t .crest){width:25px!important;height:25px!important;min-width:0;flex:none}#app .msr-anv-lc .sw-vs{min-width:0;padding:0;font-size:10px}#app .msr-anv-lc .sw-ch{font-size:10px;letter-spacing:.02em}#app .msr-anv-lc .sw-list h4{font-size:10.5px;letter-spacing:0}}
 #app .msr-anv-compact-groups{grid-template-columns:repeat(8,minmax(0,1fr))}@media(max-width:570px){#app .msr-anv-compact-groups{grid-template-columns:repeat(4,minmax(0,1fr))}}
