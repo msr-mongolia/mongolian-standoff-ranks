@@ -29,6 +29,7 @@
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Mongolian Standoff Ranks","alternateName":"MSR Standoff 2 Mongolia","url":"https://msrmongolia.com/","description":"Mongolian Standoff 2 team and player rankings, tournaments and match results."}</script>
 <title>MSR – Mongolian Standoff Ranks | Standoff 2 Mongolia</title>
+<script>/* Fan vote: back from Google sign-in, return to the profile the vote was for. */(function(){try{var q=new URLSearchParams(location.search),p=localStorage.getItem('msr-fv-pending');if(!p||!(q.get('code')||q.get('error')))return;window.__msrFvBack={code:q.get('code')};var h=JSON.parse(p).hash;history.replaceState(null,'',location.pathname+(/^#(team|player)\//.test(h)?h:''));}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@900&amp;display=swap"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600&family=Golos+Text:wght@400;500;600;700&family=Russo+One&family=Kaushan+Script&family=Marck+Script&family=Mrs+Saint+Delafield&family=Caveat:wght@700&family=Kalam:wght@700&family=Permanent+Marker&family=Mr+De+Haviland&family=Herr+Von+Muellerhoff&display=swap">
 <style>
@@ -12172,6 +12173,34 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     };
   })();
 
+  /* MSR Awards fan vote (Fan Favorite Team / Player) on profiles; the bar itself is in msr-fan-vote.js. */
+  (function () {
+    var pv = V.player, tv = V.team;
+    V.player = function (nick, teamCode) {
+      var el = pv.apply(this, arguments);
+      try {
+        var h1 = el.querySelector('.hl-card h1'), head = h1 && (h1.closest('.hl-head') || h1.closest('.hl-card'));
+        if (!head || !window.msrFanVoteBar || el.querySelector('.msr-ban-notice') || (window.msrPlayerBanFor && window.msrPlayerBanFor(nick, teamCode))) return el;
+        var g = el.querySelector('.game-id,.hl-top .tm'), id = ((g && g.textContent || '').match(/\d{6,12}/) || [])[0], name = String(nick);
+        var today = new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+        if ((window.MSR_PLAYER_BANS || []).some(function (b) { return (id ? String(b.id) === id : __msrNk(b.nick) === __msrNk(name)) && (b.perm || b.until >= today); })) return el;
+        var bar = window.msrFanVoteBar('player', id || 'n:' + __msrNk(name) + '|' + (teamCode || ''), name);
+        if (bar) head.parentNode.insertBefore(bar, head);
+      } catch (e) {}
+      return el;
+    };
+    V.team = function (code) {
+      var el = tv.apply(this, arguments);
+      try {
+        var c = msrCanonicalVipCode(code), head = el.querySelector('.prof');
+        if (!head || !T[c] || !window.msrFanVoteBar) return el;
+        var bar = window.msrFanVoteBar('team', c, T[c].n);
+        if (bar) head.parentNode.insertBefore(bar, head.nextSibling);
+      } catch (e) {}
+      return el;
+    };
+  })();
+
   /* Roster history on the team page: who joined / left and when (msr_roster_history, filled from Discord roster posts). */
   (function () {
     var cache = null;
@@ -13126,6 +13155,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="msr-config.js"></script>
+<script src="msr-fan-vote.js?v=1"></script>
 <script src="assets/logos/index.js"></script>
 
 <!-- MSR public interface uses English at source. -->
@@ -14459,6 +14489,23 @@ let queued=false;const obs=new MutationObserver(()=>{if(queued)return;queued=tru
 <style id="msr-mm-radar-css">#app .msr-mm-radar{margin:4px 0 12px}#app .msr-mm-radar-svg svg{display:block;width:100%;max-width:340px;margin:0 auto;height:auto}#app .msr-mm-radar-lg{display:flex;gap:16px;justify-content:center;font-size:12px;color:#9aa4b2;margin-top:2px}#app .msr-mm-radar-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}</style>
 <style id="msr-team-effect-css">.msr-fx-host{position:relative}.msr-fx-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none;z-index:6;opacity:0;transition:opacity .5s}.msr-fx-video.on{opacity:1}.msr-fx-canvas{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none;z-index:7!important;opacity:0;mix-blend-mode:screen}.msr-fx-canvas.on{opacity:1}</style>
 <style id="msr-avatar-frame-css">.msr-avf-wrap{position:relative;display:inline-grid;place-items:center;flex:0 0 auto;margin:calc((var(--avf-s,1.5) - 1) * 56px) 0}.msr-avf-wrap .msr-clan-avatar-item::before,.msr-avf-wrap .msr-clan-avatar-item::after{display:none!important;animation:none!important}.msr-avf-own{overflow:visible!important}.msr-avf-own .msr-clan-avatar-item::before,.msr-avf-own .msr-clan-avatar-item::after{display:none!important;animation:none!important}html body #app .sg.msr-clan-avatar .msr-clan-avatar-tag{color:var(--avf-tag,inherit)!important;border-color:var(--avf-tag,currentColor)!important}.msr-avf-own>.msr-avf-img{position:absolute;left:50%;top:50%;width:calc(var(--avf-s,1.5) * 100%);height:calc(var(--avf-s,1.5) * 100%);max-width:none;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;z-index:4}.msr-avf-wrap .msr-avf-img{position:absolute;left:50%;top:50%;width:calc(var(--avf-s,1.5) * 100%);height:calc(var(--avf-s,1.5) * 100%);transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;z-index:4}</style>
+<style id="msr-fan-vote-css">
+#app .msr-fv{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 14px;padding:13px 16px;border:1px solid rgba(255,196,77,.42);border-radius:12px;background:linear-gradient(100deg,rgba(255,196,77,.15),rgba(12,12,14,.92) 58%)}
+#app .msr-fv em{display:block;font:800 10px/1.2 inherit;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.14em;color:#ffc44d}
+#app .msr-fv strong{display:block;margin:3px 0 4px;font-size:17px;line-height:1.2;color:#fff}
+#app .msr-fv small{display:block;font-size:12px;line-height:1.4;color:#b9bec7;overflow-wrap:anywhere}
+#app .msr-fv .act{flex:none;text-align:center}
+#app .msr-fv button{min-width:128px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#ffc44d;color:#171104;font:inherit;font-size:14px;font-weight:800;letter-spacing:.04em;cursor:pointer}
+#app .msr-fv button:hover:not(:disabled){background:#ffd67f}
+#app .msr-fv button:focus-visible,#app .msr-fv .out:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#app .msr-fv button:disabled{cursor:default;opacity:.7}
+#app .msr-fv.on button{opacity:1;background:transparent;color:#ffc44d;box-shadow:inset 0 0 0 1px #ffc44d}
+#app .msr-fv .out{display:block;margin-top:6px;font-size:11px;color:#a5abb5;cursor:pointer;text-decoration:underline}
+#app .msr-fv .out[hidden]{display:none}
+.msr-fv-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:88vw;padding:12px 18px;border-radius:12px;border:1px solid #ffc44d;background:#15130d;color:#fff;font-size:14px;font-weight:600;text-align:center}
+.msr-fv-toast.bad{border-color:#ff6b7a}
+@media(max-width:520px){#app .msr-fv{padding:12px;gap:10px}#app .msr-fv strong{font-size:15px}#app .msr-fv small{font-size:11px}#app .msr-fv button{min-width:104px;padding:0 10px;font-size:13px}}
+</style>
 <style id="msr-day-tabs-css">
 .msr-day-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;overflow:visible;margin:12px 0 10px;padding-bottom:4px}
 @media(max-width:520px){.msr-day-tab{padding:6px 1px!important;font-size:10.5px!important;letter-spacing:.02em!important;border-radius:8px!important}.msr-day-tab small{font-size:8px!important;letter-spacing:.02em!important}}
