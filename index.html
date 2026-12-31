@@ -14453,6 +14453,7 @@ function groupResultStamps(){
  const al={'1nfyx':'infyx','8mna':'manai','sixp':'6lc','0tr':'otr','2990red':'2990','ciorwhite':'cior'};
  const nk=t=>{const k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');return al[k]||k;};
  document.querySelectorAll('.msr-rr-match:not([data-res-done])').forEach(card=>{
+  if(card.closest('.msr-anv-event')||!/^#event\/msl(\/|$)/.test(location.hash))return; // these are MSL group results: a new tournament never shows an older meeting of the same teams
   const tags=[...card.querySelectorAll('.msr-rr-clan-tag')].map(e=>e.textContent);
   if(tags.length<2)return;
   const k1=nk(tags[0]),k2=nk(tags[1]);
@@ -15292,6 +15293,8 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 #app .msr-anv-flow a[aria-current=page]{border-color:#ff7a45;background:linear-gradient(140deg,#5a241c,#2a181a);color:#fff}
 #app .msr-anv-event .msr-anv-lc-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 0}
 #app .msr-anv-lc-grid{margin-top:10px}
+#app .msr-anv-event .msr-rr-matches{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media(max-width:600px){#app .msr-anv-event .msr-rr-matches{grid-template-columns:1fr!important}}
+#app .msr-anv-event .msr-rr-identity{min-width:0;overflow-wrap:break-word}#app .msr-anv-event .msr-rr-clan-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 #app .msr-anv-lc-group{min-width:0;border:1px solid var(--line);border-radius:12px;background:rgba(10,12,15,.55);padding:11px}
 #app .msr-anv-lc-group h3{margin:0 0 8px;font-size:15px;color:#ffcc74}
 #app .msr-anv-lc-scroll{min-width:0;max-width:100%;overflow-x:auto}
