@@ -12875,6 +12875,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     }
     // Last Chance: 16 teams (2nd and 3rd of every group), 4 groups of 4, double elimination: 2 wins advance, 2 losses out.
     var ANVEX_LAST_CHANCE={A:{records:{},outcomes:{}},B:{records:{},outcomes:{}},C:{records:{},outcomes:{}},D:{records:{},outcomes:{}}};
+    var anvexLcGroup='A';
     function anvexLastChance(){
       function slot(code){return code&&T[code]?h('a',{class:'sw-t',href:teamHref(code),title:T[code].n,'aria-label':T[code].n},crest(code,'md')):h('span',{class:'sw-q','aria-label':'Team TBD'},'?');}
       function groupCard(letter){
@@ -12896,9 +12897,16 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
             col('Round 3',[outcome('2:0',true),match('1:1','DECIDER','yellow',1),outcome('0:2',false)]),
             col('Results',[outcome('2:1',true),outcome('1:2',false)]))));
       }
+      var lcHost=h('div',{class:'msr-anv-lc-grid','aria-live':'polite'});
+      var lcTabs=h('div',{class:'msr-zone-tabs msr-anv-lc-tabs',role:'tablist','aria-label':'Select Last Chance group'},['A','B','C','D'].map(function(g){return h('button',{type:'button',role:'tab',onclick:function(){lcShow(g);}},g);}));
+      function lcShow(g){
+        anvexLcGroup=g;lcHost.replaceChildren(groupCard(g));
+        Array.from(lcTabs.children).forEach(function(b){b.setAttribute('aria-selected',String(b.textContent===g));});
+      }
+      lcShow(anvexLcGroup);
       return h('section',{class:'sw2-wrap s3b msr-anv-lc'},
         h('div',{class:'sw2-zh'},h('b',null,'16 teams \u00b7 4 groups of 4'),h('span',null,'2nd and 3rd place of every group. 2 wins = Swiss Stage, 2 losses = out.')),
-        h('div',{class:'msr-anv-lc-grid'},['A','B','C','D'].map(groupCard)),
+        lcTabs,lcHost,
         h('p',{class:'msr-anv-board-note'},'8 teams advance. Teams and logos appear after the Group Stage is finished.'));
     }
     function anvexFormat(active){
@@ -15272,15 +15280,15 @@ html body #app .msr-desk-result-list .msr-result-stable-side[data-has-crest="tru
 #app .msr-anv-flow a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:#d5d9df;font-size:14px;font-weight:800;white-space:nowrap;text-decoration:none}
 #app .msr-anv-flow a:hover{border-color:#ff9a5c}
 #app .msr-anv-flow a[aria-current=page]{border-color:#ff7a45;background:linear-gradient(140deg,#5a241c,#2a181a);color:#fff}
-#app .msr-anv-lc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+#app .msr-anv-event .msr-anv-lc-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 0}
+#app .msr-anv-lc-grid{margin-top:10px}
 #app .msr-anv-lc-group{min-width:0;border:1px solid var(--line);border-radius:12px;background:rgba(10,12,15,.55);padding:11px}
 #app .msr-anv-lc-group h3{margin:0 0 8px;font-size:15px;color:#ffcc74}
 #app .msr-anv-lc-scroll{min-width:0;max-width:100%;overflow-x:auto}
-#app .msr-anv-lc-scroll .sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0}
+#app .msr-anv-lc-scroll .sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,2.4vw,26px);min-width:0}
 #app .msr-anv-lc .sw-list{padding-inline:4px;min-width:0}#app .msr-anv-lc .msr-anv-board-note{margin-top:12px}
 #app .msr-anv-confirmed li a{display:inline-flex;align-items:center}#app .msr-anv-confirmed li a .crest{flex:none;position:static;margin:0}
 #app .msr-anv-lc .sw-col{min-width:0}#app .msr-anv-lc .sw-gh small{margin-left:auto;font-size:8.5px;font-weight:800;letter-spacing:0;opacity:.8}
-@media(max-width:820px){#app .msr-anv-lc-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){#app .msr-anv-lc-group{padding:9px 7px}#app .msr-anv-lc-scroll .sw{gap:5px}#app .msr-anv-lc .sw-gh small{display:none}#app .msr-anv-lc .sw-gh{justify-content:center}#app .msr-anv-lc .sw-g{padding-inline:4px}#app .msr-anv-lc .sw-m{display:flex;justify-content:center;align-items:center;gap:3px;padding-inline:0}#app .msr-anv-lc .sw-m :is(.sw-q,.sw-t,.sw-t .crest){width:25px!important;height:25px!important;min-width:0;flex:none}#app .msr-anv-lc .sw-vs{min-width:0;padding:0;font-size:10px}#app .msr-anv-lc .sw-ch{font-size:10px;letter-spacing:.02em}#app .msr-anv-lc .sw-list h4{font-size:10.5px;letter-spacing:0}}
 #app .msr-anv-compact-groups{grid-template-columns:repeat(8,minmax(0,1fr))}@media(max-width:570px){#app .msr-anv-compact-groups{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .msr-anv-round-robin .wc-major-team{display:inline-flex;align-items:center;gap:5px;min-width:0;color:inherit;text-decoration:none}
