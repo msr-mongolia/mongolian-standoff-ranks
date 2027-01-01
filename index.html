@@ -3241,6 +3241,7 @@ html body .msr-holo-wrap:not(:has(img[src*="p2990"]))::before,html body .msr-hol
     <a href="#results" data-r="results">Results</a>
     <a href="#stats" data-r="stats">Stats</a>
     <a href="#gold" data-r="gold">Gold</a>
+    <a href="#veto" data-r="veto">Map veto</a>
     <a href="#freeagents" data-r="freeagents">Free agents</a>
     <a href="#vip" data-r="vip">VIP &amp; Pricing</a>
     
@@ -12047,7 +12048,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       applyVerifiedTeamEloToRank();
       Object.keys(T).forEach(function(code){if(isOmvTeam(code)){T[code].img='assets/omv_profile.webp';T[code].c='#ff344c';}});
       window.MSR_ROSTER_LOAD_STATE='ready';
-      if (/^($|news|ranking|tpranking|mvps|team|players|player|freeagents|stats|event|events|matches|live|voidmatch|spsmatch|mslmatch)(\/|$)/.test(H)) route();
+      if (/^($|news|ranking|tpranking|mvps|veto|team|players|player|freeagents|stats|event|events|matches|live|voidmatch|spsmatch|mslmatch)(\/|$)/.test(H)) route();
       // These reads are independent. Start them together, but apply verified series before the fallback text feed.
       var afterRoster={relResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_discord_rel_matches?select=team_a,team_b,time_label,picks,decider,bans,source_timestamp&order=source_timestamp.desc&limit=100',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
         liveResponse:fetch(cfg.SUPABASE_URL+'/rest/v1/msr_live_results?select=message_id,tournament,swiss_round,ga,gb,a,b,a_score,b_score,match_date,maps,hidden,published_at,source_timestamp&tournament=eq.sps&hidden=eq.false&order=source_timestamp.desc&limit=200',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).catch(function(){return null;}),
@@ -12193,6 +12194,15 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       return el;
     };
   })();
+
+  /* #veto: teams make their ban / pick / time text by tapping (msr-veto.js). */
+  V.veto = function () {
+    if (window.MSR_ROSTER_LOAD_STATE !== 'ready') return rosterLoadingView();
+    if (!window.msrVetoPage) return emptyPage('Map veto', '', 'This page is not available right now.');
+    var seen = {}, pick = function (codes) { return codes.map(msrCanonicalVipCode).filter(function (c) { return T[c] && !seen[c] && (seen[c] = 1); }).map(function (c) { return T[c].n; }).sort(function (a, b) { return a.localeCompare(b); }); };
+    var anvex = pick(window.MSR_ANVEX_TEAMS || []);
+    return window.msrVetoPage({ anvex: anvex, other: pick(RANK.map(function (r) { return r[0]; })) }, MAPART);
+  };
 
   /* MSR Awards fan vote (Fan Favorite Team / Player) on profiles; the bar itself is in msr-fan-vote.js. */
   (function () {
@@ -12722,7 +12732,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       G:{teams:['DS_6767B877B00D9225F0318ECD','DS_AA757D0D8D63A6B0DF872781','KGTSS'],rounds:{}} /* 244kmhpek, The Scarlet, KnightSS */,
       H:{teams:['DS_A4CCD6C33286B304E839A0BC','DS_8346E48E97197E01E0C46E34','DS_4559C7E779F302E917B1A414','DS_CD3641F18D306E725A580C82'],rounds:{}} /* imp4ct, CVN9T, CHINGIS WARRIORS, NeonRiderSS (in place of ANTK7, owner) */
     };
-    var ANVEX_CONFIRMED_TEAMS=[].concat.apply([],'ABCDEFGH'.split('').map(function(g){return ANVEX_GROUP_DATA[g].teams;}));
+    var ANVEX_CONFIRMED_TEAMS=[].concat.apply([],'ABCDEFGH'.split('').map(function(g){return ANVEX_GROUP_DATA[g].teams;})); window.MSR_ANVEX_TEAMS=ANVEX_CONFIRMED_TEAMS;
     // Provisional random draw: every confirmed team not placed above gets a stable pseudo-random group (hash of its code), next free slot, max 5 per group.
     (function(){
       var L='ABCDEFGH'.split(''),placed={};
@@ -13227,6 +13237,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="msr-config.js"></script>
 <script src="msr-fan-vote.js?v=1"></script>
+<script src="msr-veto.js?v=1"></script>
 <script src="assets/logos/index.js"></script>
 
 <!-- MSR public interface uses English at source. -->
@@ -14561,6 +14572,35 @@ let queued=false;const obs=new MutationObserver(()=>{if(queued)return;queued=tru
 <style id="msr-mm-radar-css">#app .msr-mm-radar{margin:4px 0 12px}#app .msr-mm-radar-svg svg{display:block;width:100%;max-width:340px;margin:0 auto;height:auto}#app .msr-mm-radar-lg{display:flex;gap:16px;justify-content:center;font-size:12px;color:#9aa4b2;margin-top:2px}#app .msr-mm-radar-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}</style>
 <style id="msr-team-effect-css">.msr-fx-host{position:relative}.msr-fx-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none;z-index:6;opacity:0;transition:opacity .5s}.msr-fx-video.on{opacity:1}.msr-fx-canvas{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none;z-index:7!important;opacity:0;mix-blend-mode:screen}.msr-fx-canvas.on{opacity:1}</style>
 <style id="msr-avatar-frame-css">.msr-avf-wrap{position:relative;display:inline-grid;place-items:center;flex:0 0 auto;margin:calc((var(--avf-s,1.5) - 1) * 56px) 0}.msr-avf-wrap .msr-clan-avatar-item::before,.msr-avf-wrap .msr-clan-avatar-item::after{display:none!important;animation:none!important}.msr-avf-own{overflow:visible!important}.msr-avf-own .msr-clan-avatar-item::before,.msr-avf-own .msr-clan-avatar-item::after{display:none!important;animation:none!important}html body #app .sg.msr-clan-avatar .msr-clan-avatar-tag{color:var(--avf-tag,inherit)!important;border-color:var(--avf-tag,currentColor)!important}.msr-avf-own>.msr-avf-img{position:absolute;left:50%;top:50%;width:calc(var(--avf-s,1.5) * 100%);height:calc(var(--avf-s,1.5) * 100%);max-width:none;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;z-index:4}.msr-avf-wrap .msr-avf-img{position:absolute;left:50%;top:50%;width:calc(var(--avf-s,1.5) * 100%);height:calc(var(--avf-s,1.5) * 100%);transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;z-index:4}</style>
+<style id="msr-veto-css">
+#app .msr-vt{max-width:820px;margin:0 auto}
+#app .msr-vt h1{margin:0 0 6px;font-size:clamp(26px,7vw,36px);color:#fff}
+#app .msr-vt header p{margin:0 0 20px;color:#d2d6dc;font-size:15px;line-height:1.5}
+#app .msr-vt section{margin:0 0 26px}
+#app .msr-vt h2{margin:0 0 10px;font-size:17px;color:#fff}
+#app .msr-vt .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#app .msr-vt label span{display:block;margin-bottom:5px;font-size:13px;color:#b9bec7}
+#app .msr-vt select,#app .msr-vt textarea{width:100%;min-width:0;min-height:50px;padding:0 12px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:#101216;color:#fff;font:inherit;font-size:16px}
+#app .msr-vt textarea{padding:12px;line-height:1.5;resize:none;font-size:15px}
+#app .msr-vt .chips{display:grid;gap:6px;margin-bottom:8px}#app .msr-vt .chips.vd{grid-template-columns:repeat(7,minmax(0,1fr))}#app .msr-vt .chips.vt{grid-template-columns:repeat(6,minmax(0,1fr))}
+#app .msr-vt .chips button{min-width:0;min-height:46px;padding:4px 2px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:#15181d;color:#e6e9ee;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#app .msr-vt .chips small{display:block;font-size:11px;font-weight:500;opacity:.8}
+#app .msr-vt .chips button[aria-pressed=true]{background:#ffb627;border-color:#ffb627;color:#171104}
+#app .msr-vt .turn{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:#1a1e24;color:#fff!important;font-weight:800;font-size:16px;overflow-wrap:anywhere}
+#app .msr-vt .turn.ban{background:#4a1820}#app .msr-vt .turn.pick{background:#123d28}
+#app .msr-vt .maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#app .msr-vt .maps button{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-width:0;min-height:96px;padding:9px;border:2px solid rgba(255,255,255,.14);border-radius:11px;background-size:cover;background-position:center;color:#fff;font:inherit;text-align:left;cursor:pointer}
+#app .msr-vt .maps button:hover:not(:disabled){border-color:#ffb627}#app .msr-vt .maps button:disabled{cursor:default}
+#app .msr-vt .maps b{font-size:16px}#app .msr-vt .maps span{font-size:12px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#app .msr-vt .maps .ban{border-color:#ff5c6e;filter:saturate(.25)}#app .msr-vt .maps .pick{border-color:#45d483}#app .msr-vt .maps .decider{border-color:#ffb627}
+#app .msr-vt .acts,#app .msr-vt .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#app .msr-vt .line{min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:transparent;color:#e6e9ee;font:inherit;font-size:14px;font-weight:700;cursor:pointer}#app .msr-vt .two+.line{margin-top:10px}
+#app .msr-vt .line:disabled{opacity:.4;cursor:default}
+#app .msr-vt .main{display:flex;flex:1 1 150px;align-items:center;justify-content:center;min-height:52px;padding:0 16px;border:0;border-radius:10px;background:#ffb627;color:#171104;font:inherit;font-size:16px;font-weight:800;text-decoration:none;cursor:pointer}#app .msr-vt .main.alt{background:#5865f2;color:#fff}
+#app .msr-vt .muted{margin:10px 0 0;color:#a5abb5;font-size:13.5px;line-height:1.5}
+#app .msr-vt :is(button,a,select,textarea):focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:520px){#app .msr-vt .maps{grid-template-columns:1fr 1fr}#app .msr-vt .maps button{min-height:78px}#app .msr-vt .chips.vd{grid-template-columns:repeat(4,minmax(0,1fr))}#app .msr-vt .chips.vt{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
 <style id="msr-fan-vote-css">
 #app .msr-fv{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 14px;padding:13px 16px;border:1px solid rgba(255,196,77,.42);border-radius:12px;background:linear-gradient(100deg,rgba(255,196,77,.15),rgba(12,12,14,.92) 58%)}
 #app .msr-fv em{display:block;font:800 10px/1.2 inherit;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.14em;color:#ffc44d}
