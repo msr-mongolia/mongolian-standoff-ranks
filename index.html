@@ -3550,7 +3550,7 @@ window.msrTickMemo = function (fn) { var c = null; return function () { if (!c) 
   EVENTS.forEach(function (e) { if (e.id === 'msl') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
   // SPS finished Dec 16 (Grand Final EknZ 3-2 2990 White): shown LOCKED on Events like VOID and MSL (admin, Dec 18).
   EVENTS.forEach(function (e) { if (e.id === 'sps') { e.st = 'past'; e.dt = 'Finished'; e.locked = true; } });
-  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 40; e.st = 'soon'; e.dt = 'Jan 2, 2027'; e.locked = false; e.img = 'assets/anvex-logo-2027.webp'; e.banner = 'assets/anvex-banner-2027.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
+  EVENTS.forEach(function (e) { if (e.n === 'Anvex') { e.id = 'anvex'; e.capacity = 48; e.st = 'soon'; e.dt = 'Jan 2, 2027'; e.locked = false; e.img = 'assets/anvex-logo-2027.webp'; e.banner = 'assets/anvex-banner-2027.webp'; e.discord = 'https://discord.gg/M2wvG76Nt'; e.prize = '1,000,000₮'; e.payouts = [['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮'],['MVP','50,000₮'],['Entry fee','30,000₮']]; e.dist = e.payouts.slice(0,3).map(function(p,i){return ['🥇 ','🥈 ','🥉 '][i] + p[1];}); e.notes = e.payouts.slice(3).map(function(p,i){return ['⭐ ','🎟️ '][i] + p.join(' ');}); } }); // admin Dec 5: ANVEX is the next upcoming event
   var SCL_EVENT={id:'scl',n:'SCL',st:'soon',img:'assets/scl-holiday-logo.png',banner:'assets/scl-championship-banner.jpg',discord:'https://discord.gg/JF99CJyZa',tier:'S',capacity:40,registration:'2026-12-16',registrationLabel:'Dec 16, 2026',fee:'35,000₮',prize:'1,000,000₮',payouts:[['1st place','500,000₮'],['2nd place','300,000₮'],['3rd place','200,000₮']]};
   EVENTS.splice(EVENTS.findIndex(function(e){return e.id==='anvex';})+1,0,SCL_EVENT);
   var WINTER_CUP={id:'winter-cup',locked:true,detailsOpen:false,n:'MSL Winter Cup',st:'soon',teams:48,dt:'Jan 5, 2027',registration:'2026-12-15',start:'2027-01-05',fee:30000,discord:EVENTS.find(function(e){return e.id==='msl';}).discord,logo:EVENTS.find(function(e){return e.id==='msl';}).img,img:'assets/msl-winter-cup-frost-orbit-badge.svg'};
@@ -12723,14 +12723,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
       H:{teams:['DS_A4CCD6C33286B304E839A0BC','DS_8346E48E97197E01E0C46E34','DS_4559C7E779F302E917B1A414','DS_CD3641F18D306E725A580C82'],rounds:{}} /* imp4ct, CVN9T, CHINGIS WARRIORS, NeonRiderSS (in place of ANTK7, owner) */
     };
     var ANVEX_CONFIRMED_TEAMS=[].concat.apply([],'ABCDEFGH'.split('').map(function(g){return ANVEX_GROUP_DATA[g].teams;}));
-    // Provisional random draw: every confirmed team not placed above gets a stable pseudo-random group (hash of its code), next free slot, max 5 per group.
+    // Provisional random draw: every confirmed team not placed above gets a stable pseudo-random group (hash of its code), next free slot, max 6 per group (owner, Jan 2: 48 teams, 8 groups of 6).
     (function(){
       var L='ABCDEFGH'.split(''),placed={};
       L.forEach(function(g){ANVEX_GROUP_DATA[g].teams.forEach(function(c){placed[c]=1;});});
       ANVEX_CONFIRMED_TEAMS.forEach(function(c){
         if(placed[c])return;
         var hs=0;for(var i=0;i<c.length;i++)hs=(hs*31+c.charCodeAt(i))>>>0;
-        for(var k=0;k<8;k++){var g=L[(hs+k)%8];if(ANVEX_GROUP_DATA[g].teams.length<5){ANVEX_GROUP_DATA[g].teams.push(c);placed[c]=1;break;}}
+        for(var k=0;k<8;k++){var g=L[(hs+k)%8];if(ANVEX_GROUP_DATA[g].teams.length<6){ANVEX_GROUP_DATA[g].teams.push(c);placed[c]=1;break;}}
       });
     })();
     function anvexConfirmedTeams(e){
@@ -12743,7 +12743,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         })));
     }
     function anvexGroupRoundRobin(letter,e,spec){
-      var opts=spec||{}, group=(opts.data||ANVEX_GROUP_DATA)[letter], size=opts.size||5, rounds=size%2?size:size-1; // odd group: one team rests each round
+      var opts=spec||{}, group=(opts.data||ANVEX_GROUP_DATA)[letter], size=opts.size||6, rounds=size%2?size:size-1; // odd group: one team rests each round
       var matches=size*(size-1)/2, title=opts.title||'ANVEX CHAMPIONSHIP', groupCount=opts.groupCount||8;
       var stats=Object.create(null);
       group.teams.forEach(function(code){if(T[code])stats[code]={played:0,w:0,l:0,p:0,scored:0,rd:0,roundsKnown:0};});
@@ -12809,7 +12809,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
                 h('tbody',null,mslRows)))),
             h('div',{class:'msr-rr-rules'},h('h3',null,'ROUND ROBIN FORMAT'),
               h('div',{class:'msr-rr-facts'},[[size,'TEAMS'],[rounds,'ROUNDS'],[matches,'MATCHES'],[size-1,'PER TEAM']].map(function(x){return h('div',null,h('b',null,String(x[0])),h('small',null,x[1]));})),
-              h('p',null,'Each team plays every other team in its group once. 1st place goes straight to the Swiss Stage. 2nd and 3rd go to Last Chance. 4th and 5th are out.'),
+              h('p',null,'Each team plays every other team in its group once. 1st place goes straight to the Swiss Stage. 2nd and 3rd go to Last Chance. 4th to 6th are out.'),
               h('p',null,'Official pairings and start times are pending.'))));
         var rrIdx=Array.from({length:size},function(_,i){return i;}), rrDays=[], rrRest=[];
         if(size%2)rrIdx.push(-1);
