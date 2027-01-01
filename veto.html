@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://gqepygqtgosvpfirahgd.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'"><title>Map veto | MSR</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://gqepygqtgosvpfirahgd.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'"><title>Map veto | MSR</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0e11;--card:#14191d;--border:#303942;--muted:#a7b5bf;--ink:#eef6f0;--accent:#b5ff52;--ban:#ff5c6e;--pick:#45d483;--dec:#ffc56d}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17251c,transparent 42rem),var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:770px;margin:auto;padding:22px clamp(14px,4vw,32px) 40px}.mark{font-weight:900;font-style:italic;letter-spacing:-.04em;color:var(--accent);font-size:25px}h1{font-size:clamp(25px,6vw,40px);line-height:1.1;margin:10px 0 8px}p{margin:6px 0;color:var(--muted)}h2{font-size:19px;margin:0 0 12px}.card{border:1px solid var(--border);background:var(--card);border-radius:14px;padding:16px;margin:14px 0}[hidden]{display:none!important}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;font-weight:650;display:grid;gap:4px;min-width:0}select{font:inherit;font-size:16px;width:100%;min-width:0;min-height:48px;padding:0 10px;border:1px solid #42515d;border-radius:8px;background:#0c1116;color:var(--ink)}
@@ -9,23 +9,23 @@ button{font:inherit;font-weight:750;border-radius:8px;border:1px solid #51616c;b
 #maps{display:grid;grid-template-columns:1fr 1fr;gap:9px}#maps button{position:relative;display:block;min-width:0;aspect-ratio:16/9;padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;background:#0c1116;text-align:left}#maps button:disabled{opacity:1}#maps img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#maps .n{position:absolute;inset:auto 0 0;display:block;padding:26px 11px 9px;background:linear-gradient(transparent,rgba(5,7,9,.92));color:#fff;font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}#maps small{display:block;font-size:12.5px;font-weight:700}
 #maps.ban button:hover:not(:disabled){border-color:var(--ban)}#maps.pick button:hover:not(:disabled){border-color:var(--pick)}#maps .ban{border-color:var(--ban)}#maps .ban img{filter:grayscale(1) brightness(.55)}#maps .pick{border-color:var(--pick)}#maps .dec{border-color:var(--dec)}#maps .ban small{color:#ff9aa6}#maps .pick small{color:#7ff0b0}#maps .dec small{color:var(--dec)}#maps.off img{filter:brightness(.5)}
 .acts{display:flex;gap:8px;margin-top:11px}#sum{margin:0 0 12px;white-space:pre-line;color:var(--ink);overflow-wrap:anywhere}#send{width:100%;min-height:54px;font-size:17px;background:var(--accent);color:#141c0b;border-color:var(--accent)}.alert{border-left:3px solid var(--accent);padding:9px 11px;background:#182320;border-radius:4px;margin-top:12px;color:var(--ink)}.warn{border-left-color:#ffc56d}a{color:var(--accent)}a.open{display:grid;place-items:center;min-height:54px;margin-top:14px;border-radius:8px;background:#5865f2;color:#fff;font-weight:800;text-decoration:none}
-@media(min-width:600px){#maps{grid-template-columns:repeat(3,1fr)}}@media(max-width:530px){.card{padding:13px}#days button{font-size:12px;padding:4px 0}#times{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style></head><body><main><div class="mark">MSR</div><h1>Map veto</h1><p id="intro">Багаа сонгоод map-ын зураг дээр дарна. Илгээхэд Discord-д өөрөө гарна.</p>
-<div class="alert warn" id="access" hidden>Veto илгээхдээ <a href="https://discord.com/channels/1568348065595785316/1578057812288737431" rel="noreferrer">Discord-ын #anvex-vote</a> сувгийн «Veto бичих» товчоор орно уу.</div>
+@media(min-width:600px){#maps{grid-template-columns:repeat(3,1fr)}}@media(max-width:530px){.card{padding:13px}#days button{font-size:11.5px;padding:4px 0;letter-spacing:-.02em}#times{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></head><body><main><div class="mark">MSR</div><h1>Map veto</h1><p id="intro">Choose the teams, then tap the map pictures. Your veto is posted in Discord when you send it.</p>
+<div class="alert warn" id="access" hidden>To send a veto, open <a href="https://discord.com/channels/1568348065595785316/1578057812288737431" rel="noreferrer">#anvex-vote in Discord</a> and press “Start veto”.</div>
 <div id="form" hidden>
-<section class="card"><h2>1. Багууд</h2><div class="two"><label>Эхэлж ban хийх баг<select id="a"></select></label><label>Нөгөө баг<select id="b"></select></label></div><button type="button" class="swap" id="swap">⇄ Байрыг солих</button></section>
-<section class="card"><h2>2. Өдөр, цаг (УБ)</h2><div class="chips" id="days"></div><div class="chips" id="times"></div></section>
-<section class="card"><h2>3. Map</h2><p id="turn" role="status"></p><div id="maps"></div><div class="acts"><button type="button" id="undo">↶ Буцаах</button><button type="button" id="again">Шинээр эхлэх</button></div></section>
-<section class="card"><h2>4. Илгээх</h2><p id="sum"></p><button type="button" id="send">Discord-д илгээх</button><div id="status" class="alert warn" role="status" hidden></div></section>
+<section class="card"><h2>1. Teams</h2><div class="two"><label>Bans first<select id="a"></select></label><label>Opponent<select id="b"></select></label></div><button type="button" class="swap" id="swap">⇄ Swap teams</button></section>
+<section class="card"><h2>2. Date and time (Ulaanbaatar)</h2><div class="chips" id="days"></div><div class="chips" id="times"></div></section>
+<section class="card"><h2>3. Maps</h2><p id="turn" role="status"></p><div id="maps"></div><div class="acts"><button type="button" id="undo">↶ Undo</button><button type="button" id="again">Start over</button></div></section>
+<section class="card"><h2>4. Send</h2><p id="sum"></p><button type="button" id="send">Send to Discord</button><div id="status" class="alert warn" role="status" hidden></div></section>
 </div>
-<div id="done" class="card" hidden><h2>✅ Veto илгээгдлээ</h2><p id="doneSum"></p><a class="open" id="open" rel="noreferrer">Discord дээр харах</a></div>
+<div id="done" class="card" hidden><h2>✅ Veto sent</h2><p id="doneSum"></p><a class="open" id="open" rel="noreferrer">View in Discord</a></div>
 </main><script>
 (function () {
   'use strict';
   const $ = id => document.getElementById(id), API = 'https://gqepygqtgosvpfirahgd.supabase.co/functions/v1/msr-veto-button', K = 'msr-veto-link';
   const MAPS = { Breeze: 'f865bb0f3901', Dune: '9518c01b4dfc', Hanami: '6ec874f2d15f', Prison: '69f1d98390ad', Province: '1f90481ac76f', Rust: '6704b67df368', Sandstone: '02f179c960d3' }, NAMES = Object.keys(MAPS);
-  const STEPS = [['ban', 0], ['ban', 1], ['pick', 0], ['pick', 1], ['ban', 0], ['ban', 1]], WD = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
-  const ERR = { expired: 'Холбоосын хугацаа дууссан. Discord-ын #anvex-vote дээрх «Veto бичих» товчийг дахин дараарай.', used: 'Энэ холбоосоор veto аль хэдийн илгээгдсэн. Дахин бичих бол Discord-оос шинэ холбоос аваарай.', form: 'Баг, өдөр, цаг, map-аа шалгаарай. Өдөр өнгөрсөн бол дахин сонгоно уу.', retry: 'Илгээгдсэнгүй. Хэсэг хүлээгээд дахин дараарай.', unknown: 'Илгээгдсэн эсэх тодорхойгүй байна. Эхлээд #anvex-vote сувгаа шалгаарай.' };
+  const STEPS = [['ban', 0], ['ban', 1], ['pick', 0], ['pick', 1], ['ban', 0], ['ban', 1]], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const ERR = { expired: 'This link has expired. Press “Start veto” in #anvex-vote again.', used: 'This link has already sent a veto. Get a new link in Discord to send another.', form: 'Check the teams, date, time and maps. If the date has passed, choose a new one.', retry: 'The veto was not sent. Wait a moment and try again.', unknown: 'We could not confirm the veto was sent. Check #anvex-vote first.' };
   const good = t => /^\d{17,20}\.\d{17,20}\.\d{10}\.[a-f0-9]{40}$/.test(t); let link = location.hash.slice(1);
   try { if (good(link)) sessionStorage.setItem(K, link); else link = sessionStorage.getItem(K) || ''; } catch (e) {}
   if (location.hash) history.replaceState(null, '', location.pathname);
@@ -33,18 +33,18 @@ button{font:inherit;font-weight:750;border-radius:8px;border:1px solid #51616c;b
   const S = { day: '', time: '', maps: [] }, two = n => String(n).padStart(2, '0'), ub = i => new Date(Date.now() + 288e5 + i * 864e5); let busy = false;
   const clean = n => String(n || '').replace(/[*_`~|<>@#\\]/g, '').replace(/\s+/g, ' ').trim();
   function chip(box, list, key) { list.forEach(([v, t, sub]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); } b.addEventListener('click', () => { S[key] = v; draw(); }); box.appendChild(b); }); }
-  chip($('days'), [...Array(10).keys()].map(i => { const d = ub(i), m = two(d.getUTCMonth() + 1), n = two(d.getUTCDate()); return [m + n, i === 0 ? 'Өнөөдөр' : i === 1 ? 'Маргааш' : WD[d.getUTCDay()], m + '/' + n]; }), 'day');
+  chip($('days'), [...Array(10).keys()].map(i => { const d = ub(i), m = two(d.getUTCMonth() + 1), n = two(d.getUTCDate()); return [m + n, i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WD[d.getUTCDay()], m + '/' + n]; }), 'day');
   chip($('times'), [...Array(17).keys()].map(i => 30 + i).concat(47).map(q => [two(q >> 1) + (q % 2 ? '30' : '00'), (q >> 1) + ':' + (q % 2 ? '30' : '00')]), 'time');
   NAMES.forEach(n => { const b = document.createElement('button'), i = new Image(), t = document.createElement('span'); b.type = 'button'; b.dataset.m = n; i.src = 'assets/img/' + MAPS[n] + '.jpg'; i.alt = ''; t.className = 'n'; t.textContent = n; t.appendChild(document.createElement('small')); b.append(i, t); b.addEventListener('click', () => { S.maps.push(n); draw(); }); $('maps').appendChild(b); });
   const who = () => [$('a').value, $('b').value], text = () => { const w = who(); return S.day.slice(0, 2) + '/' + S.day.slice(2) + ' ' + Number(S.time.slice(0, 2)) + ':' + S.time.slice(2) + '\n' + w[0] + ' vs ' + w[1] + '\n' + STEPS.map((x, i) => w[x[1]] + ' ' + x[0] + ' ' + S.maps[i]).join('\n') + '\nDecider: ' + NAMES.find(n => !S.maps.includes(n)); };
   function draw() {
     const w = who(), teams = w[0] && w[1] && w[0] !== w[1], n = S.maps.length, full = n === STEPS.length, step = STEPS[n], left = NAMES.find(x => !S.maps.includes(x));
     [['days', 'day'], ['times', 'time']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[k]))));
-    $('turn').className = !teams ? '' : full ? 'dec' : step[0]; $('turn').textContent = !w[0] || !w[1] ? 'Эхлээд хоёр багаа сонго.' : !teams ? 'Хоёр өөр баг сонго.' : full ? 'Decider: ' + left : w[step[1]] + ' · ' + step[0].toUpperCase();
+    $('turn').className = !teams ? '' : full ? 'dec' : step[0]; $('turn').textContent = !w[0] || !w[1] ? 'Choose both teams first.' : !teams ? 'Choose two different teams.' : full ? 'Decider: ' + left : w[step[1]] + ' · ' + step[0].toUpperCase();
     $('maps').className = !teams ? 'off' : full ? '' : step[0];
     $('maps').querySelectorAll('button').forEach(b => { const i = S.maps.indexOf(b.dataset.m), d = full && i < 0; b.className = i >= 0 ? STEPS[i][0] : d ? 'dec' : ''; b.disabled = busy || !teams || i >= 0 || full; b.querySelector('small').textContent = i >= 0 ? STEPS[i][0].toUpperCase() + ' · ' + w[STEPS[i][1]] : d ? 'DECIDER' : ''; });
-    $('undo').disabled = $('again').disabled = busy || !n; $('swap').disabled = busy; const miss = [!teams && 'хоёр баг', !S.day && 'өдөр', !S.time && 'цаг', !full && 'map'].filter(Boolean);
-    $('sum').textContent = miss.length ? 'Дутуу: ' + miss.join(', ') + '.' : text(); $('send').disabled = busy || !!miss.length; $('send').textContent = busy ? 'Илгээж байна…' : 'Discord-д илгээх';
+    $('undo').disabled = $('again').disabled = busy || !n; $('swap').disabled = busy; const miss = [!teams && 'teams', !S.day && 'date', !S.time && 'time', !full && 'maps'].filter(Boolean);
+    $('sum').textContent = miss.length ? 'Still needed: ' + miss.join(', ') + '.' : text(); $('send').disabled = busy || !!miss.length; $('send').textContent = busy ? 'Sending…' : 'Send to Discord';
   }
   const note = m => { $('status').textContent = m; $('status').hidden = !m; };
   $('a').addEventListener('change', draw); $('b').addEventListener('change', draw); $('swap').addEventListener('click', () => { const x = $('a').value; $('a').value = $('b').value; $('b').value = x; draw(); });
@@ -59,8 +59,8 @@ button{font:inherit;font-weight:750;border-radius:8px;border:1px solid #51616c;b
     busy = false; note(ERR[code]); draw();
   });
   fetch('assets/anvex-teams.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
-    ['a', 'b'].forEach(id => { const s = $(id); s.add(new Option('Баг сонгох', '')); Object.keys(j.groups).forEach(g => { const o = document.createElement('optgroup'); o.label = 'Group ' + g; j.groups[g].map(clean).forEach(t => o.appendChild(new Option(t, t))); s.appendChild(o); }); });
+    ['a', 'b'].forEach(id => { const s = $(id); s.add(new Option('Choose a team', '')); Object.keys(j.groups).forEach(g => { const o = document.createElement('optgroup'); o.label = 'Group ' + g; j.groups[g].map(clean).forEach(t => o.appendChild(new Option(t, t))); s.appendChild(o); }); });
     $('form').hidden = false; draw();
-  }).catch(() => { $('access').textContent = 'Багийн жагсаалт уншигдсангүй. Хуудсаа refresh хийнэ үү.'; $('access').hidden = false; });
+  }).catch(() => { $('access').textContent = 'The team list did not load. Refresh the page.'; $('access').hidden = false; });
 })();
 </script></body></html>
