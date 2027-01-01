@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://gqepygqtgosvpfirahgd.supabase.co; img-src 'self' https://gqepygqtgosvpfirahgd.supabase.co; base-uri 'none'; form-action 'none'"><title>My team · MSR</title><link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#0f1215;--card:#171c21;--line:#303942;--muted:#a7b5bf;--ink:#f3f6f8;--gold:#ffb627;--bad:#ff6b7a;--good:#45d483}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:680px;margin:auto;padding:18px clamp(14px,4vw,28px) 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.top img{height:34px;width:auto;display:block}.top button{border:0;background:none;color:var(--muted);text-decoration:underline;padding:0 4px}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px}h2{font-size:20px;margin:0;overflow-wrap:anywhere}h3{font-size:16px;margin:20px 0 8px}p{margin:0 0 12px}.mut{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}.head{display:flex;align-items:center;gap:12px}.head img{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#0b0e11}
+button,input,select{font:inherit}button{min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid #51616c;background:#1e262d;color:var(--ink);font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.main{background:var(--gold);border-color:var(--gold);color:#1a1200}button.wide{width:100%;min-height:50px;margin-top:10px}
+:is(button,input,select,a):focus-visible{outline:2px solid #fff;outline-offset:2px}a{color:var(--gold)}
+ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}li>div{min-width:0;overflow-wrap:anywhere}li small{display:block;color:var(--muted)}li.out b{text-decoration:line-through;color:var(--muted)}li.out small{color:var(--bad)}li.in small{color:var(--good)}li button{flex:none;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:grid;gap:4px;font-size:14px;font-weight:600;min-width:0}input,select{width:100%;min-width:0;min-height:46px;padding:0 11px;border:1px solid #42515d;border-radius:9px;background:#0c1116;color:var(--ink);font-size:16px}
+.note{border-radius:9px;background:#232a30;padding:11px 13px;margin-top:12px;white-space:pre-line}.note.bad{background:#3d1b22}.note.good{background:#15382a}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:430px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="top"><a href="/" aria-label="MSR"><img src="assets/msr-wordmark.png" alt="MSR" width="115" height="34"></a><button type="button" id="out" hidden></button></div>
+<h1 id="title"></h1><div id="msg" class="note" role="status" hidden></div><div id="app"></div>
+</main><script src="msr-config.js"></script><script>
+(function () {
+  'use strict';
+  var KS = 'msr-fv-session', KP = 'msr-fv-pending', KV = 'msr-fv-verifier', KT = 'msr-link-token', DISCORD = 'https://discord.com/channels/1568348065595785316';
+  var mn = false; try { mn = localStorage.getItem('msr-language') === 'mn'; } catch (e) {}
+  var W = mn ? {
+    title: 'Миний баг', out: 'Гарах', load: 'Уншиж байна…', inIntro: 'Багийн ахлагч ростероо эндээс өөрөө өөрчилнө.', google: 'Google-ээр нэвтрэх', discord: 'Discord-оор нэвтрэх',
+    linkH: 'Discord-оо холбоно уу', linkP: 'Таныг ахлагч мөн эсэхийг Discord аккаунтаар таньдаг. MSR Discord дээрх «My team» товчийг дарж, гарсан линкээр энэ хуудсыг нээнэ үү. Нэг л удаа хийнэ.', openD: 'MSR Discord нээх',
+    linked: 'Discord холбогдлоо.', linkOld: 'Линкний хугацаа дууссан эсвэл ашиглагдсан. Discord дээр «My team» товчийг дахин дарна уу.',
+    noTeam: 'Танд бүртгэлтэй баг алга', noTeamP: 'Багийнхаа ахлагч бол багаа сонгоод хүсэлт илгээнэ үү. MSR зөвшөөрсний дараа баг энд гарна.', pick: 'Баг сонгох', ask: 'Ахлагчийн хүсэлт илгээх', asked: 'Хүсэлт илгээсэн, хариу хүлээж байна: ', another: 'Өөр багийн ахлагч мөн үү?',
+    remove: 'Хасах', undo: 'Буцаах', leaving: 'Хасагдана', joining: 'Нэмэгдэнэ', add: 'Тоглогч нэмэх', ign: 'Тоглоомын нэр (IGN)', game: 'Game ID', device: 'Утасны загвар', serial: 'Утасны серийн дугаар', addB: 'Жагсаалтад нэмэх', priv: 'Утасны мэдээллийг зөвхөн MSR харна.',
+    save: 'Өөрчлөлтийг хадгалах', sure: 'Өөрчлөлт шууд сайтад гарна. Үргэлжлүүлэх үү?', yes: 'Тийм, хадгал', back: 'Болих', none: 'Өөрчлөлт хийгээгүй байна.',
+    rule: 'Ростер 5–8 тоглогчтой. 30 хоногт 3 хүртэл шинэ тоглогч үнэгүй. Өөр багт байгаа тоглогчийг эхлээд тэр багийн ахлагч хасна.', used: 'Сүүлийн 30 хоногт үнэгүй нэмсэн: ',
+    lock: function (l) { return 'Anvex-ийн үеэр баг ' + l.need + ' тоглолт тоглосны дараа ростер өөрчилнө. Одоо: ' + l.played + '/' + l.need + '.'; },
+    over: function (r) { return '3-аас олон шинэ тоглогч болж байна (' + (r.used + r.new) + '). Нэгийг сонгоно уу:'; }, reset: 'Оноог 0 болгох', pay: function (f) { return f + ' төлөх'; }, payP: 'Төлбөрийг MSR баталгаажуулсны дараа ростер солигдоно.',
+    wait: function (f) { return 'Төлбөр хүлээгдэж байна: ' + f + '. MSR баталгаажуулсны дараа ростер солигдоно.'; }, cancel: 'Хүсэлтээ цуцлах', cancelled: 'Хүсэлт цуцлагдлаа.',
+    done: 'Ростер өөрчлөгдлөө. Сайт дээр хэдэн минутад харагдана.', sent: 'Хүсэлт илгээгдлээ. Төлбөр баталгаажсаны дараа ростер солигдоно.', askOk: 'Хүсэлт илгээгдлээ.',
+    ownH: 'MSR эзэмшигч', ownCap: 'Ахлагчийн хүсэлт', ownPay: 'Төлбөр хүлээж буй ростер', ownNone: 'Хүлээгдэж буй хүсэлт алга.', accept: 'Зөвшөөрөх', decline: 'Татгалзах', paid: 'Төлбөр авсан · солих', has: 'Энэ багт ахлагч бүртгэлтэй', reviewed: 'Хадгалагдлаа.',
+    app: 'Энэ апп дотор Google нэвтрэлт ажиллахгүй. Chrome эсвэл Safari-аар нээнэ үү.', login: 'Нэвтэрч чадсангүй. Дахин оролдоно уу.', fail: 'Холболт амжилтгүй. Дахин оролдоно уу.',
+    E: { changed: 'Ростер өөрчлөгдсөн байна. Хуудас шинэчлэгдлээ, дахин оруулна уу.', not_captain: 'Та энэ багийн ахлагч биш байна.', link: 'Эхлээд Discord-оо холбоно уу.', invalid: 'IGN, Game ID (зөвхөн тоо), утасны загвар, серийн дугаараа шалгана уу.', name_taken: '{ign}: ийм нэр эсвэл Game ID давхардсан.', already: '{ign} энэ багт байна.', banned: '{ign} хориотой тоглогч.', other_team: '{ign} одоо {team} багт байна. Эхлээд тэр багийн ахлагч хасах ёстой.', size: 'Ростер 5–8 тоглогчтой байх ёстой. Одоо {count}.', waiting: 'Өмнөх хүсэлт төлбөр хүлээж байна.', too_many: 'Дээд тал нь 2 багт хүсэлт илгээнэ.', not_owner: 'Зөвхөн MSR эзэмшигч хийнэ.' }
+  } : {
+    title: 'My team', out: 'Sign out', load: 'Loading…', inIntro: 'Team captains change their own roster here.', google: 'Sign in with Google', discord: 'Sign in with Discord',
+    linkH: 'Connect your Discord', linkP: 'We recognise captains by their Discord account. Press “My team” in the MSR Discord server and open this page with the link you get. You only do this once.', openD: 'Open MSR Discord',
+    linked: 'Discord connected.', linkOld: 'This link has expired or was already used. Press “My team” in Discord again.',
+    noTeam: 'No team on your account', noTeamP: 'If you are the captain, choose your team and send a request. Your team appears here after MSR accepts it.', pick: 'Choose a team', ask: 'Ask to be captain', asked: 'Request sent, waiting for an answer: ', another: 'Captain of another team?',
+    remove: 'Remove', undo: 'Undo', leaving: 'Leaving', joining: 'Joining', add: 'Add a player', ign: 'In-game name (IGN)', game: 'Game ID', device: 'Phone model', serial: 'Phone serial number', addB: 'Add to the list', priv: 'Only MSR can see the phone details.',
+    save: 'Save changes', sure: 'The change goes live on the site right away. Continue?', yes: 'Yes, save', back: 'Cancel', none: 'No changes yet.',
+    rule: 'A roster has 5–8 players. Up to 3 new players in 30 days are free. A player on another team must first be removed by that team’s captain.', used: 'Free new players used in the last 30 days: ',
+    lock: function (l) { return 'During Anvex you can change the roster after your team has played ' + l.need + ' matches. Now: ' + l.played + '/' + l.need + '.'; },
+    over: function (r) { return 'This makes ' + (r.used + r.new) + ' new players, more than the 3 free ones. Choose one:'; }, reset: 'Reset points to 0', pay: function (f) { return 'Pay ' + f; }, payP: 'The roster changes after MSR confirms the payment.',
+    wait: function (f) { return 'Waiting for payment: ' + f + '. The roster changes after MSR confirms it.'; }, cancel: 'Cancel request', cancelled: 'Request cancelled.',
+    done: 'Roster changed. The site shows it within a few minutes.', sent: 'Request sent. The roster changes after the payment is confirmed.', askOk: 'Request sent.',
+    ownH: 'MSR owner', ownCap: 'Captain requests', ownPay: 'Rosters waiting for payment', ownNone: 'Nothing is waiting.', accept: 'Accept', decline: 'Decline', paid: 'Payment received · apply', has: 'This team already has a captain', reviewed: 'Saved.',
+    app: 'Google sign-in does not work inside this app. Open this page in Chrome or Safari.', login: 'Sign-in did not work. Please try again.', fail: 'The connection failed. Please try again.',
+    E: { changed: 'The roster has changed. The page is refreshed, please enter your change again.', not_captain: 'You are not the captain of this team.', link: 'Connect your Discord first.', invalid: 'Check the IGN, Game ID (numbers only), phone model and serial number.', name_taken: '{ign}: this name or Game ID is already on the list.', already: '{ign} is already on this team.', banned: '{ign} is banned.', other_team: '{ign} is on {team} now. Their captain must remove the player first.', size: 'A roster must have 5–8 players. This one has {count}.', waiting: 'An earlier request is waiting for payment.', too_many: 'You can ask for 2 teams at most.', not_owner: 'Only the MSR owner can do this.' }
+  };
+  var C = window.MSR_CONFIG || {}, $ = function (id) { return document.getElementById(id); }, acct = null, draft = {}, busy = false, hasDiscord = false, teamList = null;
+  document.documentElement.lang = mn ? 'mn' : 'en'; document.title = W.title + ' · MSR'; $('title').textContent = W.title; $('out').textContent = W.out;
+  function get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function money(n) { return Number(n).toLocaleString('en-US') + '₮'; }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function btn(text, fn, cls) { var b = el('button', text, cls); b.type = 'button'; b.disabled = busy; b.addEventListener('click', fn); return b; }
+  function say(m, kind) { $('msg').textContent = m || ''; $('msg').className = 'note ' + (kind || ''); $('msg').hidden = !m; if (m) $('msg').scrollIntoView({ block: 'nearest' }); }
+  function call(path, body, token) {
+    return fetch(C.SUPABASE_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (token || C.SUPABASE_ANON_KEY) }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok) { var e = Error('http'); e.status = r.status; throw e; } return j; }); });
+  }
+  function keep(j) { var s = { a: j.access_token, r: j.refresh_token, x: Date.now() + (Number(j.expires_in) || 3600) * 1000 }; set(KS, s); return s; }
+  function session() {
+    var s = get(KS); if (!s || !s.a) return Promise.resolve(null); if (s.x - Date.now() > 60000) return Promise.resolve(s);
+    return call('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.r }).then(keep, function (e) { if (e.status >= 400 && e.status < 500) { del(KS); return null; } throw e; });
+  }
+  function rpc(name, body) { return session().then(function (s) { if (!s) { acct = null; var e = Error('signin'); e.status = 401; throw e; } return call('/rest/v1/rpc/' + name, body || {}, s.a); }); }
+  function b64(u) { return btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function login(provider) {
+    if (provider === 'google' && /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|; wv\)/i.test(navigator.userAgent)) return say(W.app, 'bad');
+    var v = b64(crypto.getRandomValues(new Uint8Array(48))); if (!set(KP, { to: 'my-team', at: Date.now() }) || !set(KV, v)) return say(W.login, 'bad');
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (d) {
+      location.assign(C.SUPABASE_URL + '/auth/v1/authorize?provider=' + provider + (provider === 'google' ? '&prompt=select_account' : '') + '&code_challenge_method=s256&code_challenge=' + b64(new Uint8Array(d)) + '&redirect_to=' + encodeURIComponent(location.origin + '/'));
+    });
+  }
+  function problem(e) { if (e.status === 401) { del(KS); acct = null; say(W.login, 'bad'); } else say(W.fail, 'bad'); }
+  function why(r) { return (W.E[r.status] || W.fail).replace(/\{(\w+)\}/g, function (_, k) { return r[k] == null ? '' : r[k]; }); }
+  function load() { return rpc('msr_my_account').then(function (j) { acct = j; }); }
+  /* One action at a time; the account is read again after every answer. */
+  function act(name, body, done) {
+    if (busy) return; busy = true; say(''); draw();
+    rpc(name, body).then(function (r) { return done(r || {}); }).catch(problem).then(function () { busy = false; draw(); });
+  }
+  function D(t) { return draft[t.id] || (draft[t.id] = { out: {}, add: [], form: {}, step: '' }); }
+  function save(t, mode) {
+    var d = D(t);
+    act('msr_team_change', { p_team: t.id, p_seen: t.ids, p_remove: Object.keys(d.out), p_add: d.add, p_mode: mode || null }, function (r) {
+      if (r.status === 'over') { d.step = 'over'; d.over = r; return; }
+      d.step = '';
+      if (r.status === 'applied' || r.status === 'sent') { delete draft[t.id]; say(r.status === 'sent' ? W.sent : W.done, 'good'); return load(); }
+      say(why(r), 'bad'); if (r.status === 'changed') { delete draft[t.id]; return load(); } if (r.status === 'waiting' || r.status === 'locked' || r.status === 'not_captain') return load();
+    });
+  }
+  function li(name, sub, cls, button) { var l = el('li', null, cls), d = el('div'); d.append(el('b', name), el('small', sub)); l.append(d); if (button) l.append(button); return l; }
+  function teamCard(t) {
+    var d = D(t), c = el('section', null, 'card'), h = el('div', null, 'head'), locked = t.lock && t.lock.played < t.lock.need, free = !locked && !t.waiting;
+    if (t.logo) { var i = new Image(); i.src = t.logo; i.alt = ''; i.addEventListener('error', function () { i.remove(); }); h.append(i); }
+    var n = el('div'); n.append(el('h2', t.name), el('span', '[' + t.tag + '] · ' + t.roster.length, 'mut')); h.append(n); c.append(h);
+    if (locked) c.append(el('div', W.lock(t.lock), 'note'));
+    if (t.waiting) {
+      c.append(el('div', W.wait(money(t.waiting.fee)) + '\n− ' + (t.waiting.removed.map(function (p) { return p.ign; }).join(', ') || '—') + '\n+ ' + (t.waiting.added.map(function (p) { return p.ign; }).join(', ') || '—'), 'note'));
+      var a = el('div', null, 'acts'); a.append(btn(W.cancel, function () { act('msr_team_cancel', { p_id: t.waiting.id }, function (r) { say(r.status === 'cancelled' ? W.cancelled : why(r), r.status === 'cancelled' ? 'good' : 'bad'); return load(); }); })); c.append(a);
+    }
+    var ul = el('ul'); ul.style.marginTop = '10px';
+    t.roster.forEach(function (p) { var out = !!d.out[p.game]; ul.append(li(p.ign, out ? W.leaving : p.game || '—', out ? 'out' : '', free && p.game && !d.step ? btn(out ? W.undo : W.remove, function () { if (out) delete d.out[p.game]; else d.out[p.game] = 1; draw(); }) : null)); });
+    d.add.forEach(function (p, k) { ul.append(li(p.ign, W.joining + ' · ' + p.game, 'in', d.step ? null : btn(W.undo, function () { d.add.splice(k, 1); draw(); }))); });
+    c.append(ul); if (!free) return c;
+    if (!d.step) {
+      c.append(el('h3', W.add)); var g = el('div', null, 'grid');
+      ['ign', 'game', 'device', 'serial'].forEach(function (k) { var l = el('label', W[k]), i = document.createElement('input'); i.autocomplete = 'off'; i.maxLength = k === 'ign' ? 40 : k === 'game' ? 12 : 60; if (k === 'game') i.inputMode = 'numeric'; i.value = d.form[k] || ''; i.addEventListener('input', function () { d.form[k] = i.value; }); l.append(i); g.append(l); });
+      c.append(g); var a2 = el('div', null, 'acts');
+      a2.append(btn(W.addB, function () {
+        var p = {}; ['ign', 'game', 'device', 'serial'].forEach(function (k) { p[k] = String(d.form[k] || '').trim(); });
+        if (!p.ign || /[<>]/.test(p.ign + p.device + p.serial) || !/^[0-9]{5,12}$/.test(p.game) || !p.device || !p.serial) return say(W.E.invalid, 'bad');
+        if (d.add.some(function (x) { return x.game === p.game; }) || t.roster.some(function (x) { return x.game === p.game; })) return say(W.E.name_taken.replace('{ign}', p.ign), 'bad');
+        d.add.push(p); d.form = {}; say(''); draw();
+      })); c.append(a2); var pr = el('p', W.priv, 'mut'); pr.style.marginTop = '8px'; c.append(pr);
+    }
+    var changed = Object.keys(d.out).length + d.add.length;
+    if (d.step === 'over') {
+      c.append(el('div', W.over(d.over) + '\n' + W.payP, 'note')); var o = el('div', null, 'acts');
+      o.append(btn(W.reset, function () { save(t, 'reset'); }), btn(W.pay(money(d.over.fee)), function () { save(t, 'pay'); }, 'main'), btn(W.back, function () { d.step = ''; draw(); })); c.append(o);
+    } else if (d.step === 'sure') {
+      c.append(el('div', W.sure, 'note')); var s = el('div', null, 'acts'); s.append(btn(W.yes, function () { save(t); }, 'main'), btn(W.back, function () { d.step = ''; draw(); })); c.append(s);
+    } else { var sv = btn(W.save, function () { d.step = 'sure'; draw(); }, 'main wide'); if (!changed) sv.disabled = true; c.append(sv); }
+    var ru = el('p', W.rule + ' ' + W.used + t.used + '/3.', 'mut'); ru.style.margin = '12px 0 0'; c.append(ru); return c;
+  }
+  function askCard(first) {
+    var c = el('section', null, 'card'); c.append(el('h2', first ? W.noTeam : W.another)); if (first) { var p = el('p', W.noTeamP); p.style.marginTop = '8px'; c.append(p); }
+    if (acct.asked && acct.asked.length) c.append(el('div', W.asked + acct.asked.join(', '), 'note'));
+    if (!teamList) { teamList = []; fetch(C.SUPABASE_URL + '/rest/v1/msr_discord_teams?select=id,name,tag,roster&limit=1000', { headers: { apikey: C.SUPABASE_ANON_KEY } }).then(function (r) { return r.json(); }).then(function (x) {
+      var hide = ['ds_5c43480f730342cb52277f22', 'ds_a090a268d75d482c82e94915', 'ds_f615a3c1117303edbb5b8407', 'ds_6814706adf8eef8e6a1a97b9', 'ds_863c1e45294e2c1f49bf9452', 'ds_a789529aad4a6e81e56a0915', 'ds_d4ebfb85e8a8dcfea9a7d05e', 'ds_9778ed5d6b725ebfe4430f27', 'ds_a4289cfc970fff77fd62a0cf', 'ds_void_eknz_20261113'];
+      teamList = x.filter(function (t) { return Array.isArray(t.roster) && t.roster.length >= 5 && hide.indexOf(t.id) < 0; }).sort(function (a, b) { return a.name.localeCompare(b.name); }); draw(); }).catch(function () { teamList = null; say(W.fail, 'bad'); }); }
+    var l = el('label', W.pick), s = document.createElement('select'); l.style.marginTop = '12px'; s.append(new Option('—', '')); teamList.forEach(function (t) { s.append(new Option(t.name + ' [' + (t.tag || '') + ']', t.id)); }); s.value = draft.pick || ''; l.append(s); c.append(l);
+    var a = el('div', null, 'acts'), b = btn(W.ask, function () { act('msr_captain_ask', { p_team: draft.pick }, function (r) { if (r.status === 'asked') draft.pick = ''; say(r.status === 'asked' ? W.askOk : why(r), r.status === 'asked' ? 'good' : 'bad'); return load(); }); }); b.disabled = busy || !draft.pick;
+    s.addEventListener('change', function () { draft.pick = s.value; b.disabled = busy || !s.value; }); a.append(b); c.append(a); return c;
+  }
+  function ownerCard() {
+    var c = el('section', null, 'card'); c.append(el('h2', W.ownH)); var caps = acct.captain_requests || [], req = acct.requests || []; if (!caps.length && !req.length) { c.append(el('p', W.ownNone, 'mut')); return c; }
+    function after(r) { var ok = /accepted|declined|applied|rejected/.test(r.status); say(ok ? W.reviewed : why(r), ok ? 'good' : 'bad'); return load(); }
+    if (caps.length) { c.append(el('h3', W.ownCap)); caps.forEach(function (q) {
+      var b = el('div', null, 'note'); b.append(el('b', q.team), el('div', (q.name || '—') + ' · Discord ID ' + q.discord)); if (q.current) b.append(el('div', W.has, 'mut'));
+      var a = el('div', null, 'acts'); [[W.accept, true, 'main'], [W.decline, false, '']].forEach(function (x) { a.append(btn(x[0], function () { act('msr_captain_answer', { p_team: q.team_id, p_discord: q.discord, p_ok: x[1] }, after); }, x[2])); }); b.append(a); c.append(b); }); }
+    if (req.length) { c.append(el('h3', W.ownPay)); req.forEach(function (q) {
+      var b = el('div', null, 'note'); b.append(el('b', q.team + ' · ' + money(q.fee)), el('div', '− ' + (q.removed.map(function (p) { return p.ign; }).join(', ') || '—'))); q.added.forEach(function (p) { b.append(el('div', '+ ' + p.ign + ' · ' + p.game + ' · ' + p.device + ' · ' + p.serial)); });
+      var a = el('div', null, 'acts'); [[W.paid, true, 'main'], [W.decline, false, '']].forEach(function (x) { a.append(btn(x[0], function () { act('msr_team_review', { p_id: q.id, p_ok: x[1] }, after); }, x[2])); }); b.append(a); c.append(b); }); }
+    return c;
+  }
+  function draw() {
+    var a = $('app'); a.replaceChildren(); $('out').hidden = !get(KS);
+    if (!get(KS)) { var c = el('section', null, 'card'); c.append(el('p', W.inIntro), btn(W.google, function () { login('google'); }, 'main wide')); if (hasDiscord) c.append(btn(W.discord, function () { login('discord'); }, 'wide')); a.append(c); return; }
+    if (!acct) { a.append(el('p', W.load, 'mut')); return; }
+    if (acct.owner) a.append(ownerCard());
+    if (!acct.discord) { var k = el('section', null, 'card'); k.append(el('h2', W.linkH)); var p = el('p', W.linkP); p.style.marginTop = '8px'; var l = el('a', W.openD); l.href = DISCORD; l.rel = 'noreferrer'; k.append(p, l); a.append(k); return; }
+    acct.teams.forEach(function (t) { a.append(teamCard(t)); }); a.append(askCard(!acct.teams.length));
+  }
+  $('out').addEventListener('click', function () { var s = get(KS); if (s) call('/auth/v1/logout?scope=local', {}, s.a).catch(function () {}); del(KS); acct = null; draft = {}; say(''); draw(); });
+  /* The one-time Discord link is kept until sign-in is done, then used once. */
+  var tok = location.hash.slice(1); if (/^[a-f0-9]{48}$/.test(tok)) set(KT, { t: tok, x: Date.now() + 9e5 });
+  var q = new URLSearchParams(location.search), code = q.get('code'), failed = q.get('error'), v = get(KV); if (location.hash || location.search) history.replaceState(null, '', location.pathname);
+  draw();
+  fetch(C.SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: C.SUPABASE_ANON_KEY } }).then(function (r) { return r.json(); }).then(function (j) { hasDiscord = !!(j.external && j.external.discord); if (hasDiscord && !get(KS)) draw(); }).catch(function () {});
+  var ready = Promise.resolve();
+  if (code || failed) { del(KP); del(KV); if (!code || !v) say(W.login, 'bad'); else ready = call('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: v }).then(keep, function () { say(W.login, 'bad'); }); }
+  ready.then(function () {
+    if (!get(KS)) return; var k = get(KT);
+    return (k ? rpc('msr_link_discord', { p_token: k.t }).then(function (r) { del(KT); say(r.status === 'linked' ? W.linked : W.linkOld, r.status === 'linked' ? 'good' : 'bad'); }) : Promise.resolve()).then(load);
+  }).catch(problem).then(draw);
+})();
+</script></body></html>
