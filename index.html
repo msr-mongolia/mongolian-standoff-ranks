@@ -4315,7 +4315,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
       else if(/sixlence/.test(nameLow)&&/purple/.test(nameLow))team=ledgerLabelMap.byNorm['sixp']||ledgerLabelMap.byNorm['6lcpurple']||null;
       else team=ledgerLabels.find(function(l){var k=fix(l);return k===tagLow||k===nameLow||k===fix(p.team);})||null;
     }
-    if(!team)return;var nick=normVerified(p.nick);if(team==='DXIII'&&String((GAME_IDS[p.team+'|'+nick]||''))==='99959144')nick='revi';if(team==='8MNA'&&nick==='verkuzzz')nick='verkuzzz';team=ledgerLabelMap.byNorm[normVerified(team)]||team;var x=sums[team+'|'+nick];
+    if(!team)return;var nick=normVerified(p.nick);if(team==='DXIII'&&String((GAME_IDS[p.team+'|'+nick]||''))==='99959144')nick='revi';if(team==='8MNA'&&nick==='verkuzzz')nick='verkuzzz';team=ledgerLabelMap.byNorm[normVerified(team)]||team;var x=sums[team+'|'+nick];p._near=null;p._lab=team;
     if(!x){
       // Match OCR spelling to ONE existing player in the SAME roster only.
       // Never combine two player profiles or guess between equally close names.
@@ -4340,7 +4340,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
           var otherNick=normVerified(other.nick);
           return otherNick===selected.nick||distance(otherNick,selected.nick)<=selected.d;
         });
-        if(!collision)x=sums[selected.key];
+        if(!collision){x=sums[selected.key];p._near=selected.key;}
       }
     }
     if(!x)return;p.maps=x.maps;p.kills=x.k;p.deaths=x.d;p.assists=x.a;p.rounds=x.rounds;p.kd=x.k/Math.max(1,x.d);p.rating=window.msrCalc(x.k,x.d,x.a,x.rounds).rating;p.verifiedMSR=true;p._run=runId;});
@@ -4370,11 +4370,11 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         PLAYERS.forEach(function(p){
           if(!p.team||!T[p.team])return;var me=__msrNk(p.nick),id=String(GI[p.team+'|'+me]||(p.freeAgent&&p.gameId)||'');if(!/^\d{5,12}$/.test(id)||owners[id]>1||(p.freeAgent&&owners[id]))return;   // same ID on two current teams: unclear, leave it
           hist.forEach(function(e){
-            if(e.team===p.team||!T[e.team])return;
-            if(!e.ids.some(function(x){return x===id||(near(x,id)&&simNick(e.nk,me));}))return;
+            if(!T[e.team]||(e.team===p.team&&(e.nk===me||!((window.MSR_RENAMES||{})[id]||{})[e.nk]||(ROSTER[p.team]||[]).some(function(n){return __msrNk(n)===e.nk;}))))return; // same team only for a name the captain changed
+            if(!e.ids.some(function(x){return x===id||(e.team!==p.team&&near(x,id)&&simNick(e.nk,me));}))return;
             if(PLAYERS.some(function(q){return q!==p&&q.team===e.team&&__msrNk(q.nick)===e.nk&&!q.screenshotOnly&&!q.freeAgent;}))return;   // a profile made only from old matches is not an active player
             var orig=(ROSTER[e.team]||[]).find(function(n){return __msrNk(n)===e.nk;})||e.nick||e.nk,k=normVerified(e.team)+'|'+normVerified(orig)+'>'+String(p.team).toUpperCase()+'|'+normVerified(p.nick);
-            (cand[e.team+'|'+e.nk]=cand[e.team+'|'+e.nk]||[]).push({k:k,t:{nick:orig,from:labelFor(e.team),to:p.team,toNick:p.nick,auto:true}});
+            (cand[e.team+'|'+e.nk]=cand[e.team+'|'+e.nk]||[]).push({k:k,t:{nick:orig,from:e.team===p.team&&p._lab||labelFor(e.team),to:p.team,toNick:p.nick,auto:true}});
           });
         });
         // One old registration can only follow one current player.
@@ -4388,10 +4388,10 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
         for(var i=PLAYERS.length-1;i>=0;i--){var q=PLAYERS[i];if(q.team===from&&normVerified(q.nick)===n&&!q.gameId&&!ids[from+'|'+__msrNk(q.nick)]&&!q.freeAgent&&!q.screenshotOnly){PLAYERS.splice(i,1);if(ROSTER[from])ROSTER[from]=ROSTER[from].filter(function(x){return normVerified(x)!==n;});}}
       });
       // Transferred players: their verified MSL maps from the old team move to their profile on the new team.
-      var usedSums={};(window.MSR_PLAYER_TRANSFERS||[]).forEach(function(t){var sk=t.from+'|'+normVerified(t.nick),x=sums[sk],to=codeOf(t.to);if(!x||!to)return;if(t.auto&&usedSums[sk])return;/* an earlier move in the chain already carries these maps on */usedSums[sk]=1;var key=to+'|'+normVerified(t.toNick||t.nick),o=acc[key]||(acc[key]={team:to,nick:t.toNick||t.nick,k:0,d:0,a:0,maps:0,rounds:0});o.k+=x.k;o.d+=x.d;o.a+=x.a;o.maps+=x.maps;o.rounds+=x.rounds;});
+      var from1=function(t){return t.fromCode||codeOf(t.from);},usedSums={};(window.MSR_PLAYER_TRANSFERS||[]).forEach(function(t){var sk=t.from+'|'+normVerified(t.nick),x=sums[sk],to=codeOf(t.to);if(!x||!to)return;if(t.auto&&usedSums[sk])return;if(from1(t)===to&&PLAYERS.some(function(p){return p.team===to&&p._near===sk&&normVerified(p.nick)===normVerified(t.toNick||t.nick);}))return;/* the similar old name was already counted for him *//* an earlier move in the chain already carries these maps on */usedSums[sk]=1;var key=to+'|'+normVerified(t.toNick||t.nick),o=acc[key]||(acc[key]={team:to,nick:t.toNick||t.nick,k:0,d:0,a:0,maps:0,rounds:0});o.k+=x.k;o.d+=x.d;o.a+=x.a;o.maps+=x.maps;o.rounds+=x.rounds;});
       window.msrVoidAll().forEach(function(r){(r.maps||[]).forEach(function(m){var R=(m.aScore||0)+(m.bScore||0);[['a',codeOf(r.a)],['b',codeOf(r.b)]].forEach(function(sd){if(!sd[1])return;(m[sd[0]]||[]).forEach(function(q){var key=sd[1]+'|'+normVerified(q[0]),o=acc[key]||(acc[key]={team:sd[1],nick:q[0],k:0,d:0,a:0,maps:0,rounds:0});o.k+=q[1];o.d+=q[2];o.a+=q[3];o.maps++;o.rounds+=R;});});});});
       // VOID / SPS maps played for a former team follow transferred players too.
-      (window.MSR_PLAYER_TRANSFERS||[]).forEach(function(t){var from=codeOf(t.from)||(window.msrTagToCode?codeOf(window.msrTagToCode(t.from)):null),to=codeOf(t.to);if(!from||!to||from===to)return;
+      (window.MSR_PLAYER_TRANSFERS||[]).forEach(function(t){var from=codeOf(t.from)||(window.msrTagToCode?codeOf(window.msrTagToCode(t.from)):null),to=codeOf(t.to);if(!from||!to||(from===to&&(!t.auto||normVerified(t.nick)===normVerified(t.toNick||t.nick))))return;
         var src=from+'|'+normVerified(t.nick),x=acc[src];if(!x||x.moved)return;var key=to+'|'+normVerified(t.toNick||t.nick),o=acc[key]||(acc[key]={team:to,nick:t.toNick||t.nick,k:0,d:0,a:0,maps:0,rounds:0});
         o.k+=x.k;o.d+=x.d;o.a+=x.a;o.maps+=x.maps;o.rounds+=x.rounds;delete acc[src];});
       PLAYERS.forEach(function(p){if(p._vd&&p._run!==runId){p.maps-=p._vd.maps;p.kills-=p._vd.k;p.deaths-=p._vd.d;p.assists-=p._vd.a;p.rounds-=p._vd.rounds;}p._vd=null;});
@@ -11068,6 +11068,8 @@ window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for
     window.MSR_TEAM_ID_HISTORY = {};
     var keepIds = function (rowId, ids) { var k = String(rowId).toUpperCase(), h = window.MSR_TEAM_ID_HISTORY[k] = window.MSR_TEAM_ID_HISTORY[k] || {}; Object.keys(ids || {}).forEach(function (n) { var id = String(ids[n] || ''); if (/^\d{5,12}$/.test(id)) (h[__msrNk(n)] = h[__msrNk(n)] || {})[id] = n; }); };
     registrations.forEach(function (row) { keepIds(row.id, row.id_history); keepIds(row.id, row.player_ids); });
+    window.MSR_RENAMES = {};
+    registrations.forEach(function (row) { Object.keys(row.renames || {}).forEach(function (id) { var o = window.MSR_RENAMES[id] = window.MSR_RENAMES[id] || {}; [].concat(row.renames[id] || []).forEach(function (n) { o[__msrNk(String(n))] = 1; }); }); });
     var selfRows = {};
     registrations.forEach(function (row) { if (row.self_managed_at) selfRows[row.id] = { roster: row.roster.slice(), player_ids: Object.assign({}, row.player_ids), source_timestamp: row.source_timestamp }; });
     var asStored = function (row) { var s = selfRows[row.id]; if (s) { row.roster = s.roster.slice(); row.player_ids = Object.assign({}, s.player_ids); row.source_timestamp = s.source_timestamp; } };
@@ -12087,7 +12089,7 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     try {
       var rows = null;
       try {
-        var response = await fetch(cfg.SUPABASE_URL + '/rest/v1/msr_discord_teams?select=id,name,tag,roster,logo_url,points,player_ids,source_timestamp,source_message_id,vip_started_at,vip_expires_at,roster_elo_resets,released,self_managed_at,id_history&order=source_timestamp.asc,name.asc&limit=1000', {
+        var response = await fetch(cfg.SUPABASE_URL + '/rest/v1/msr_discord_teams?select=id,name,tag,roster,logo_url,points,player_ids,source_timestamp,source_message_id,vip_started_at,vip_expires_at,roster_elo_resets,released,self_managed_at,id_history,renames&order=source_timestamp.asc,name.asc&limit=1000', {
           headers: { apikey: cfg.SUPABASE_ANON_KEY }, signal: AbortSignal.timeout(10000)
         });
         if (response.ok) rows = await response.json(); else console.warn('MSR teams sync HTTP', response.status);
