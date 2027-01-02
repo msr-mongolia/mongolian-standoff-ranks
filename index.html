@@ -12807,6 +12807,19 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
         for(var k=0;k<8;k++){var g=L[(hs+k)%8];if(ANVEX_GROUP_DATA[g].teams.length<6){ANVEX_GROUP_DATA[g].teams.push(c);placed[c]=1;break;}}
       });
     })();
+    // Teams whose Anvex roster is approved later are drawn into a group in the database (msr_anvex_autofill) and shown here; the draw above never changes.
+    (function load(n){
+      var cfg=window.MSR_CONFIG;if(!cfg||!cfg.SUPABASE_URL){if((n||0)<60)setTimeout(load,500,(n||0)+1);return;} // msr-config.js loads after this script
+      var fixed={ds_1bfb44f322ee2ee387b01da7:'P2990',ds_04abdbbabba57273bf8ae98f:'COR',ds_ea356c7e1f9c8eed3aef8c8b:'KGTSS'};
+      fetch(cfg.SUPABASE_URL+'/rest/v1/msr_anvex_teams?select=grp,team_id&order=created_at.asc,team_id.asc',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.json():[];}).then(function(rows){
+        var tries=0,add=function(){
+          if(!window.MSR_RESULTS_REVISION&&tries++<40)return setTimeout(add,500);
+          var placed={},n=0;'ABCDEFGH'.split('').forEach(function(g){ANVEX_GROUP_DATA[g].teams.forEach(function(c){placed[c]=1;});});
+          rows.forEach(function(x){var u=String(x.team_id).toUpperCase(),c=fixed[x.team_id]||(window.MSR_REGISTERED_CODE||{})[u]||u,g=ANVEX_GROUP_DATA[x.grp];if(!g||placed[c]||placed[u]||g.teams.length>=6)return;g.teams.push(c);ANVEX_CONFIRMED_TEAMS.push(c);placed[c]=1;n++;});
+          if(n&&/^#event\/anvex/.test(location.hash)){if(typeof route==='function')route(true);else window.dispatchEvent(new HashChangeEvent('hashchange'));}
+        };add();
+      }).catch(function(){});
+    })();
     function anvexConfirmedTeams(e){
       var codes=ANVEX_CONFIRMED_TEAMS.filter(function(c){return T[c];});
       if(!codes.length)return null;

@@ -58,7 +58,9 @@ button{font:inherit;font-weight:750;border-radius:8px;border:1px solid #51616c;b
     } catch (e) {}
     busy = false; note(ERR[code]); draw();
   });
-  fetch('assets/anvex-teams.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
+  // The live list (new teams are drawn in automatically); the file is the fallback.
+  fetch('https://gqepygqtgosvpfirahgd.supabase.co/rest/v1/msr_anvex_teams?select=grp,name&order=grp.asc,created_at.asc,name.asc', { headers: { apikey: 'sb_publishable_BUvr8CQdBWwSP550o5_zPw_QRVpF6nF' }, signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(rows => { if (!Array.isArray(rows) || rows.length < 8) throw 0; const groups = {}; rows.forEach(x => (groups[x.grp] = groups[x.grp] || []).push(x.name)); return { groups }; })
+    .catch(() => fetch('assets/anvex-teams.json', { cache: 'no-cache' }).then(r => r.json())).then(j => {
     ['a', 'b'].forEach(id => { const s = $(id); s.add(new Option('Choose a team', '')); Object.keys(j.groups).forEach(g => { const o = document.createElement('optgroup'); o.label = 'Group ' + g; j.groups[g].map(clean).forEach(t => o.appendChild(new Option(t, t))); s.appendChild(o); }); });
     $('form').hidden = false; draw();
   }).catch(() => { $('access').textContent = 'The team list did not load. Refresh the page.'; $('access').hidden = false; });
