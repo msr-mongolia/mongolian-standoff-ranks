@@ -8110,7 +8110,7 @@ var tag=normVerified(t.tag||'');var name=normVerified(t.n||'');var team=tag==='4
   function isXvrnDivine(code){var team=T[code]||{};return /^xvrn$/i.test(String(team.tag||'').trim()) || /^xiverion\s+divine$/i.test(String(team.n||'').trim());}
   function isVampTeamCode(code){var t=(T[code]||{});if(code==='DS_FF990EBDA1BF42F4152EB59B'||/legacy/i.test(String(t.n||'')))return false; /* Vamp Empire Legacy: no VIP (admin Nov 27) - plain team, no VAMP EMPIRE sticker/back1/blood */ return /^6vmp6$/i.test(String(t.tag||''))||/vamp\s*empire/i.test(String(t.n||''))||code==='DS_B8BA2EC7E90713C104377816';}
   function isP2990(code){return code==='P2990'||code==='DS_1BFB44F322EE2EE387B01DA7'||/^2990\s+purple$/i.test(String((T[code]||{}).n||'').trim());}
-  function isKgtss(code){var t=(T[code]||{});return String(t.tag||'').toUpperCase()==='KGTSS'||/^knightss$/i.test(String(t.n||'').trim());}
+  function isKgtss(code){var t=(T[code]||{});return code==='KGTSS'||/^knightss$/i.test(String(t.n||'').trim());} // by name: KGTSS lilith has the same tag
   // Team Discord servers shown on the team page (VIP). theme: 'black' = black-dominant button.
   window.MSR_TEAM_DISCORD = window.MSR_TEAM_DISCORD || { OMGZ: { url: 'https://discord.gg/dvskvX8Ge', theme: 'black' }, DS_286B21B874899423C6F7C160: { url: 'https://discord.gg/n4H7NcR8e' } };
   function isOkz(code){return code==='OMGZ'||/^omega\s+forcez$/i.test(String((T[code]||{}).n||'').trim());}
@@ -10834,7 +10834,7 @@ window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for
             host.insertBefore(wrap,host.firstChild);};
           bloodHost(vampProf,6);bloodHost(node.querySelector('.msr-team-stats'),6);
         }
-        if(String(clan.tag||'').toUpperCase()==='KGTSS'||/^knightss$/i.test(clan.n||''))applyClanVideoBack1(node,'assets/kgtss_back1_video.json?v=smooth-loop-1');
+        if(isKgtss(clanCode))applyClanVideoBack1(node,'assets/kgtss_back1_video.json?v=smooth-loop-1');
         if(clanCode==='W2990'||/^2990\s+white$/i.test(clan.n||''))applyClanVideoBack1(node,'assets/2990_white_back1_video.json');
         if(/^2990\s*red$/i.test(String(clan.n||'').trim()))applyClanVideoBack1(node,'assets/2990_red_back1.mp4?v=2'); /* full 13s Pinterest clip (admin, Nov 24) */
         if(isSixpPurple(clanCode))applyClanVideoBack1(node,'assets/sixp_back1_video.json');
@@ -10903,7 +10903,7 @@ window.MSR_VIP_PLUS = window.MSR_VIP_PLUS || ['OMGZ']; // Omega ForceZ: VIP+ for
       applyAllClanPanelBack1(node,back1Clan);
       applyTeamBack2(node,node.dataset.msrBack1Team);
       var back1Code=String(back1Clan.tag||'').toUpperCase();
-      var back1Asset=back1Code==='KGTSS'||/^knightss$/i.test(back1Clan.n||'')?'assets/kgtss_back1_video.json?v=smooth-loop-1':
+      var back1Asset=isKgtss(node.dataset.msrBack1Team)?'assets/kgtss_back1_video.json?v=smooth-loop-1':
         back1Code==='W2990'||/^2990\s+white$/i.test(back1Clan.n||'')?'assets/2990_white_back1_video.json':
         /^2990\s*red$/i.test(String(back1Clan.n||'').trim())?'assets/2990_red_back1.mp4?v=2':
         isSixpPurple(node.dataset.msrBack1Team)?'assets/sixp_back1_video.json':
@@ -11752,6 +11752,14 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     };
     // Result cards: fill missing team logos from the loaded team data (stays correct after Discord data arrives).
     window.msrTagToCode=window.msrTickMemo(window.msrTagToCode);
+    // True when a clan tag's match record belongs to another team than `teamCode` (two different teams with the same tag).
+    window.msrTagOwnedByOther=function(tag,teamCode){
+      var canon=function(c){var u=String(c||'').toUpperCase();u=String((window.MSR_REGISTERED_CODE||{})[u]||u).toUpperCase();return Object.keys(T).find(function(k){return k.toUpperCase()===u;})||null;};
+      var me=canon(teamCode),owner=canon(window.msrTagToCode(tag));
+      if(!me||!owner||me===owner)return false;
+      var t=function(c){return __msrNk(T[c].tag||'');},n=function(c){return __msrNk(T[c].n||'');};
+      return t(me)===t(owner)&&n(me)!==n(owner);
+    };
     window.msrTeamNameByCode=function(c){var x=T[c]||T[String(c).toUpperCase()];if(x&&x.n)return x.n;var G=window.MSR_SPS_GROUPS||{},u=String(c).toUpperCase(),lab=null;Object.keys(G).some(function(g){return (G[g]||[]).some(function(e){if((e[1]||[]).some(function(k){return String(k).toUpperCase()===u;})){lab=e[0];return true;}return false;});});return lab;}; // display name for a raw team code (DS_...)
     window.msrTeamLogo=function(tag){var c=window.msrTagToCode(tag);return c&&T[c]&&T[c].img?T[c].img:'';};
     (function(){
@@ -13592,6 +13600,7 @@ function verifiedPlayerStats(){
  let team=null;for(const c of teamCandidates){const r=resolveMsrTeam(c);if(knownTeams.includes(r)){team=r;break;}}
  if(!team)team=resolveMsrTeam(teamCandidates[0]||null);
  if(!team)return;
+ if(match[2]&&window.msrTagOwnedByOther?.(team,match[2]))return; // another team with the same clan tag played those matches
  const aliases=team==='KngZz'?{'tengri':'tengrigodl','tseka':'tseka'}:{'petish':'petisha','batilo':'батилопрime','makk':'батилопрime'};
  const name=aliases[rawNick]||aliases[visibleNick]||rawNick;
  const rows=[];
@@ -13629,8 +13638,10 @@ function verifiedTeamProfiles(){
  }
  const sharedTag=/2990/.test(title)?(title.includes('purple')?'2990 Purple':title.includes('white')?'2990 White':'2990'):null;
  // Rvurz White shares the 'Rvurz' tag with reveurs inc but is a separate new team (Nov 27): no ledger history of its own yet.
- const code0=title.includes('peaceda')?'Peaceda':/rvurzwhite|vampempirelegacy/.test(title)?'':title.includes('ciorwhite')?'CioR White':title==='sixlence'?'6LC':(title.includes('sixlence')&&title.includes('purple'))?'SIXP':resolveMsrTeam(sharedTag||profileTeam?.tag||known.find(t=>title===norm(t)||title.includes(norm(t)))||Object.entries(teamAliases).find(([alias])=>title.includes(alias))?.[1]||'');
+ let code0=title.includes('peaceda')?'Peaceda':/rvurzwhite|vampempirelegacy/.test(title)?'':title.includes('ciorwhite')?'CioR White':title==='sixlence'?'6LC':(title.includes('sixlence')&&title.includes('purple'))?'SIXP':resolveMsrTeam(sharedTag||profileTeam?.tag||known.find(t=>title===norm(t)||title.includes(norm(t)))||Object.entries(teamAliases).find(([alias])=>title.includes(alias))?.[1]||'');
  const hashCode=(/^#team\/([^/?]+)/.exec(location.hash)||[])[1];
+ // Two teams can share one clan tag (KnightSS / KGTSS lilith, EVERLASTED / Everlasted White, Scarlet / The Scarlet): the tag's match record belongs only to the team that played it.
+ if(code0&&window.msrTagOwnedByOther?.(code0,hashCode?decodeURIComponent(hashCode):''))code0='';
  // VOID-only teams have no MSL ledger tag: fall back to the team code in the URL so their VOID maps still fill the lineup.
  const code=code0||(hashCode&&window.msrVoidAll().some(r=>[r.a,r.b].some(c=>String(c).toUpperCase()===decodeURIComponent(hashCode).toUpperCase()))?decodeURIComponent(hashCode):'');
  if(!code)return;
