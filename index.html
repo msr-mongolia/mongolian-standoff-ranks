@@ -11415,11 +11415,13 @@ MSR_ROSTER_UPDATES.ds_6ea138d79f80a38599428fb4 = {"roster": ["127", "Liminar", "
     // Admin rule (Nov 20): a game ID registered in two teams belongs to the team whose Discord roster post is the newest.
     Object.keys(MSR_ROSTER_UPDATES).forEach(function (rid) { var reg = registrations.find(function (r) { return r.id === rid; }); if (reg && !(confirmedRosterTimestamp[rid]&&regTs(reg)>Date.parse(confirmedRosterTimestamp[rid]))) Object.keys(MSR_ROSTER_UPDATES[rid].ids).forEach(function (n) { var pid = String(MSR_ROSTER_UPDATES[rid].ids[n]); if (regTs(reg) >= (latestClanTs.get(pid) || 0)) { latestClanById.set(pid, rid); latestClanTs.set(pid, regTs(reg)); } }); });
     // Admin pin (Nov 25): kago (153721694) stays on VAMP EMPIRE (6vmp6); the EknZ move and the later free-agent state are reverted.
-    latestClanById.set('257376526', 'ds_1bfb44f322ee2ee387b01da7'); // Nov 28 16:02 UTC: 2990 Purple confirmed roster (newest post) has fOrest -> out of Rain tzy
-    latestClanById.set('108890330', 'ds_433cd7fc8060e08212804de5'); // Dec 2 07:32 UTC: Valhallaz confirmed roster (newest post) has 7mist -> out of Omen Esports
+    // Owner (Jan 3, 2027): a Game ID always belongs to the last team it joined, so each pin below holds only until a newer registration has the player.
+    var pinTeam = function (id, rid, at) { if ((latestClanTs.get(id) || 0) <= Date.parse(at)) latestClanById.set(id, rid); };
+    pinTeam('257376526', 'ds_1bfb44f322ee2ee387b01da7', '2026-11-28T23:59:59Z'); // Nov 28 16:02 UTC: 2990 Purple confirmed roster (newest post) has fOrest -> out of Rain tzy
+    pinTeam('108890330', 'ds_433cd7fc8060e08212804de5', '2026-12-02T23:59:59Z'); // Dec 2 07:32 UTC: Valhallaz confirmed roster (newest post) has 7mist -> out of Omen Esports
     if (!registrations.some(function (r) { return r.id === 'ds_2ffde4947ec7d3b5ea243c8e' && regTs(r) > Date.UTC(2027, 0, 1); })) latestClanById.set('143753396', 'ds_2ffde4947ec7d3b5ea243c8e'); // Dec 1 11:59 UTC: 73X confirmed roster (newest post) has assxi (= OTR Phil) -> out of Clan-One True Reign
-    latestClanById.set('43011819', 'ds_5ee6f3beecf59dc3c6196f49'); // Nov 29 11:55 UTC: 2990 White confirmed roster (newest post) has Drexer -> out of Omen Esports
-    latestClanById.set('153721694', 'ds_1bfb44f322ee2ee387b01da7'); // admin Nov 28: kago now plays for 2990 Purple (roster sent by admin)
+    pinTeam('43011819', 'ds_5ee6f3beecf59dc3c6196f49', '2026-11-29T23:59:59Z'); // Nov 29 11:55 UTC: 2990 White confirmed roster (newest post) has Drexer -> out of Omen Esports
+    pinTeam('153721694', 'ds_1bfb44f322ee2ee387b01da7', '2026-11-28T23:59:59Z'); // admin Nov 28: kago now plays for 2990 Purple (roster sent by admin)
     // Left FortyX when it became TwoNineO (Jan 1, 2027): free agents, not back on an older roster. A newer registration still wins.
     ['237613237', '86102030'].forEach(function (id) { if ((latestClanTs.get(id) || 0) < Date.UTC(2027, 0, 1)) latestClanById.delete(id); });
     registrations.forEach(function (row) {
